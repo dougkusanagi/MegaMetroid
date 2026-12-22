@@ -77,4 +77,6 @@ const room_def room_crateria_3 = {
     .enemy_spawn_count = sizeof(crateria_3_enemies) / sizeof(crateria_3_enemies[0]),
     .doors = crateria_3_doors,
     .door_count = sizeof(crateria_3_doors) / sizeof(crateria_3_doors[0]),
+    .items = NULL,
+    .item_count = 0,
 };

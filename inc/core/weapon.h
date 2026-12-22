@@ -30,7 +30,7 @@ enum { MM_WEAPON_BEAM, MM_WEAPON_MISSILE, MM_WEAPON_SUPER, MM_WEAPON_COUNT };
 #define MM_SUPER_DAMAGE 300
 #define MM_MISSILE_COOLDOWN 10
 #define MM_SUPER_COOLDOWN 20
-/* Provisional loadout until item pickups (7.2); supers are 0 until then. */
+/* Loadout of mm_weapon_init, handy for tests; a new game empties it (missiles come from tanks). */
 #define MM_START_MISSILES 5
 #define MM_START_SUPERS 0
 

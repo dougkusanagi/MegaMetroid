@@ -18,7 +18,7 @@ volatile u16 mm_smoke_result;
    parallel emulators. Each group starts from a fresh game_init; 0 runs every group in sequence. */
 enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
-    MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64
+    MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128
 };
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -32,6 +32,7 @@ volatile u16 mm_smoke_video_chunk;
 /* VRAM tiles available, tiles used by each room, then heap bytes free at the start and after each
    trip through the doors, and the largest free block at the end. */
 volatile u16 mm_smoke_memory[10];
+volatile u16 mm_smoke_world_failure; /* Items, blocks, abilities and save checks (7.2-7.4). */
 volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line, and fewest free sprite tiles. */
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
@@ -831,7 +832,7 @@ static int hud_status(const Game *g)
             failed |= 2;
     if (!hud_on_screen(g) || window_cell(MM_HUD_ENERGY_DIGITS_COLUMN, 3) !=
         TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_DIGIT0 + 9) ||
-        window_cell(MM_HUD_MISSILE_COLUMN, 1) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_MISSILE_OFF) ||
+        window_cell(MM_HUD_MISSILE_COLUMN, 1) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_BLANK) ||
         window_cell(MM_HUD_SUPER_COLUMN, 1) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_BLANK))
         failed |= 4;
     /* Opaque message row, and the sprites stay under the high-priority bar. */
@@ -1208,6 +1209,44 @@ static int contact_damage(Game *g)
     return failed;
 }
 
+/* Etapa 7.2: every item of the room is on screen art and is taken by touch; it raises its counter,
+   shows on the bar with its name below, and is still gone after leaving and coming back. */
+static int item_pickups(Game *g)
+{
+    int failed = 0, i;
+    if (!game_change_room(g, ROOM_CRATERIA_2, room_crateria_2.player_initial_pos, -1)) return 1;
+    mm_health_init(&g->health);
+    g->health.energy = 40;
+    g->weapon.missiles = g->weapon.missiles_max = 0;
+    for (i = 0; i < g->room->item_count; ++i) {
+        const MmItem *item = &g->room->items[i];
+        Sprite *sprite = g->item_sprites[i];
+        u16 abilities = g->progress.abilities;
+        if (!sprite || sprite->definition != &items_sprite || sprite->animInd != item->kind) failed = 1;
+        mm_samus_init(&g->player, item->x - 12, item->y - 32);
+        game_update(g, (MmInput){0});
+        SYS_doVBlankProcess();
+        if (g->item_sprites[i] || !mm_item_collected(&g->progress, item->flag) ||
+            !(g->sounds & MM_SOUND_ITEM) || !g->item_message || g->door_prompt != g->item_message ||
+            VDP_getReg(18) != MM_HUD_MESSAGE_ROW + 1) failed = 1;
+        if (item->kind >= MM_ITEM_MORPH_BALL && g->progress.abilities != (abilities | 1 << item->kind)) failed = 1;
+        game_update(g, (MmInput){0});
+        SYS_doVBlankProcess();
+        if (g->sounds & MM_SOUND_ITEM) failed = 1;
+    }
+    if (g->health.energy != 199 || g->weapon.missiles != MM_TANK_MISSILES || !hud_on_screen(g) ||
+        window_cell(MM_HUD_TANK_COLUMN, 2) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_TANK_FULL) ||
+        window_cell(MM_HUD_MISSILE_COLUMN, 1) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_MISSILE_OFF))
+        failed = 1;
+    idle(g, 200);
+    if (g->item_message || VDP_getReg(18) != MM_HUD_ROWS) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1) ||
+        !game_change_room(g, ROOM_CRATERIA_2, room_crateria_2.player_initial_pos, -1)) return 1;
+    for (i = 0; i < MM_ROOM_MAX_ITEMS; ++i) if (g->item_sprites[i]) failed = 1;
+    mm_progress_init(&g->progress);
+    return failed;
+}
+
 /* Etapas 3.5 and 5.5: hardware sprites of the frame just drawn, from the engine's own table. */
 static void count_sprites(void)
 {
@@ -1567,6 +1606,9 @@ int main(bool hardReset)
         mm_smoke_enemy_failure |= contact_damage(&g);
         mm_smoke_enemy_failure |= drops_on_screen(&g);
     }
+    if (part(MM_SMOKE_WORLD)) {
+        if (item_pickups(&g)) mm_smoke_world_failure |= 1;
+    }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();
     /* Window plane keeps the result on screen; plane A scrolls with the camera. */
@@ -1576,7 +1618,7 @@ int main(bool hardReset)
     VDP_drawText("MOVE L/R JUMP CAMERA", 1, 1);
     SYS_enableInts();
     mm_smoke_failure = failed;
-    mm_smoke_result = failed || mm_smoke_hud_failure || mm_smoke_enemy_failure ? 2 : 1;
+    mm_smoke_result = failed || mm_smoke_hud_failure || mm_smoke_enemy_failure || mm_smoke_world_failure ? 2 : 1;
     mm_smoke_finish();
     return 0;
 }

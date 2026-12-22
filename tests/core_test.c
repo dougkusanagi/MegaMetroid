@@ -10,6 +10,7 @@
 #include "core/health.h"
 #include "core/enemy.h"
 #include "core/drop.h"
+#include "core/item.h"
 #include "world_map.h"
 #include "out/maps.h"
 #include "out/sm_hitboxes.h"
@@ -1840,6 +1841,28 @@ static void hud_cells(void) {
     puts("PASS HUD: energy digits and tanks, ammo icons lit by selection, counts, hidden empty bins");
 }
 
+static void items(void) {
+    MmProgress p; MmHealth h; MmWeapon w; int kind;
+    MmItem tank = {MM_ITEM_ENERGY_TANK, 31, 100, 100}, missiles = {MM_ITEM_MISSILE_TANK, 0, 0, 0};
+    mm_progress_init(&p); mm_health_init(&h); mm_weapon_init(&w);
+    w.missiles = w.missiles_max = 0;
+    assert(!mm_item_touched(&tank, (MmRect){84, 100, 100, 116}) && mm_item_touched(&tank, (MmRect){84, 115, 101, 130}));
+    /* A tank counts once, and the highest flag does not disturb the others. */
+    h.energy = 10;
+    assert(mm_item_collect(&p, &tank, &h, &w) && h.energy == 199 && h.energy_max == 199);
+    h.energy = 10;
+    assert(!mm_item_collect(&p, &tank, &h, &w) && h.energy == 10 && h.energy_max == 199);
+    assert(mm_item_collected(&p, 31) && !mm_item_collected(&p, 0) && !mm_item_collected(&p, 30));
+    assert(mm_item_collect(&p, &missiles, &h, &w) && w.missiles == 5 && w.missiles_max == 5 && !w.supers_max);
+    /* Upgrades add only their own ability. */
+    for (kind = MM_ITEM_BOMBS; kind < MM_ITEM_COUNT; ++kind) {
+        MmItem item = {kind, kind, 0, 0}; int other;
+        assert(!mm_has(&p, kind) && mm_item_collect(&p, &item, &h, &w) && mm_has(&p, kind));
+        for (other = kind + 1; other < MM_ITEM_COUNT; ++other) assert(!mm_has(&p, other));
+    }
+    puts("PASS items: collected once, tanks raise and fill, upgrades add their own ability");
+}
+
 static void drops(void) {
     MmDropPool pool; MmHealth h; MmWeapon w; MmBody b; MmRect dead_box = {100, 100, 116, 116}, touch, away;
     int i;
@@ -2128,6 +2151,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -177,6 +177,11 @@ static const RoomEnemySpawn crateria_2_enemies[] = {
     {4, {160, 128}}
 };
 
+static const MmItem crateria_2_items[] = {
+    {MM_ITEM_MISSILE_TANK, 0, 944, 96},
+    {MM_ITEM_ENERGY_TANK, 1, 272, 672}
+};
+
 const room_def room_crateria_2 = {
     .tileset_fg = &crateria_2_fg_tileset,
     .tileset_bg = &crateria_2_bg_tileset,
@@ -197,4 +202,6 @@ const room_def room_crateria_2 = {
     .enemy_spawn_count = sizeof(crateria_2_enemies) / sizeof(crateria_2_enemies[0]),
     .doors = crateria_2_doors,
     .door_count = sizeof(crateria_2_doors) / sizeof(crateria_2_doors[0]),
+    .items = crateria_2_items,
+    .item_count = sizeof(crateria_2_items) / sizeof(crateria_2_items[0]),
 };

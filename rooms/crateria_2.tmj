@@ -10,8 +10,8 @@
  "height": 160,
  "tilewidth": 8,
  "tileheight": 8,
- "nextlayerid": 6,
- "nextobjectid": 4,
+ "nextlayerid": 7,
+ "nextobjectid": 6,
  "properties": [
   {
    "name": "fg_image",
@@ -315,6 +315,66 @@
        "name": "kind",
        "type": "int",
        "value": 4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "items",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 4,
+     "name": "missile_tank",
+     "type": "",
+     "x": 944,
+     "y": 96,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "missile_tank"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "id": 5,
+     "name": "energy_tank",
+     "type": "",
+     "x": 272,
+     "y": 672,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "energy_tank"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 1
       }
      ]
     }

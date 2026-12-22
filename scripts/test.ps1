@@ -7,6 +7,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Saved reference validation failed.' }
     python tests/check_assets.py
     if ($LASTEXITCODE -ne 0) { throw 'Asset validation failed.' }
+    python scripts/build_item_sprite.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Item art validation failed.' }
     python scripts/build_crateria_bg.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Crateria background palette validation failed.' }
     python scripts/build_crateria_west_lower.py --check
@@ -26,7 +28,7 @@ try {
         $env:INCLUDE = "$($vc.FullName)/include;${env:ProgramFiles(x86)}/Windows Kits/10/Include/$($sdk.Name)/ucrt;${env:ProgramFiles(x86)}/Windows Kits/10/Include/$($sdk.Name)/shared;${env:ProgramFiles(x86)}/Windows Kits/10/Include/$($sdk.Name)/um"
         $env:LIB = "$($vc.FullName)/lib/x64;$($sdk.FullName)/ucrt/x64;$($sdk.FullName)/um/x64"
     }
-    $sources = @('tests/core_test.c','src/core/world.c','src/core/weapon.c','src/core/input.c','src/core/camera.c','src/core/door.c','src/core/worldmap.c','src/core/doorlock.c','src/core/hud.c','src/core/health.c','src/core/drop.c','src/core/enemy.c','src/world_map.c')
+    $sources = @('tests/core_test.c','src/core/world.c','src/core/weapon.c','src/core/input.c','src/core/camera.c','src/core/door.c','src/core/worldmap.c','src/core/doorlock.c','src/core/hud.c','src/core/health.c','src/core/drop.c','src/core/item.c','src/core/enemy.c','src/world_map.c')
     if ((Split-Path $Compiler -Leaf) -eq 'cl.exe') {
         & $Compiler /nologo /W4 /WX /TC /D_CRT_SECURE_NO_WARNINGS /Iinc @sources /Fe:tests/out/core_test.exe /Fo:tests/out/
     } else {

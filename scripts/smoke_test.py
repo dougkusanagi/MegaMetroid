@@ -96,7 +96,7 @@ def show_test_window(process, monitor):
 
 # Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
 PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(4)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
-         32: tuple(f'PROFILE_{i}_' for i in range(4, 8)), 64: ('SPRITES_',)}
+         32: tuple(f'PROFILE_{i}_' for i in range(4, 8)), 64: ('SPRITES_',), 128: ()}
 PORT = 1234
 
 
@@ -222,6 +222,9 @@ def run_part(args, root, symbols, part, port, blastem):
         if 'mm_smoke_enemy_failure' in symbols:
             enemy = int(symbols['mm_smoke_enemy_failure'], 16) & 0xFFFFFF
             commands += ['-ex', f'printf "MM_SMOKE_ENEMY_FAILURE=0x%x\\n", *(unsigned short*)0x{enemy:x}']
+        if 'mm_smoke_world_failure' in symbols:
+            address = int(symbols['mm_smoke_world_failure'], 16) & 0xFFFFFF
+            commands += ['-ex', f'printf "MM_SMOKE_WORLD_FAILURE=0x%x\\n", *(unsigned short*)0x{address:x}']
         if 'mm_smoke_perf' in symbols:
             perf = int(symbols['mm_smoke_perf'], 16) & 0xFFFFFF
             for index, label in enumerate(('NORMAL_CPU', 'NORMAL_DMA', 'NORMAL_MISSED', 'SPIN_CPU', 'SPIN_DMA', 'SPIN_MISSED',

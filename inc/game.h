@@ -7,9 +7,12 @@
 #include "core/health.h"
 #include "core/drop.h"
 #include "core/enemy.h"
+#include "core/item.h"
 
 /* More than any current room; the exporter refuses rooms that would overflow these tables. */
 #define MM_ROOM_MAX_DOORS 8
+#define MM_ROOM_MAX_ITEMS 12
+#define MM_ITEM_FRAME_TICKS 8 /* The two pickup frames alternate; period not measured. */
 /* The 24x24 Zoomer frame has its 22x17 body on rows 7..23 and columns 1..22, so these
    offsets centre it on the 16x16 hitbox and put its feet on the hitbox bottom. */
 #define ENEMY_DRAW_X 4
@@ -40,7 +43,7 @@
 /* What happened in a tick that makes a sound (Game.sounds). */
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
-    MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32
+    MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64
 };
 
 typedef struct {
@@ -61,6 +64,10 @@ typedef struct {
     MmHealth health; /* Energy, tanks and hit invulnerability (5.3); damage sources come with the enemies (5.2). */
     MmEnemyPool enemies; /* Simulated enemies; art and animation arrive in 5.2. */
     Sprite *drop_sprites[MM_DROP_MAX]; /* One per drop slot, hidden while the slot is free. */
+    MmProgress progress; /* Collected items and abilities; lasts until a new game. */
+    Sprite *item_sprites[MM_ROOM_MAX_ITEMS]; /* NULL for collected items and empty slots. */
+    const char *item_message; /* Name of the item just collected, shown on the message row. */
+    u16 item_message_ticks;
     Sprite *enemy_sprites[MM_ENEMY_MAX]; /* NULL for enemies without art yet. */
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */

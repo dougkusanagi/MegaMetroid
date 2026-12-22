@@ -879,3 +879,10 @@ quadro atual da Samus. O gasto fixo eram as oito portas de 32 tiles alocadas em 
 `mm_enemy_tick` recebe a área visível: fora dela, com margem de 64 px, o inimigo ocioso não é simulado; um
 ataque já iniciado termina. A margem é escolha do porte, não medida. `sprite_budget` no smoke lê a tabela de
 sprites do motor e falha acima de 64 por quadro ou 16 por linha (H32).
+
+**7.2 Itens coletáveis** ✅ (2026-12-22). `src/core/item.c` guarda o que já foi recolhido (`MmProgress`: um
+bit por item do jogo e um bit por habilidade). Os itens vêm da camada `items` do Tiled; o exportador recusa
+número repetido e item dentro de parede. A arte original (`scripts/build_item_sprite.py`) usa a paleta fixa
+que menos a distorce, então alguns cinzas ficam esverdeados. A identificação de cada desenho foi feita pela
+forma, e o período de piscar não foi medido. Nenhuma das quatro salas do porte tem esses itens no original:
+as posições na Crateria 2 são provisórias e saem quando a sala for trocada (B10).

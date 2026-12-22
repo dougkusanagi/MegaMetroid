@@ -2,6 +2,7 @@
 #include "resources.h"
 #include "player_anim.h"
 #include "world_map.h"
+#include "item_art.h"
 
 #define ROOM_FADE_FRAMES 20
 #define VIEW_WIDTH 256
@@ -25,6 +26,12 @@ static const room_def *occlusion_room;
    room is not built yet (the original's room behind it is not in the port). */
 #define DOOR_SHOOT_TEXT "A: ATIRE PARA ABRIR"
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
+
+#define ITEM_MESSAGE_TICKS 180
+static const char *const item_names[MM_ITEM_COUNT] = {
+    "TANQUE DE ENERGIA", "MISSEIS", "SUPER MISSEIS", "MORFOSFERA", "BOMBAS", "BOTAS DE SALTO ALTO",
+    "TRAJE VARIA", "RAIO CARREGADO", "RAIO DE GELO", "RAIO DE ONDA", "SALTO ESPACIAL", "ATAQUE GIRATORIO"
+};
 
 #if MM_DEBUG_OVERLAY
 /* Q24.8 as fixed-width signed text with two decimals, e.g. "+ 2.75". */
@@ -379,10 +386,17 @@ static void render(Game *g)
         SPR_setFrame(sprite, frame);
         SPR_setPosition(sprite, drop->x - g->camera.x, drop->y - g->camera.y);
     }
+    for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
+        Sprite *sprite = g->item_sprites[i];
+        if (!sprite) continue;
+        SPR_setFrame(sprite, (g->frame / MM_ITEM_FRAME_TICKS) & 1);
+        SPR_setPosition(sprite, g->room->items[i].x - g->camera.x, g->room->items[i].y - g->camera.y);
+    }
     {
         MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top,
                        x + g->player.hitbox.right, y + g->player.hitbox.bottom};
-        const char *prompt = NULL;
+        /* The name of a new item comes before any door text. */
+        const char *prompt = g->item_message;
         for (i = 0; i < g->door_lock_count && !prompt; ++i) {
             const RoomDoorDef *door = &g->room->doors[i];
             MmRect opening;
@@ -404,7 +418,7 @@ static void render(Game *g)
         if (prompt != g->door_prompt) {
             draw_message(g, prompt);
             g->door_prompt = prompt;
-            g->door_prompt_ticks = prompt ? 120 : 0;
+            g->door_prompt_ticks = !prompt ? 0 : prompt == g->item_message ? ITEM_MESSAGE_TICKS : 120;
         }
     }
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
@@ -533,6 +547,10 @@ static void release_room_sprites(Game *g)
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
     }
+    for (i = 0; i < MM_ROOM_MAX_ITEMS; ++i) {
+        if (g->item_sprites[i]) SPR_releaseSprite(g->item_sprites[i]);
+        g->item_sprites[i] = NULL;
+    }
     for (i = 0; i < MM_DROP_MAX; ++i) {
         if (g->drop_sprites[i]) SPR_releaseSprite(g->drop_sprites[i]);
         g->drop_sprites[i] = NULL;
@@ -557,6 +575,20 @@ static bool create_room_sprites(Game *g)
             }
         }
         g->door_sprites[i] = door;
+    }
+    for (i = 0; i < MM_ROOM_MAX_ITEMS; ++i) {
+        const MmItem *item = &g->room->items[i];
+        Sprite *sprite = NULL;
+        if (i < g->room->item_count && !mm_item_collected(&g->progress, item->flag)) {
+            sprite = SPR_addSprite(&items_sprite, 0, 0, TILE_ATTR(item_palettes[item->kind], FALSE, FALSE, FALSE));
+            if (!sprite) complete = FALSE; /* An item that cannot be seen must not be lost. */
+            else {
+                SPR_setAnim(sprite, item->kind);
+                SPR_setAutoAnimation(sprite, FALSE);
+                SPR_setDepth(sprite, SPR_MAX_DEPTH);
+            }
+        }
+        g->item_sprites[i] = sprite;
     }
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
     for (i = 0; i < MM_DROP_MAX; ++i) {
@@ -589,8 +621,11 @@ bool game_init(Game *g, u16 room_index)
     g->input.previous = 0; g->pal_phase = 0; g->frame = 0;
     g->door_prompt = NULL; g->door_prompt_ticks = 0;
     g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
+    g->item_message = NULL; g->item_message_ticks = 0;
+    mm_progress_init(&g->progress);
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
+    g->weapon.missiles = g->weapon.missiles_max = 0; /* A new game starts with the beam alone. */
     enter_room(g, room, room_index, room->player_initial_pos.x, room->player_initial_pos.y, -1);
     SYS_disableInts();
     VDP_setScreenWidth256();
@@ -792,6 +827,22 @@ static void shot_enemies(Game *g)
     }
 }
 
+/* Samus touching an item takes it: its sprite goes, its name shows and its effect is immediate. */
+static void collect_items(Game *g, MmRect body)
+{
+    u16 i;
+    for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
+        const MmItem *item = &g->room->items[i];
+        if (!mm_item_touched(item, body) ||
+            !mm_item_collect(&g->progress, item, &g->health, &g->weapon)) continue;
+        if (g->item_sprites[i]) SPR_releaseSprite(g->item_sprites[i]);
+        g->item_sprites[i] = NULL;
+        g->item_message = item_names[item->kind];
+        g->item_message_ticks = ITEM_MESSAGE_TICKS;
+        g->sounds |= MM_SOUND_ITEM;
+    }
+}
+
 /* Energy reached 0: the room restarts at its entrance with full energy. */
 static void restart_after_death(Game *g)
 {
@@ -837,11 +888,13 @@ static void play_sounds(Game *g, MmPose pose_before)
         XGM2_playPCMEx(energy_sfx, sizeof(energy_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_AMMO)
         XGM2_playPCMEx(ammo_sfx, sizeof(ammo_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_ITEM)
+        XGM2_playPCMEx(item_sfx, sizeof(item_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_HURT)
         XGM2_playPCMEx(hurt_sfx, sizeof(hurt_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     /* A pickup in the middle of a spin silences its loop; it returns once the pickup has played. The
        driver takes a moment to report a new sample, so the channel is polled only now and then. */
-    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_HURT)) g->spin_silenced = TRUE;
+    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_ITEM | MM_SOUND_HURT)) g->spin_silenced = TRUE;
     else if (!g->player.spin_jumping || g->player.jumped) g->spin_silenced = FALSE;
     else if (g->spin_silenced && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH2_MSK)) {
         XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
@@ -869,6 +922,7 @@ void game_update(Game *g, MmInput input)
         int selected_before = g->weapon.selected;
         ++g->frame;
         g->sounds = 0;
+        if (g->item_message_ticks && !--g->item_message_ticks) g->item_message = NULL;
         mm_health_tick(&g->health);
         for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
         sync_door_solids(g);
@@ -898,6 +952,7 @@ void game_update(Game *g, MmInput input)
                 if (taken & (1 << MM_DROP_ENERGY)) g->sounds |= MM_SOUND_ENERGY;
                 if (taken & (1 << MM_DROP_MISSILE)) g->sounds |= MM_SOUND_AMMO;
             }
+            collect_items(g, body);
         }
         door_shots(g);
         play_sounds(g, pose_before);

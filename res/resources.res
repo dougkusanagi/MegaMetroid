@@ -25,6 +25,8 @@ SPRITE skree_sprite "images/enemies/skree.png" 4 4 FAST 8 NONE
 # animated through its four frames in the room PAL0; the missile orb (frame 0) is still provisional.
 SPRITE drop_energy_sprite "images/objects/drops_energy.png" 1 1 FAST 0 NONE
 SPRITE drop_sprite "images/objects/drops.png" 1 1 FAST 0 NONE
+# Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
+SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE
 # Ripper: original strip remapped to the same PAL1 background palette by
 # scripts/build_ripper_sprite.py; its three frames loop as A, B, A, C.
 SPRITE ripper_sprite "images/enemies/ripper.png" 3 2 FAST 8 NONE
@@ -45,6 +47,7 @@ WAV				hurt_sfx				"sound/Sound-Effects/samus_damage.wav"						XGM2
 WAV				enemy_hurt_sfx			"sound/Sound-Effects/enemy_damage.wav"						XGM2
 WAV				enemy_death_sfx			"sound/Sound-Effects/enemy_death.wav"						XGM2
 WAV				energy_sfx				"sound/Sound-Effects/pickup_heal.wav"						XGM2
+WAV				item_sfx				"sound/Sound-Effects/refill_start.wav"						XGM2
 WAV				ammo_sfx				"sound/Sound-Effects/pickup_ammo.wav"						XGM2
 # Music as PCM on XGM2 channel 1: the intro plays once, then the loop body repeats.
 # Converted from res/sound/musics/*.mp3 by scripts/convert_music.py.

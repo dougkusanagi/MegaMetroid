@@ -1,6 +1,7 @@
 #pragma once
 #include <genesis.h>
 #include "core/world.h"
+#include "core/item.h"
 
 #define ROOM_NO_CONNECTION 0xFFFF
 #define ROOM_NO_LINK 0xFFFF
@@ -47,4 +48,6 @@ typedef struct room_def {
     u16 enemy_spawn_count;
     const RoomDoorDef *doors;
     u16 door_count;
+    const MmItem *items; /* Tanks and upgrades; flags are unique in the whole game. */
+    u16 item_count;
 } room_def;

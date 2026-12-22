@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-22 20:14:00 −03:00 (America/Sao_Paulo) — Itens coletáveis
+
+### Adicionado
+
+- Itens coletáveis nas salas: tanque de energia e tanque de mísseis na Crateria 2 (posições provisórias,
+  porque essa sala substitui a original). O nome do item aparece sob o HUD, e o que foi recolhido não volta.
+
+### Melhorado
+
+- Um jogo novo começa sem mísseis, como no original; eles vêm dos tanques.
+
+### Validação
+
+- `scripts/test.ps1` e smoke do BlastEm (`SMOKE PASS`): cada item é tocado na ROM, conferido no HUD e
+  continua ausente depois de trocar de sala.
+
 ## 2026-12-22 20:09:00 −03:00 (America/Sao_Paulo) — Orçamento de sprites por sala
 
 ### Melhorado

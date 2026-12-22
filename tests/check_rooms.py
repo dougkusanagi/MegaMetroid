@@ -68,6 +68,19 @@ def cells(source):
 
 tmp = scratch()
 try:
+    # Items: flags are save data, so two items cannot share one, and none may sit inside a wall.
+    good = load(tmp, 'crateria_2')
+    for change, text in (({'flag': 0}, 'share one flag'), ({'x': 264, 'y': 688}, 'not in open air')):
+        doc = json.loads(json.dumps(good))
+        item = layer(doc, 'items')['objects'][1]
+        for key, value in change.items():
+            if key == 'flag':
+                next(p for p in item['properties'] if p['name'] == 'flag')['value'] = value
+            else:
+                item[key] = value
+        save(tmp, 'crateria_2', doc)
+        rejects(tmp, text)
+    save(tmp, 'crateria_2', good)
     base = ex.generate(tmp)
     assert base == ex.generate(ROOT)
 
