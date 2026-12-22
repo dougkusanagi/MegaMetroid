@@ -20,20 +20,22 @@ Para deixar permanente, defina `GDK` nas variáveis de ambiente do usuário e ad
 
 ## Comando de build
 
-A partir da raiz do projeto:
+A partir da raiz do projeto, com o Python de `.venv` no `PATH`:
 
 ```powershell
-& "$env:GDK\bin\make.exe" -f "$env:GDK\makefile.gen"
+./scripts/build.ps1 -Sgdk D:/apps/sgdk -Java D:/apps/jre/bin/java.exe
 ```
 
-Em `cmd`, equivalente a `make -f %GDK%\makefile.gen`.
+O wrapper chama `scripts/build_rom.py`, que executa as mesmas etapas e opções do alvo `release` do
+`makefile.gen` sem `make` nem shell: os do SGDK falham nas versões atuais do Windows. Os objetos são
+compilados em paralelo e só quando a fonte, um cabeçalho, um recurso ou uma opção muda.
 
 Saída padrão para jogar: `out/rom.bin`. O wrapper `scripts/build.ps1` também
 mantém essa saída, sem criar `build.bin` na raiz. Os `.o` intermediários ficam em
-`out/`. Builds `-SmokeTest` devem ser seguidas de uma build padrão antes de jogar,
-pois compartilham intermediários em `out/`; a ROM de smoke fica em `tests/out/smoke.bin`.
+`out/`. Builds `-SmokeTest` usam `out/smoke` e não alteram `out/rom.bin`; a ROM de smoke fica em
+`tests/out/smoke.bin`.
 
-Para forçar uma build limpa, apague `out/` antes de rodar. O makefile do SGDK não faz isso sozinho.
+Para forçar uma build limpa, apague `out/` antes de rodar. 
 
 ## Arquivos gerados pelo makefile
 
@@ -55,6 +57,13 @@ Neste ambiente o BlastEm 1.0.0 está em `D:\emuladores\blastem\blastem-win64-1.0
 ./scripts/build.ps1 -Sgdk D:/apps/sgdk -Java D:/apps/jre/bin/java.exe -SmokeTest
 python scripts/smoke_test.py
 ```
+
+As verificações estão divididas em quatro grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`:
+jogador, perfil de quadros, salas e portas, combate). Cada grupo parte de um `game_init` novo e roda no
+seu próprio emulador, ao mesmo tempo, nas portas 1234 a 1237. A porta do BlastEm é fixa no executável:
+o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
+tudo em uma sessão, assim como `--visible` e `--realtime`. Uma verificação nova entra no grupo a que
+pertence e não pode depender do estado deixado por outro grupo.
 
 O script inicia o BlastEm com `-D` e conecta ao protocolo GDB em
 `localhost:1234`. Aguarda o fim da sequência roteirizada e lê `mm_smoke_result`

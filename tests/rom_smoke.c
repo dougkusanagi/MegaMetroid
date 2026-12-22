@@ -14,6 +14,10 @@
 
 /* Read by scripts/smoke_test.py through BlastEm's GDB protocol: 0 running, 1 pass, 2 fail. */
 volatile u16 mm_smoke_result;
+/* Groups of checks to run, written by the GDB runner at mm_smoke_begin so independent groups run in
+   parallel emulators. Each group starts from a fresh game_init; 0 runs every group in sequence. */
+enum { MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8 };
+volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
 volatile u16 mm_smoke_hud_failure; /* Status bar checks (7.1); the main mask has no bit left. */
 volatile u16 mm_smoke_enemy_failure; /* Enemy core and pool checks (5.1). */
@@ -224,6 +228,7 @@ static void frame_profile(Game *g)
     const room_def *home = g->room;
     u16 home_index = g->room_index;
     MmBody saved_player = g->player;
+    ensure_zoomer(g); /* The first scenarios measure with it on screen. */
     for (s = 0; s < MM_PROFILE_SCENARIOS; ++s) {
         const ProfileScenario *sc = &profile_scenarios[s];
         volatile u16 *out = mm_smoke_profile[s];
@@ -549,6 +554,16 @@ static void room_video(Game *g)
     }
     memcpy(g->door_locks, saved_locks, sizeof saved_locks);
 }
+__attribute__((noinline, used, externally_visible)) void mm_smoke_begin(void)
+{
+    __asm__ volatile ("nop");
+}
+
+static bool part(u16 group)
+{
+    return !mm_smoke_part || (mm_smoke_part & group);
+}
+
 __attribute__((noinline, used, externally_visible)) void mm_smoke_finish(void)
 {
     while (1) SYS_doVBlankProcess();
@@ -1284,6 +1299,7 @@ int main(bool hardReset)
     const int crouch_poses = 1 << MM_POSE_CROUCH_DOWN | 1 << MM_POSE_CROUCH | 1 << MM_POSE_STAND_UP;
     const int ball_poses = 1 << MM_POSE_MORPH | 1 << MM_POSE_BALL | 1 << MM_POSE_UNMORPH;
     (void)hardReset;
+    mm_smoke_begin();
     if (!room_catalog_valid() || !game_init(&g, MM_SMOKE_ROOM)) {
         mm_smoke_result = 2;
         VDP_drawText("SMOKE INIT FAIL", 1, 1);
@@ -1320,6 +1336,7 @@ int main(bool hardReset)
     mm_smoke_result = failed ? 2 : 1;
     mm_smoke_finish();
 #endif
+    if (part(MM_SMOKE_PLAYER)) {
     mm_smoke_hud_failure = hud_status(&g);
     start = g.player.x;
     for (frame = 0; frame < 760; ++frame) {
@@ -1473,13 +1490,18 @@ int main(bool hardReset)
     }
     if (jump_performance(&g)) failed |= 65536;
     if (spin_alternate(&g)) failed |= 1UL << 25;
-    frame_profile(&g);
-    failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
-    room_video(&g);
-    if (missile_weapon(&g)) failed |= 1UL << 27;
-    mm_smoke_enemy_failure |= enemy_walker(&g);
-    mm_smoke_enemy_failure |= contact_damage(&g);
-    mm_smoke_enemy_failure |= drops_on_screen(&g);
+    }
+    if (part(MM_SMOKE_PROFILE)) frame_profile(&g);
+    if (part(MM_SMOKE_ROOMS)) {
+        failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
+        room_video(&g);
+    }
+    if (part(MM_SMOKE_COMBAT)) {
+        if (missile_weapon(&g)) failed |= 1UL << 27;
+        mm_smoke_enemy_failure |= enemy_walker(&g);
+        mm_smoke_enemy_failure |= contact_damage(&g);
+        mm_smoke_enemy_failure |= drops_on_screen(&g);
+    }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();
     /* Window plane keeps the result on screen; plane A scrolls with the camera. */

@@ -3,8 +3,10 @@
 Build with scripts/build.ps1 -SmokeTest first. Only the process started here is stopped.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -92,6 +94,29 @@ def show_test_window(process, monitor):
     print('No test window found; GDB validation continues without a visible window.', flush=True)
 
 
+# Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
+PARTS = {1: ('NORMAL_', 'SPIN_'), 2: ('PROFILE_',), 4: ('VRAM_', 'HEAP_'), 8: ()}
+PORT = 1234
+
+
+def emulator_for(installed, port, root):
+    """BlastEm's GDB port is fixed. Sessions after the first use a private copy, in tests/out, whose only
+    difference is the port number; the installed emulator is never changed."""
+    if port == PORT:
+        return installed
+    target = root / f'tests/out/blastem-{port}'
+    exe = target / installed.name
+    if not exe.is_file() or exe.stat().st_mtime < installed.stat().st_mtime:
+        # "0" is the audio dump SDL's disk driver leaves beside the emulator.
+        shutil.copytree(installed.parent, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns('0', '*.bak*'))
+        data = installed.read_bytes()
+        old, new = b'\0' + str(PORT).encode() + b'\0localhost\0', b'\0' + str(port).encode() + b'\0localhost\0'
+        if data.count(old) != 1:
+            raise SystemExit('Unknown BlastEm build: GDB port not found; run with --sequential.')
+        exe.write_bytes(data.replace(old, new))
+    return exe
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--blastem', default='D:/emuladores/blastem/blastem-win64-1.0.0/blastem.exe')
@@ -103,24 +128,51 @@ def main():
     visibility = parser.add_mutually_exclusive_group()
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
+    parser.add_argument('--sequential', action='store_true', help='One emulator runs every group of checks in order')
     parser.add_argument('--realtime', action='store_true', help='Run at 60 fps with audio instead of unthrottled')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     if args.symbols is None:
         smoke_symbols = root / 'tests/out/symbol.txt'
         args.symbols = str(smoke_symbols) if smoke_symbols.is_file() else 'out/symbol.txt'
-    args.blastem = str(Path(args.blastem).resolve())
     symbols = {}
     for line in (root / args.symbols).read_text().splitlines():
         parts = line.split()
         if len(parts) >= 3:
             symbols[parts[2]] = parts[0]
+    # Older smoke ROMs, the room variants, a visible window and realtime runs keep a single session.
+    parallel = 'mm_smoke_part' in symbols and args.hidden and not args.realtime and not args.sequential
+    parts = list(PARTS) if parallel else [0]
+    installed = Path(args.blastem).resolve()
+    jobs = [(part, PORT + i, emulator_for(installed, PORT + i, root)) for i, part in enumerate(parts)]
+    # On Windows -D serves GDB on localhost. Never attach to an unrelated emulator.
+    for _, port, _ in jobs:
+        with socket.socket() as probe:
+            if probe.connect_ex(('127.0.0.1', port)) == 0:
+                raise SystemExit(f'Port {port} already in use; close that debug session before running this test.')
+    started = time.monotonic()
+    with ThreadPoolExecutor(len(jobs)) as pool:
+        results = list(pool.map(lambda job: run_part(args, root, symbols, *job), jobs))
+    (root / 'tests/out/smoke-gdb.log').write_text(''.join(output for _, output, _ in results))
+    errors = [error for _, _, error in results if error]
+    if errors:
+        raise SystemExit('Smoke test failed; see tests/out/smoke-gdb.log\n' + '\n'.join(errors))
+    print(f'SMOKE PASS (BlastEm GDB API, {time.monotonic()-started:.1f}s, {len(jobs)} session(s), ' +
+          ('realtime audio' if args.realtime else 'unthrottled, no audio') +
+          (', headless)' if args.hidden else ', secondary monitor)'))
+    for part, output, _ in results:
+        prefixes = PARTS.get(part, sum(PARTS.values(), ()))
+        for line in output.splitlines():
+            if line.startswith(prefixes): print(line)
+    if args.capture_scenes:
+        subprocess.run([sys.executable, str(root/'scripts/check_room_video.py')], cwd=root, check=True)
+
+
+def run_part(args, root, symbols, part, port, blastem):
+    """Runs one group of checks in its own emulator. Returns (part, GDB output, error or None)."""
     finish = int(symbols['mm_smoke_finish'], 16) & 0xFFFFFF
     result = int(symbols['mm_smoke_result'], 16) & 0xFFFFFF
-    # On Windows -D serves GDB on localhost:1234. Never attach to an unrelated emulator.
-    with socket.socket() as probe:
-        if probe.connect_ex(('127.0.0.1', 1234)) == 0:
-            raise SystemExit('Port 1234 already in use; close that debug session before running this test.')
+    log_path = root / f'tests/out/blastem{"" if port == PORT else "-" + str(port)}.log'
     flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
     monitor = secondary_monitor() if not args.hidden and hasattr(subprocess, 'STARTUPINFO') else None
     if not args.hidden and not monitor:
@@ -135,19 +187,24 @@ def main():
         # BlastEm syncs emulation to audio output; SDL's disk driver with no delay removes the 60 fps
         # cap for this process only. Emulated timing (VInts, CPU/DMA budgets) is unchanged.
         env.update(SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=os.devnull, SDL_DISKAUDIODELAY='0')
-    emulator_log = (root/'tests/out/blastem.log').open('w')
-    process = subprocess.Popen([args.blastem, '-D', str(root / args.rom)],
-        cwd=Path(args.blastem).parent, stdout=emulator_log, stderr=subprocess.STDOUT,
+    emulator_log = log_path.open('w')
+    process = subprocess.Popen([str(blastem), '-D', str(root / args.rom)],
+        cwd=blastem.parent, stdout=emulator_log, stderr=subprocess.STDOUT,
         creationflags=flags, startupinfo=startup, env=env)
     if monitor:
         threading.Thread(target=show_test_window, args=(process, monitor), daemon=True).start()
     try:
         # Wait for the listener without consuming its single accepted GDB connection.
         time.sleep(1)
+        select = []
+        if part:
+            begin = int(symbols['mm_smoke_begin'], 16) & 0xFFFFFF
+            select = ['-ex', f'tbreak *0x{begin:x}', '-ex', 'continue', '-ex',
+                      f"set *(unsigned short*)0x{int(symbols['mm_smoke_part'], 16) & 0xFFFFFF:x} = {part}"]
         commands = [args.gdb, '-nx', '-batch', '-ex', 'set confirm off',
             '-ex', 'set remote supported-packets-packet off',
-            '-ex', 'set remotetimeout 10', '-ex', 'target remote 127.0.0.1:1234', '-ex', f'break *0x{finish:x}',
-            '-ex', 'continue', '-ex', f'printf "MM_SMOKE_RESULT=%d\\n", *(unsigned short*)0x{result:x}',
+            '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
+            *select, '-ex', 'continue', '-ex', f'printf "MM_SMOKE_RESULT=%d\\n", *(unsigned short*)0x{result:x}',
             ]
         if 'mm_smoke_failure' in symbols:
             failure = int(symbols['mm_smoke_failure'], 16) & 0xFFFFFF
@@ -173,7 +230,7 @@ def main():
             for index, label in enumerate(('VRAM_TILES_AVAILABLE', 'VRAM_TILES_ROOM_0', 'VRAM_TILES_ROOM_1', 'HEAP_FREE_START',
                                            'HEAP_FREE_TRIP_1', 'HEAP_FREE_TRIP_2', 'HEAP_FREE_TRIP_3', 'HEAP_LARGEST_BLOCK')):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{memory+index*2:x}']
-        if args.capture_scenes:
+        if args.capture_scenes and (not part or part == 4):
             # Install capture commands before continuing to the final breakpoint.
             video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF
             header = int(symbols['mm_smoke_video_header'], 16) & 0xFFFFFF
@@ -192,31 +249,24 @@ append binary memory scene-vram.bin 0x{video:x} 0x{video+8192:x}
 continue
 end
 ''')
-            index = commands.index('continue') - 1
+            index = len(commands) - 1 - commands[::-1].index('continue') - 1
             commands[index:index] = ['-ex', 'source scene-capture.gdb']
         commands += ['-ex', 'disconnect']
-        started = time.monotonic()
-        completed = subprocess.run(commands, capture_output=True, text=True, timeout=args.timeout,
-                                   creationflags=flags, cwd=root/'tests/out')
+        try:
+            completed = subprocess.run(commands, capture_output=True, text=True, timeout=args.timeout,
+                                       creationflags=flags, cwd=root/'tests/out')
+        except subprocess.TimeoutExpired:
+            return part, '', f'Group {part}: no result in {args.timeout:.0f}s'
         output = completed.stdout + completed.stderr
-        (root / 'tests/out/smoke-gdb.log').write_text(output)
+        emulator_log.flush()
+        log = log_path.read_text(errors='replace')
         if completed.returncode or 'MM_SMOKE_RESULT=1' not in output:
-            emulator_log.flush()
-            detail = (root/'tests/out/blastem.log').read_text(errors='replace')[-2000:]
-            raise SystemExit('Smoke test failed; see tests/out/smoke-gdb.log and blastem.log\n' + output + f'\nBlastEm exit={process.poll()}: ' + detail)
+            return part, output, f'Group {part}:\n{output}\nBlastEm exit={process.poll()}: {log[-2000:]}'
         # The XGM2 driver only reads ROM through the Z80 bank. Writes there mean its memory was
         # corrupted (e.g. a PCM channel XGM2 does not have), which later froze BlastEm.
-        emulator_log.flush()
-        if 'Unhandled write by Z80' in (root/'tests/out/blastem.log').read_text(errors='replace'):
-            raise SystemExit('Smoke test failed: the Z80 sound driver wrote through its ROM bank; see tests/out/blastem.log')
-        print(f'SMOKE PASS (BlastEm GDB API, {time.monotonic()-started:.1f}s, ' +
-              ('realtime audio' if args.realtime else 'unthrottled, no audio') +
-              (', headless)' if args.hidden else ', secondary monitor)'))
-        metrics = [line for line in output.splitlines() if line.startswith(('NORMAL_', 'SPIN_', 'VRAM_', 'HEAP_', 'PROFILE_'))]
-        if any(int(line.split('=', 1)[1]) for line in metrics):
-            for line in metrics: print(line)
-        if args.capture_scenes:
-            subprocess.run([sys.executable, str(root/'scripts/check_room_video.py')], cwd=root, check=True)
+        if 'Unhandled write by Z80' in log:
+            return part, output, f'Group {part}: the Z80 sound driver wrote through its ROM bank; see {log_path}'
+        return part, output, None
     finally:
         if process.poll() is None:
             process.terminate()

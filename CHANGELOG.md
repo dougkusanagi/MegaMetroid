@@ -10,6 +10,27 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-22 20:02:00 −03:00 (America/Sao_Paulo) — Build sem make e smoke em paralelo
+
+### Corrigido
+
+- `scripts/build.ps1` volta a compilar nesta máquina. O `make` 3.81 e o `sh` do SGDK falham no
+  Windows atual; `scripts/build_rom.py` chama as ferramentas do SGDK direto, com as mesmas opções.
+
+### Melhorado
+
+- A build recompila só o que mudou, em paralelo, e a de smoke usa `out/smoke`, sem substituir
+  `out/rom.bin`.
+- O smoke roda seus quatro grupos de verificação em emuladores simultâneos: de cerca de 85 s para
+  cerca de 15 s, com as mesmas verificações. `--sequential` mantém a sessão única.
+
+### Validação
+
+- `scripts/test.ps1` e smoke do BlastEm (`SMOKE PASS`, acelerado e headless). Com defeitos injetados
+  numa cópia (dano, porta e pose de virada), os três grupos com critério de falha reprovaram; o quarto
+  só mede desempenho. Os perfis agora partem de uma sala recém-carregada e não são comparáveis linha
+  a linha com os anteriores.
+
 ## 2026-11-07 00:30:00 −03:00 (America/Sao_Paulo) — Colisão da 92FD refeita a partir da arte
 
 ### Corrigido
