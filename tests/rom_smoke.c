@@ -32,6 +32,7 @@ volatile u16 mm_smoke_video_chunk;
 /* VRAM tiles available, tiles used by each room, then heap bytes free at the start and after each
    trip through the doors, and the largest free block at the end. */
 volatile u16 mm_smoke_memory[10];
+volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line, and fewest free sprite tiles. */
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
    MM_PROFILE_TIGHT lines left, VInts missed, largest DMA queue in bytes. */
@@ -383,7 +384,7 @@ static int room_transitions(Game *g)
     if (!door_art(g, 0)) failed |= 1024;
     if (g->door_locks[0].state != MM_DOOR_OPEN || g->world.solid_count != 3) failed |= 1;
     for (i = g->door_lock_count; i < MM_ROOM_MAX_DOORS; ++i)
-        if (SPR_getVisibility(g->door_sprites[i]) != HIDDEN) failed |= 1024;
+        if (g->door_sprites[i]) failed |= 1024;
     if (walk_through(g, -1) < 0 || g->room != room_get(ROOM_CRATERIA_3)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 1216 || py != 112 || g->door_locks[1].state != MM_DOOR_OPEN ||
@@ -425,7 +426,7 @@ static int room_transitions(Game *g)
             !door_art(g, 0)) failed |= 128;
         /* Crateria 2 has a single door, so the other cap sprites must stay hidden. */
         for (i = g->door_lock_count; i < MM_ROOM_MAX_DOORS; ++i)
-            if (SPR_getVisibility(g->door_sprites[i]) != HIDDEN) failed |= 1024;
+            if (g->door_sprites[i]) failed |= 1024;
         /* And back through Crateria 2's west door, now walking left. */
         if (walk_through(g, -1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) return failed | 8;
         idle(g, 40);
@@ -979,6 +980,8 @@ static int enemy_skree_art(Game *g)
             break;
         }
     if (!enemy || !sprite || sprite->definition != &skree_sprite) return 1;
+    /* Enemies stand still off screen: bring Samus close, but not close enough to set it off. */
+    mm_samus_init(&g->player, mm_pixel(enemy->x) + 90, mm_pixel(enemy->y) - 28);
     idle(g, 2);
     if (SPR_getVisibility(sprite) != AUTO_FAST ||
         sprite->x != mm_pixel(enemy->x) - g->camera.x - SKREE_DRAW_X + 0x80 ||
@@ -1005,6 +1008,8 @@ static int enemy_ripper_art(Game *g)
             break;
         }
     if (!enemy || !sprite || sprite->definition != &ripper_sprite) return 1;
+    /* Enemies stand still off screen: bring Samus close, but not close enough to set it off. */
+    mm_samus_init(&g->player, mm_pixel(enemy->x) + 90, mm_pixel(enemy->y) - 28);
     idle(g, 2);
     if (SPR_getVisibility(sprite) != AUTO_FAST ||
         sprite->x != mm_pixel(enemy->x) - g->camera.x - RIPPER_DRAW_X + 0x80 ||
@@ -1096,6 +1101,7 @@ static int enemy_walker(Game *g)
     mm_samus_init(&g->player, 200, 48);
     mm_weapon_init(&g->weapon);
     mm_enemy_pool_init(&g->enemies);
+    idle(g, 1); /* The camera reaches the fixture, so the walker is on screen from its first tick. */
     if (mm_enemy_spawn(&g->enemies, MM_ENEMY_WALKER, 40, 60) != 0) failed = 1;
     for (i = 0; i < 320; ++i) {
         game_update(g, (MmInput){0});
@@ -1202,6 +1208,47 @@ static int contact_damage(Game *g)
     return failed;
 }
 
+/* Etapas 3.5 and 5.5: hardware sprites of the frame just drawn, from the engine's own table. */
+static void count_sprites(void)
+{
+    static u8 lines[224];
+    u16 i = 0, total = 0, line, y;
+    memset(lines, 0, sizeof lines);
+    do {
+        const VDPSprite *s = &vdpSpriteCache[i];
+        u16 height = ((s->size & 3) + 1) * 8, top = s->y & 0x3FF;
+        if (s->y) {
+            ++total;
+            for (y = 0; y < height; ++y) {
+                line = top + y - 0x80;
+                if (line < 224 && ++lines[line] > mm_smoke_sprites[1]) mm_smoke_sprites[1] = lines[line];
+            }
+        }
+        i = s->link;
+    } while (i && total < 80);
+    if (total > mm_smoke_sprites[0]) mm_smoke_sprites[0] = total;
+    if (SPR_getFreeVRAM() < mm_smoke_sprites[2]) mm_smoke_sprites[2] = SPR_getFreeVRAM();
+}
+
+/* Every room, walking and shooting from its entrance: the H32 picture holds 64 sprites, 16 a line. */
+static int sprite_budget(Game *g)
+{
+    int room, frame, i, failed = 0;
+    mm_smoke_sprites[2] = 0xFFFF;
+    for (room = 0; room < ROOM_COUNT; ++room) {
+        if (!game_change_room(g, room, room_get(room)->player_initial_pos, -1)) return 1;
+        for (i = 0; i < g->enemies.count; ++i) if (!g->enemy_sprites[i]) failed = 1;
+        for (i = 0; i < MM_DROP_MAX; ++i) if (!g->drop_sprites[i]) failed = 1;
+        for (frame = 0; frame < 120; ++frame) {
+            game_update(g, (MmInput){.axis = frame < 60 ? -1 : 1, .shoot_held = 1, .shoot_pressed = frame % 10 == 0});
+            count_sprites();
+            SYS_doVBlankProcess();
+        }
+    }
+    if (mm_smoke_sprites[0] > 64 || mm_smoke_sprites[1] > 16) failed = 1;
+    return failed;
+}
+
 /* Etapa 5.4: a shot kills a Zoomer (the crouch beam meets the 16x16 body), the dead enemy
    leaves its small drop (the purple energy orb spinning through its original frames in PAL0)
    on screen at the enemy centre, and touching it collects it: energy heals to the cap and
@@ -1300,6 +1347,7 @@ int main(bool hardReset)
     int kept = 0, stood = 0, released = 0, morphed = 0, unmorphed = 0, spin_sound = 0, beam_sound = 0, music = 0;
     int morph_frames = 0, unmorph_frames = 0;
     int hitboxes_seen = 0;
+    MmBody saved_player;
     /* A standing jump shows its takeoff, rise, fall and landing; a jump from a run spins and lands spinning. */
     const int standing_jump_poses = 1 << MM_POSE_TAKEOFF | 1 << MM_POSE_JUMP_UP |
                                     1 << MM_POSE_FALL | 1 << MM_POSE_LAND;
@@ -1425,8 +1473,11 @@ int main(bool hardReset)
     /* PAL adds one tick in every five game_update calls: 760 calls become 912 ticks. */
     if (g.frame != 760 + (SYS_isPAL() ? 152 : 0)) failed |= 1024;
     if (enemy_zoomer_art(&g)) failed |= 1UL << 26;
+    saved_player = g.player;
     if (enemy_skree_art(&g)) mm_smoke_enemy_failure |= 2;
     if (enemy_ripper_art(&g)) mm_smoke_enemy_failure |= 4;
+    g.player = saved_player;
+    mm_health_init(&g.health);
     /* Both facings keep the normal-jump strip throughout descent, with no frame loop. */
     {
         int side;
@@ -1448,8 +1499,8 @@ int main(bool hardReset)
     }
     /* 3.3.1: stationary diagonal poses, muzzle and beam direction on the target. */
     {
-        MmBody saved_player = g.player;
         int side, down, crouch;
+        saved_player = g.player;
         for (side = 0; side < 2; ++side) for (down = 0; down < 2; ++down)
             for (crouch = 0; crouch < 2; ++crouch) {
                 u16 expected;
@@ -1505,7 +1556,11 @@ int main(bool hardReset)
     if (part(MM_SMOKE_PROFILE_A)) frame_profile(&g, 0, 4);
     if (part(MM_SMOKE_PROFILE_B)) frame_profile(&g, 4, MM_PROFILE_SCENARIOS);
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
-    if (part(MM_SMOKE_VIDEO)) room_video(&g);
+    if (part(MM_SMOKE_VIDEO)) {
+        if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;
+        game_change_room(&g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1);
+        room_video(&g);
+    }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;
         mm_smoke_enemy_failure |= enemy_walker(&g);

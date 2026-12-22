@@ -249,12 +249,17 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y)
     return pool->count++;
 }
 
-void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool)
+void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, const MmRect *view)
 {
     int i;
     for (i = 0; i < pool->count; ++i) {
         MmEnemy *e = &pool->enemies[i];
         if (!e->active) continue;
+        if (view && e->state == MM_ENEMY_STATE_IDLE) {
+            int x = mm_pixel(e->x), y = mm_pixel(e->y);
+            if (x < view->left - MM_ENEMY_VIEW_MARGIN || x >= view->right + MM_ENEMY_VIEW_MARGIN ||
+                y < view->top - MM_ENEMY_VIEW_MARGIN || y >= view->bottom + MM_ENEMY_VIEW_MARGIN) continue;
+        }
         mm_enemy_defs[e->kind].behavior(w, player, e);
         ++e->age;
     }

@@ -872,3 +872,10 @@ pela API GDB do BlastEm, sem controle de interface. Ver [CHANGELOG.md](../CHANGE
 Canal 3: tiros, troca de arma, inimigo e porta. Canal 2: giro, pouso, dano e coleta. Dentro de um tick, o
 último som de um canal vence, por isso as chamadas vão do menos ao mais importante. Uma coleta no meio do
 giro toma o canal; o laço do giro volta quando ela acaba. A nave não tem som porque ainda não tem ação.
+
+**3.5 Orçamento de VRAM e 5.5 Limite de sprites** ✅ (2026-12-22). O motor de sprites do SGDK já envia só o
+quadro atual da Samus. O gasto fixo eram as oito portas de 32 tiles alocadas em toda sala: agora
+`create_room_sprites` cria só as da sala. `render` ignora inimigos a mais de 32 px da tela e
+`mm_enemy_tick` recebe a área visível: fora dela, com margem de 64 px, o inimigo ocioso não é simulado; um
+ataque já iniciado termina. A margem é escolha do porte, não medida. `sprite_budget` no smoke lê a tabela de
+sprites do motor e falha acima de 64 por quadro ou 16 por linha (H32).

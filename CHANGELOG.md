@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-22 20:09:00 −03:00 (America/Sao_Paulo) — Orçamento de sprites por sala
+
+### Melhorado
+
+- Cada sala reserva memória de vídeo só para as portas que tem (antes, oito portas em toda sala).
+- Inimigos fora da tela ficam parados e não são animados nem posicionados, como a maioria no original.
+  No pior caso medido (giro atirando no Landing Site), a folga subiu de 18 para 38 linhas de varredura.
+
+### Validação
+
+- `scripts/test.ps1` e smoke do BlastEm (`SMOKE PASS`), com uma verificação nova que anda atirando nas
+  quatro salas: no máximo 9 sprites de hardware por quadro e 5 por linha (limites: 64 e 16), com ao menos
+  111 tiles livres para sprites.
+
 ## 2026-12-22 20:06:00 −03:00 (America/Sao_Paulo) — Efeitos sonoros de porta, dano, inimigos e coleta
 
 ### Adicionado

@@ -96,7 +96,7 @@ def show_test_window(process, monitor):
 
 # Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
 PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(4)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
-         32: tuple(f'PROFILE_{i}_' for i in range(4, 8)), 64: ()}
+         32: tuple(f'PROFILE_{i}_' for i in range(4, 8)), 64: ('SPRITES_',)}
 PORT = 1234
 
 
@@ -149,7 +149,12 @@ def main():
     # On Windows -D serves GDB on localhost. Never attach to an unrelated emulator.
     for _, port, _ in jobs:
         with socket.socket() as probe:
-            if probe.connect_ex(('127.0.0.1', port)) == 0:
+            # Binding answers at once; connecting to a closed port takes two seconds on Windows.
+            if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            try:
+                probe.bind(('127.0.0.1', port))
+            except OSError:
                 raise SystemExit(f'Port {port} already in use; close that debug session before running this test.')
     started = time.monotonic()
     with ThreadPoolExecutor(len(jobs)) as pool:
@@ -232,6 +237,10 @@ def run_part(args, root, symbols, part, port, blastem):
             for index, label in enumerate(('VRAM_TILES_AVAILABLE', 'VRAM_TILES_ROOM_0', 'VRAM_TILES_ROOM_1', 'HEAP_FREE_START',
                                            'HEAP_FREE_TRIP_1', 'HEAP_FREE_TRIP_2', 'HEAP_FREE_TRIP_3', 'HEAP_LARGEST_BLOCK')):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{memory+index*2:x}']
+        if 'mm_smoke_sprites' in symbols:
+            sprites = int(symbols['mm_smoke_sprites'], 16) & 0xFFFFFF
+            for index, label in enumerate(('SPRITES_FRAME_MAX', 'SPRITES_LINE_MAX', 'SPRITES_VRAM_FREE_MIN')):
+                commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{sprites+index*2:x}']
         if args.capture_scenes and (not part or part == 64):
             # Install capture commands before continuing to the final breakpoint.
             video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF

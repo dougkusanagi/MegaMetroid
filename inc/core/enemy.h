@@ -10,6 +10,9 @@
 /* Kinds index mm_enemy_defs. Geemer is the purple crawler that walks floors, walls and ceilings. */
 enum { MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENEMY_GEEMER, MM_ENEMY_KIND_COUNT };
 
+/* Our choice, not measured: far enough that an enemy is already moving when it scrolls in. */
+#define MM_ENEMY_VIEW_MARGIN 64
+
 /* Behavior state shared by the enemies that need more than walking. */
 enum {
     MM_ENEMY_STATE_IDLE, MM_ENEMY_STATE_PREPARE, MM_ENEMY_STATE_ATTACK, MM_ENEMY_STATE_BURROW
@@ -73,8 +76,10 @@ void mm_enemy_pool_init(MmEnemyPool *pool);
 /* Adds an enemy whose hitbox origin is at the room pixel (x, y). Returns its index, or -1 when
    the pool is full or the kind is unknown. */
 int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y);
-/* Runs one simulation tick for every active enemy. */
-void mm_enemy_tick(const MmWorld *world, const MmBody *player, MmEnemyPool *pool);
+/* Runs one simulation tick for every active enemy. With a view (world pixels), enemies more than
+   MM_ENEMY_VIEW_MARGIN outside it stand still, as the original does with most enemies off screen;
+   an attack already started runs to its end. NULL simulates all of them. */
+void mm_enemy_tick(const MmWorld *world, const MmBody *player, MmEnemyPool *pool, const MmRect *view);
 /* World-space bounds of the enemy's hitbox, for contact and shot checks. */
 MmRect mm_enemy_rect(const MmEnemy *enemy);
 #endif

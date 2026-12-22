@@ -312,12 +312,11 @@ static void render(Game *g)
         g->sprite->timer = 3;
     /* Full transparent door sprites preserve the room underlay and occlude Samus
        at the metal jamb. Vertical doors are not in any built room yet. */
-    for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) {
+    for (i = 0; i < g->door_lock_count; ++i) {
         Sprite *sprite = g->door_sprites[i];
-        const RoomDoorDef *door;
+        const RoomDoorDef *door = &g->room->doors[i];
         int cap_x;
-        if (i >= g->door_lock_count) { SPR_setVisibility(sprite, HIDDEN); continue; }
-        door = &g->room->doors[i];
+        if (!sprite) continue;
         if (door->facing != ROOM_DOOR_FACING_LEFT && door->facing != ROOM_DOOR_FACING_RIGHT) {
             SPR_setVisibility(sprite, HIDDEN);
             continue;
@@ -335,9 +334,16 @@ static void render(Game *g)
         const SpriteDefinition *definition = art->definition;
         Sprite *sprite = g->enemy_sprites[i];
         s16 draw_x = art->draw_x, draw_y = art->draw_y;
+        int screen_x, screen_y;
         bool vflip = FALSE;
         if (!sprite) continue;
-        if (!enemy->active) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        screen_x = mm_pixel(enemy->x) - g->camera.x; screen_y = mm_pixel(enemy->y) - g->camera.y;
+        /* Off screen (every frame is at most 32 px): no animation, position or tile upload. */
+        if (!enemy->active || screen_x < -32 || screen_x >= VIEW_WIDTH + 32 ||
+            screen_y < -32 || screen_y >= VIEW_HEIGHT + 32) {
+            SPR_setVisibility(sprite, HIDDEN);
+            continue;
+        }
         if (enemy->kind == MM_ENEMY_GEEMER) {
             /* Wall: the rotated strip, mirrored for the other wall. Ceiling: the floor
                strip upside down. Both definitions hold 12 tiles, so the swap fits. */
@@ -353,8 +359,7 @@ static void render(Game *g)
         SPR_setFrame(sprite, enemy_frame(enemy, art));
         SPR_setVFlip(sprite, vflip);
         SPR_setHFlip(sprite, !enemy->facing_left);
-        SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x,
-                        mm_pixel(enemy->y) - g->camera.y - draw_y);
+        SPR_setPosition(sprite, screen_x - draw_x, screen_y - draw_y);
     }
     for (i = 0; i < MM_DROP_MAX; ++i) {
         const MmDrop *drop = &g->drops.drops[i];
@@ -517,9 +522,13 @@ static const SpriteDefinition *enemy_definition(int kind)
     return kind >= 0 && kind < MM_ENEMY_KIND_COUNT ? enemy_art[kind].definition : NULL;
 }
 
-static void release_enemy_sprites(Game *g)
+static void release_room_sprites(Game *g)
 {
     u16 i;
+    for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) {
+        if (g->door_sprites[i]) SPR_releaseSprite(g->door_sprites[i]);
+        g->door_sprites[i] = NULL;
+    }
     for (i = 0; i < MM_ENEMY_MAX; ++i) {
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
@@ -530,9 +539,25 @@ static void release_enemy_sprites(Game *g)
     }
 }
 
-static void create_enemy_sprites(Game *g)
+/* Sprites the room needs: its doors (32 tiles each, so only as many as it has), drops and enemies.
+   Returns FALSE when a door does not fit; the other sprites are optional. */
+static bool create_room_sprites(Game *g)
 {
     u16 i;
+    bool complete = TRUE;
+    for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) {
+        Sprite *door = NULL;
+        if (i < g->door_lock_count) {
+            door = SPR_addSprite(&door_cap, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            if (!door) complete = FALSE;
+            else {
+                /* The non-destructible metal frame occludes Samus in the doorway. */
+                SPR_setAlwaysOnTop(door);
+                SPR_setVisibility(door, HIDDEN);
+            }
+        }
+        g->door_sprites[i] = door;
+    }
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
     for (i = 0; i < MM_DROP_MAX; ++i) {
         Sprite *drop = SPR_addSprite(&drop_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
@@ -552,11 +577,13 @@ static void create_enemy_sprites(Game *g)
         SPR_setVisibility(sprite, HIDDEN);
         g->enemy_sprites[i] = sprite;
     }
+    return complete;
 }
 
 bool game_init(Game *g, u16 room_index)
 {
     int i;
+    bool doors_ready;
     const room_def *room = room_get(room_index);
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
     g->input.previous = 0; g->pal_phase = 0; g->frame = 0;
@@ -582,29 +609,12 @@ bool game_init(Game *g, u16 room_index)
     PAL_setPalette(PAL1, g->room->palette_bg->data, CPU);
     load_room_maps(g);
     PAL_setPalette(PAL2, pal_samus_power_suit.data, CPU);
-    create_enemy_sprites(g);
+    doors_ready = create_room_sprites(g);
     /* Explicit depths keep the complete door frame in front of Samus and shots. */
-    g->sprite = NULL;
-    for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) {
-        g->door_sprites[i] = SPR_addSprite(&door_cap, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
-        if (!g->door_sprites[i]) break;
-        /* The non-destructible metal frame occludes Samus in the doorway. */
-        SPR_setAlwaysOnTop(g->door_sprites[i]);
-        SPR_setVisibility(g->door_sprites[i], HIDDEN);
-    }
-    if (i < MM_ROOM_MAX_DOORS) {
-        while (i > 0) SPR_releaseSprite(g->door_sprites[--i]);
-        release_enemy_sprites(g);
-        if (g->foreground) MEM_free(g->foreground);
-        if (g->background) MEM_free(g->background);
-        SYS_enableInts();
-        return FALSE;
-    }
     g->sprite = SPR_addSprite(&player_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     if (g->sprite) SPR_setDepth(g->sprite, SPR_MAX_DEPTH - 1);
-    if (!g->foreground || !g->background || !g->sprite) {
-        for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) SPR_releaseSprite(g->door_sprites[i]);
-        release_enemy_sprites(g);
+    if (!g->foreground || !g->background || !g->sprite || !doors_ready) {
+        release_room_sprites(g);
         if (g->foreground) MEM_free(g->foreground);
         if (g->background) MEM_free(g->background);
         if (g->sprite) SPR_releaseSprite(g->sprite);
@@ -621,8 +631,7 @@ bool game_init(Game *g, u16 room_index)
         if (!g->beam_sprites[i]) {
             while (i > 0) SPR_releaseSprite(g->beam_sprites[--i]);
             SPR_releaseSprite(g->sprite);
-            for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) SPR_releaseSprite(g->door_sprites[i]);
-            release_enemy_sprites(g);
+            release_room_sprites(g);
             MEM_free(g->foreground); MEM_free(g->background);
             SYS_enableInts();
             return FALSE;
@@ -676,7 +685,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     /* The picture goes black before anything in VRAM changes, so the swap is never seen. */
     PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
     for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_setVisibility(g->beam_sprites[i], HIDDEN);
-    release_enemy_sprites(g);
+    release_room_sprites(g);
     MAP_release(g->foreground);
     MAP_release(g->background);
     g->foreground = g->background = NULL;
@@ -686,7 +695,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     /* Ammo and the selected weapon cross the door: PAL3 must fade in with the same sheet. */
     g->missile_palette = g->weapon.selected != MM_WEAPON_BEAM;
     loaded = load_room_maps(g);
-    if (loaded) create_enemy_sprites(g);
+    if (loaded) loaded = create_room_sprites(g);
     SYS_enableInts();
     if (!loaded) return FALSE;
     render(g);
@@ -865,7 +874,10 @@ void game_update(Game *g, MmInput input)
         sync_door_solids(g);
         if (g->health.stun > 0) input.axis = 0; /* Thrown by a hit: no steering. */
         mm_tick(&g->world, &g->player, input);
-        mm_enemy_tick(&g->world, &g->player, &g->enemies);
+        {
+            MmRect view = {g->camera.x, g->camera.y, g->camera.x + VIEW_WIDTH, g->camera.y + VIEW_HEIGHT};
+            mm_enemy_tick(&g->world, &g->player, &g->enemies, &view);
+        }
         enemy_contact(g);
         if (input.weapon_pressed) mm_weapon_cycle(&g->weapon);
         /* The shot leaves from the cannon of the pose that will be on screen. */

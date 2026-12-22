@@ -42,16 +42,14 @@ Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem
 
 ## Etapas pendentes
 
-Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.3; 5.1–5.4; 6.0–6.5; 7.1.1; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
+Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.5, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.3; 5.1–5.5; 6.0–6.5; 7.1.1; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
 Detalhes em `HISTORICO.md`.
 
 | # | Etapa | Falta | Teste |
 |---|-------|-------|-------|
 | 3.3 | Animações completas | Moonwalk no salto (sem arte BF/C0), pouco HP, space jump, screw attack (diagonal feito) | Todas visíveis em sequência |
-| 3.5 | Orçamento de VRAM | Alocação automática / streaming dos tiles do sprite | `SPR_showVRAMUsage` dentro do orçamento |
 | 3.6 | Paletas da Samus | Varia/Gravity e ciclos (carga, speed booster, screw, dano), separando a barra do HUD da PAL2 | Ciclos sem trocar tiles |
 | 4.4 | Beams | Charge, ice, wave | Cada beam altera sprite e dano |
-| 5.5 | Limite de sprites | Culling fora da tela | Sala cheia sem flicker excessivo |
 | 6.6 | Portas e blocos | Blocos destrutíveis; destino das outras portas; portas verticais | Abrir com o tiro correto |
 | 7.1 | HUD | Mini-mapa | HUD estável durante o scroll |
 | 7.2 | Itens coletáveis | Tanques de energia e míssil; um quadrado por tanque, comparado com `tests/reference/super_metroid/hud/` | Coletar persiste; quadrados na posição e na cor da referência |

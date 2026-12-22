@@ -1936,9 +1936,9 @@ static void enemy_walker(void) {
     e = &pool.enemies[0];
     assert(mm_enemy_rect(e).left == 40 && mm_enemy_rect(e).right == 56 &&
            mm_enemy_rect(e).top == 200 && mm_enemy_rect(e).bottom == 216);
-    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->age == 60);
-    for (i = 0; i < 320; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 320; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->facing_left && mm_pixel(e->x) < 176);
     /* A gap in the floor turns the walker before the front foot leaves the ground. */
     reset(); floor_at(30);
@@ -1946,7 +1946,7 @@ static void enemy_walker(void) {
     mm_enemy_pool_init(&pool);
     assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 48, 224) == 0);
     e = &pool.enemies[0];
-    for (i = 0; i < 40; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 40; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->facing_left && mm_pixel(e->x) <= 64);
     /* The pool fills up and rejects unknown kinds without writing past the array. */
     reset(); floor_at(30);
@@ -1955,7 +1955,7 @@ static void enemy_walker(void) {
         assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 8 + i * 24, 224) == i);
     assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 8, 224) == -1);
     assert(mm_enemy_spawn(&pool, MM_ENEMY_KIND_COUNT, 8, 224) == -1);
-    mm_enemy_tick(&world, &player, &pool);
+    mm_enemy_tick(&world, &player, &pool, NULL);
     assert(pool.count == MM_ENEMY_MAX && pool.enemies[MM_ENEMY_MAX - 1].age == 1);
     puts("PASS enemy walker: falls, walks, turns at wall and ledge; full pool rejects spawns");
 }
@@ -1980,9 +1980,9 @@ static void enemy_zoomer(void) {
     assert(mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 40, 200) == 0);
     e = &pool.enemies[0];
     assert(e->kind == MM_ENEMY_ZOOMER && e->health == 15 && e->damage == 5);
-    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224);
-    for (i = 0; i < 320; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 320; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->facing_left && mm_pixel(e->x) < 176);
     puts("PASS Zoomer: 15 HP, 5 damage, 16x16 body; falls, crawls and turns at a wall");
 }
@@ -2009,11 +2009,11 @@ static void enemy_geemer(void) {
     e = &pool.enemies[0];
     assert(e->kind == MM_ENEMY_GEEMER && e->health == 15 && e->damage == 5);
     assert(e->surf == MM_SURF_FLOOR && e->surf_dir == 1);
-    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->surf == MM_SURF_FLOOR);
     /* The full circuit in order: floor, wall up, ceiling, wall down, floor again. */
     for (i = 0; i < 4000 && phase < 4; ++i) {
-        mm_enemy_tick(&world, &player, &pool);
+        mm_enemy_tick(&world, &player, &pool, NULL);
         if (phase == 0 && e->surf == MM_SURF_WALL) {
             assert(e->surf_dir == -1 && mm_pixel(e->x) == 176);
             ++phase;
@@ -2035,7 +2035,7 @@ static void enemy_geemer(void) {
     mm_enemy_pool_init(&pool);
     assert(mm_enemy_spawn(&pool, MM_ENEMY_GEEMER, 40, 224) == 0);
     e = &pool.enemies[0];
-    for (i = 0; i < 300; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 300; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->surf == MM_SURF_FLOOR);
     assert(e->surf_dir == -1 && mm_pixel(e->x) <= 112);
     puts("PASS Geemer: 15 HP, 5 damage, 16x16 body; floor, wall, ceiling and floor again");
@@ -2059,16 +2059,16 @@ static void enemy_skree(void) {
     mm_enemy_pool_init(&pool);
     assert(mm_enemy_spawn(&pool, MM_ENEMY_SKREE, 128, 64) == 0);
     e = &pool.enemies[0];
-    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->state == MM_ENEMY_STATE_IDLE && mm_pixel(e->y) == 64);
     /* Samus below and to the right makes it prepare, then dive right. */
     mm_samus_init(&player, 170, 100);
-    mm_enemy_tick(&world, &player, &pool);
+    mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->state == MM_ENEMY_STATE_PREPARE);
-    for (i = 0; i < MM_ENEMY_SKREE_PREPARE_TICKS; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < MM_ENEMY_SKREE_PREPARE_TICKS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->state == MM_ENEMY_STATE_ATTACK && e->vx > 0 && e->vy > 0 && !e->facing_left);
     /* The dive reaches the floor, burrows and disappears. */
-    for (i = 0; i < 400 && e->active; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 400 && e->active; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(!e->active && e->state == MM_ENEMY_STATE_BURROW);
     puts("PASS Skree: 15 HP, 10 damage, 8x12 body; hangs, dives toward Samus and burrows");
 }
@@ -2094,13 +2094,22 @@ static void enemy_ripper(void) {
     assert(mm_enemy_spawn(&pool, MM_ENEMY_RIPPER, 40, 160) == 0);
     e = &pool.enemies[0];
     assert(e->facing_left && !e->grounded && e->health == 200 && e->damage == 5);
-    for (i = 0; i < 40; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 40; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->facing_left && mm_pixel(e->x) == 0 && mm_pixel(e->y) == 160);
-    mm_enemy_tick(&world, &player, &pool);
+    mm_enemy_tick(&world, &player, &pool, NULL);
     assert(!e->facing_left && mm_pixel(e->x) == 0);
-    for (i = 0; i < 400 && !e->facing_left; ++i) mm_enemy_tick(&world, &player, &pool);
+    for (i = 0; i < 400 && !e->facing_left; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->facing_left && mm_pixel(e->x) >= 184 && mm_pixel(e->x) <= 185);
     assert(mm_pixel(e->y) == 160);
+    /* Off screen it stands still; within the margin it flies. */
+    {
+        int x = e->x;
+        MmRect far = {600, 0, 856, 224}, near = {200, 0, 456, 224};
+        for (i = 0; i < 30; ++i) mm_enemy_tick(&world, &player, &pool, &far);
+        assert(e->x == x);
+        mm_enemy_tick(&world, &player, &pool, &near);
+        assert(e->x != x);
+    }
     puts("PASS Ripper: 200 HP, 5 damage, 8x4 body; flies at fixed height and turns at walls");
 }
 

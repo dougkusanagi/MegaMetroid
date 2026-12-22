@@ -65,7 +65,7 @@ typedef struct {
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */
     u16 hud_tile; /* VRAM index of the first status bar tile, just below the sprite tiles. */
-    Sprite *door_sprites[MM_ROOM_MAX_DOORS]; /* Full transparent door art; hidden for doors the room does not have. */
+    Sprite *door_sprites[MM_ROOM_MAX_DOORS]; /* Full transparent door art; NULL for doors the room does not have. */
     MmDoorLock door_locks[MM_ROOM_MAX_DOORS];
     MmRect door_caps[MM_ROOM_MAX_DOORS]; /* Cap of every door, open or not; for beam hits. */
     MmRect door_solids[MM_ROOM_MAX_DOORS]; /* Caps that still block; world.solids points here. */
