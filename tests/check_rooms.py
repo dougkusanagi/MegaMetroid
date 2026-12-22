@@ -81,6 +81,17 @@ try:
         save(tmp, 'crateria_2', doc)
         rejects(tmp, text)
     save(tmp, 'crateria_2', good)
+    # Blocks: only over solid tiles, on the grid, one block a cell; their cells carry their index.
+    good = load(tmp, 'crateria_4')
+    for change, text in (({'x': 272}, 'not over solid'), ({'x': 244}, '8 px grid'), ({'x': 256}, 'overlaps another')):
+        doc = json.loads(json.dumps(good))
+        layer(doc, 'blocks')['objects'][0].update(change)
+        save(tmp, 'crateria_4', doc)
+        rejects(tmp, text)
+    save(tmp, 'crateria_4', good)
+    values = rooms[3]['values']
+    assert len(rooms[2]['blocks']) == 27 and len(rooms[3]['blocks']) == 10
+    assert values[14 * 160 + 30] == 4 and values[17 * 160 + 33] == 7 and values[22 * 160 + 133] == 13
     base = ex.generate(tmp)
     assert base == ex.generate(ROOT)
 

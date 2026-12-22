@@ -207,4 +207,6 @@ const room_def room_crateria_2 = {
     .door_count = sizeof(crateria_2_doors) / sizeof(crateria_2_doors[0]),
     .items = crateria_2_items,
     .item_count = sizeof(crateria_2_items) / sizeof(crateria_2_items[0]),
+    .blocks = NULL,
+    .block_count = 0,
 };

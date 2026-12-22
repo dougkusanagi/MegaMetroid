@@ -45,7 +45,7 @@
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
     MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
-    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256
+    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512
 };
 
 typedef struct {
@@ -60,6 +60,7 @@ typedef struct {
     MmWeapon weapon;
     Sprite *beam_sprites[MM_BEAM_COUNT];
     MmBombs bombs;
+    u8 broken_blocks[MM_BLOCK_MAX]; /* Of the room; world.broken points here. */
     Sprite *bomb_sprites[MM_BOMB_MAX];
     bool missile_palette; /* PAL3 holds missile_sprite's palette instead of the beam's. */
     const char *door_prompt; /* Text on the HUD message row while Samus is at a door; NULL otherwise. */

@@ -10,8 +10,8 @@
  "height": 32,
  "tilewidth": 8,
  "tileheight": 8,
- "nextlayerid": 6,
- "nextobjectid": 9,
+ "nextlayerid": 7,
+ "nextobjectid": 36,
  "properties": [
   {
    "name": "fg_image",
@@ -306,6 +306,504 @@
        "name": "kind",
        "type": "int",
        "value": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "blocks",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 9,
+     "name": "bomb_block",
+     "type": "",
+     "x": 192,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "bomb_block",
+     "type": "",
+     "x": 192,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "bomb_block",
+     "type": "",
+     "x": 192,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "bomb_block",
+     "type": "",
+     "x": 304,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "bomb_block",
+     "type": "",
+     "x": 304,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "bomb_block",
+     "type": "",
+     "x": 304,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "bomb_block",
+     "type": "",
+     "x": 416,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "bomb_block",
+     "type": "",
+     "x": 416,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "bomb_block",
+     "type": "",
+     "x": 416,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "bomb_block",
+     "type": "",
+     "x": 624,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 19,
+     "name": "bomb_block",
+     "type": "",
+     "x": 624,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 20,
+     "name": "bomb_block",
+     "type": "",
+     "x": 624,
+     "y": 160,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 21,
+     "name": "bomb_block",
+     "type": "",
+     "x": 656,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "bomb_block",
+     "type": "",
+     "x": 656,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 23,
+     "name": "bomb_block",
+     "type": "",
+     "x": 656,
+     "y": 160,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 24,
+     "name": "bomb_block",
+     "type": "",
+     "x": 800,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 25,
+     "name": "bomb_block",
+     "type": "",
+     "x": 800,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "name": "bomb_block",
+     "type": "",
+     "x": 800,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "bomb_block",
+     "type": "",
+     "x": 960,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 28,
+     "name": "bomb_block",
+     "type": "",
+     "x": 960,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 29,
+     "name": "bomb_block",
+     "type": "",
+     "x": 960,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "bomb_block",
+     "type": "",
+     "x": 1056,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "bomb_block",
+     "type": "",
+     "x": 1056,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 32,
+     "name": "bomb_block",
+     "type": "",
+     "x": 1056,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 33,
+     "name": "bomb_block",
+     "type": "",
+     "x": 1088,
+     "y": 64,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 34,
+     "name": "bomb_block",
+     "type": "",
+     "x": 1088,
+     "y": 96,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "name": "bomb_block",
+     "type": "",
+     "x": 1088,
+     "y": 128,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bomb"
       }
      ]
     }

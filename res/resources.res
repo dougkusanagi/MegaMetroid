@@ -18,6 +18,7 @@ SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 FAST 0 NONE
 # Door caps: frames 0 shut, 1-3 opening, 4 open jamb. Built by scripts/build_door_cap.py
 # from doors_door_r00 frames 0-4, columns 16..31, in the Landing Site PAL1 door colors.
 SPRITE door_cap "images/doors/door_cap.png" 4 8 FAST 0 NONE
+SPRITE door_cap_vertical "images/doors/door_cap_vertical.png" 8 4 FAST 0 NONE
 # Zoomer: original strip remapped to the Landing Site PAL1 background palette by
 # scripts/build_zoomer_sprite.py; entry 15 is the reserved enemy highlight.
 SPRITE zoomer_sprite "images/enemies/zoomer.png" 3 3 FAST 8 NONE
@@ -51,6 +52,7 @@ WAV				enemy_hurt_sfx			"sound/Sound-Effects/enemy_damage.wav"						XGM2
 WAV				enemy_death_sfx			"sound/Sound-Effects/enemy_death.wav"						XGM2
 WAV				bomb_sfx				"sound/Sound-Effects/explosion_cut.wav"						XGM2
 WAV				bomb_lay_sfx			"sound/Sound-Effects/ui_click.wav"							XGM2
+WAV				block_sfx				"sound/Sound-Effects/impact_low.wav"						XGM2
 WAV				energy_sfx				"sound/Sound-Effects/pickup_heal.wav"						XGM2
 WAV				item_sfx				"sound/Sound-Effects/refill_start.wav"						XGM2
 WAV				ammo_sfx				"sound/Sound-Effects/pickup_ammo.wav"						XGM2

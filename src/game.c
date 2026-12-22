@@ -16,6 +16,7 @@
 static SpriteDefinition beam_definition;
 static SpriteDefinition bomb_definition; /* The same trick for the fuse and its blast. */
 static const room_def *occlusion_room;
+static const u8 *occlusion_broken; /* Game.broken_blocks, for the map callback. */
 
 /* Build with -DMM_DEBUG_OVERLAY=1 to draw position, velocity, floor and foot tiles. */
 #ifndef MM_DEBUG_OVERLAY
@@ -338,20 +339,17 @@ static void render(Game *g)
     if (walk_row(animation) && g->player.run_extra && g->sprite->timer > 3)
         g->sprite->timer = 3;
     /* Full transparent door sprites preserve the room underlay and occlude Samus
-       at the metal jamb. Vertical doors are not in any built room yet. */
+       at the metal jamb. */
     for (i = 0; i < g->door_lock_count; ++i) {
         Sprite *sprite = g->door_sprites[i];
         const RoomDoorDef *door = &g->room->doors[i];
         int cap_x;
         if (!sprite) continue;
-        if (door->facing != ROOM_DOOR_FACING_LEFT && door->facing != ROOM_DOOR_FACING_RIGHT) {
-            SPR_setVisibility(sprite, HIDDEN);
-            continue;
-        }
         SPR_setVisibility(sprite, AUTO_FAST);
         SPR_setAutoAnimation(sprite, FALSE);
         SPR_setFrame(sprite, mm_lock_frame(&g->door_locks[i]));
         SPR_setHFlip(sprite, door->facing == ROOM_DOOR_FACING_LEFT);
+        SPR_setVFlip(sprite, door->facing == ROOM_DOOR_FACING_DOWN);
         cap_x = door->position.x;
         SPR_setPosition(sprite, cap_x - g->camera.x, door->position.y - g->camera.y);
     }
@@ -490,6 +488,8 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->animation = 0xFFFF;
     mm_weapon_clear_shots(&g->weapon);
     mm_bombs_init(&g->bombs);
+    memset(g->broken_blocks, 0, sizeof g->broken_blocks);
+    g->world.broken = g->broken_blocks;
     g->world.tiles = room->map_collision;
     g->world.columns = room->map_width / MM_TILE;
     g->world.rows = room->map_height / MM_TILE;
@@ -515,8 +515,9 @@ bool game_room_fits_vram(const room_def *room)
 /* The full 32x64 frame of a horizontal door is foreground, including the
    top/bottom lips one tile beyond it. This keeps every non-transparent part
    of the door in front of Samus; transparent pixels retain the sky, and the
-   door sprite still supplies the animated metal frame. */
-static void patch_door_lips(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type, u16 size)
+   door sprite still supplies the animated metal frame.
+   Broken blocks lose their tiles, so the background shows through. */
+static void patch_map(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type, u16 size)
 {
     u16 i, d;
     (void)map;
@@ -538,6 +539,43 @@ static void patch_door_lips(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type
             }
         }
     }
+    for (d = 0; d < occlusion_room->block_count; ++d) {
+        const MmRect *box;
+        u16 first, last, cross;
+        if (!occlusion_broken[d]) continue;
+        box = &occlusion_room->blocks[d].box;
+        if (type == ROW_UPDATE) { first = box->left >> 3; last = box->right >> 3; cross = box->top >> 3; i = box->bottom >> 3; }
+        else { first = box->top >> 3; last = box->bottom >> 3; cross = box->left >> 3; i = box->right >> 3; }
+        if (type == ROW_UPDATE ? y < cross || y >= i : x < cross || x >= i) continue;
+        for (i = first; i < last; ++i) {
+            u16 offset = i - (type == ROW_UPDATE ? x : y);
+            if (offset < size) buf[offset] = 0;
+        }
+    }
+}
+
+/* Clears a block that has just broken from the part of the plane MAP keeps loaded (21x16 metatiles from
+   the last scroll position); patch_map takes care of what scrolls in later. */
+static void erase_block(Game *g, const MmRect *box)
+{
+    u16 left = g->foreground->lastXT * 2, top = g->foreground->lastYT * 2, x, y;
+    u16 wide = VDP_getPlaneWidth() - 1, tall = VDP_getPlaneHeight() - 1;
+    SYS_disableInts();
+    for (y = box->top >> 3; y < box->bottom >> 3; ++y)
+        for (x = box->left >> 3; x < box->right >> 3; ++x)
+            if ((u16)(x - left) < 42 && (u16)(y - top) < 32) VDP_setTileMapXY(BG_A, 0, x & wide, y & tall);
+    SYS_enableInts();
+}
+
+/* A blast breaks every block it touches; a shot, only the first one in its way. */
+static void hit_blocks(Game *g, MmRect box, int shot)
+{
+    int i = -1;
+    while ((i = mm_block_hit(g->room->blocks, g->room->block_count, g->broken_blocks, i + 1, box, shot)) >= 0) {
+        erase_block(g, &g->room->blocks[i].box);
+        g->sounds |= MM_SOUND_BLOCK;
+        if (shot != MM_SHOT_BOMB) return;
+    }
 }
 
 static bool load_room_maps(Game *g)
@@ -547,7 +585,8 @@ static bool load_room_maps(Game *g)
     VDP_loadTileSet(g->room->tileset_fg, tile, CPU);
     g->foreground = MAP_create(g->room->map_fg, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, tile));
     occlusion_room = g->room;
-    if (g->foreground) MAP_setDataPatchCallback(g->foreground, patch_door_lips);
+    occlusion_broken = g->broken_blocks;
+    if (g->foreground) MAP_setDataPatchCallback(g->foreground, patch_map);
     tile += g->room->tileset_fg->numTile;
     VDP_loadTileSet(g->room->tileset_bg, tile, CPU);
     g->background = MAP_create(g->room->map_bg, BG_B, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, tile));
@@ -589,7 +628,9 @@ static bool create_room_sprites(Game *g)
     for (i = 0; i < MM_ROOM_MAX_DOORS; ++i) {
         Sprite *door = NULL;
         if (i < g->door_lock_count) {
-            door = SPR_addSprite(&door_cap, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            u8 facing = g->room->doors[i].facing;
+            bool sideways = facing == ROOM_DOOR_FACING_UP || facing == ROOM_DOOR_FACING_DOWN;
+            door = SPR_addSprite(sideways ? &door_cap_vertical : &door_cap, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!door) complete = FALSE;
             else {
                 /* The non-destructible metal frame occludes Samus in the doorway. */
@@ -750,7 +791,7 @@ static int arrival_door(u16 from_room, int from_door, u16 to_room)
 bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
 {
     const room_def *room = room_get(room_index);
-    bool facing_left = g->player.facing_left, loaded;
+    bool facing_left = g->player.facing_left, ball = g->player.ball && from_door >= 0, loaded;
     u16 colors[64], i;
     int open_door;
     if (!room || room->door_count > MM_ROOM_MAX_DOORS || !game_room_fits_vram(room))
@@ -767,6 +808,12 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     SYS_disableInts();
     enter_room(g, room, room_index, spawn.x, spawn.y, open_door);
     g->player.facing_left = facing_left;
+    if (ball) { /* A ball rolls through the door as a ball; both boxes share the feet. */
+        g->player.ball = 1;
+        g->player.hitbox = mm_samus_boxes[MM_BOX_BALL];
+        g->player.pose = MM_POSE_BALL;
+        g->player.state = MM_STATE_BALL;
+    }
     /* Ammo and the selected weapon cross the door: PAL3 must fade in with the same sheet. */
     g->missile_palette = g->weapon.selected != MM_WEAPON_BEAM;
     loaded = load_room_maps(g);
@@ -815,6 +862,7 @@ static void door_shots(Game *g)
         door = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, shot);
         if (door >= 0 && mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, beam->kind))
             g->sounds |= MM_SOUND_DOOR;
+        if (door < 0) hit_blocks(g, shot, beam->kind);
     }
 }
 
@@ -856,6 +904,7 @@ static void bomb_blasts(Game *g)
         if (!mm_bomb_bursting(bomb)) continue;
         g->sounds |= MM_SOUND_BLAST;
         blast = mm_bomb_rect(bomb);
+        hit_blocks(g, blast, MM_SHOT_BOMB);
         for (j = 0; j < g->enemies.count; ++j) {
             MmEnemy *e = &g->enemies.enemies[j];
             if (!e->active) continue;
@@ -947,6 +996,8 @@ static void play_sounds(Game *g, MmPose pose_before)
         XGM2_playPCMEx(land_sfx, sizeof(land_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     else if (!g->player.spin_jumping && pose_before == MM_POSE_SPIN && pose != MM_POSE_SPIN)
         XGM2_stopPCM(SOUND_PCM_CH2);
+    if (g->sounds & MM_SOUND_BLOCK)
+        XGM2_playPCMEx(block_sfx, sizeof(block_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_BOMB_LAID)
         XGM2_playPCMEx(bomb_lay_sfx, sizeof(bomb_lay_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_BLAST)

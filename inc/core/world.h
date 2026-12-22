@@ -45,7 +45,13 @@
 
 typedef struct { int left, top, right, bottom; } MmRect;
 /* Tile grid plus rectangles that block like walls on top of it (closed doors); both optional by zero. */
-typedef struct { const unsigned char *tiles; int columns, rows; const MmRect *solids; int solid_count; } MmWorld;
+typedef struct {
+    const unsigned char *tiles; int columns, rows; const MmRect *solids; int solid_count;
+    const unsigned char *broken; /* One flag per destructible block; NULL: none is broken. */
+} MmWorld;
+/* Tile values: 0 solid, 1 open, 2/3 slopes, and from here on the cells of destructible block 0, 1... */
+#define MM_TILE_BLOCK 4
+#define MM_BLOCK_MAX 32 /* Per room. */
 
 typedef enum {
     MM_BOX_STAND, MM_BOX_JUMP, MM_BOX_SPIN, MM_BOX_CROUCH, MM_BOX_BALL,

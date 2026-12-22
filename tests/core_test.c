@@ -12,6 +12,7 @@
 #include "core/drop.h"
 #include "core/item.h"
 #include "core/bomb.h"
+#include "core/block.h"
 #include "world_map.h"
 #include "out/maps.h"
 #include "out/sm_hitboxes.h"
@@ -1928,6 +1929,29 @@ static void bombs(void) {
     puts("PASS upgrades: high jump, Varia, morph gating, bombs and the bomb jump");
 }
 
+static void blocks(void) {
+    unsigned char room[16 * 16], broken[MM_BLOCK_MAX] = {0};
+    const MmBlock set[] = {{MM_BLOCK_BOMB, {32, 0, 48, 16}}, {MM_BLOCK_SHOT, {48, 0, 64, 16}}, {MM_BLOCK_BOMB, {32, 16, 48, 32}}};
+    MmWorld flat = {room, 16, 16, 0, 0, broken};
+    MmRect left = {30, 4, 34, 8}, middle = {40, 8, 56, 24}; int x, y, i;
+    memset(room, 1, sizeof room);
+    for (i = 0; i < 3; ++i)
+        for (y = set[i].box.top / 8; y < set[i].box.bottom / 8; ++y)
+            for (x = set[i].box.left / 8; x < set[i].box.right / 8; ++x) room[y * 16 + x] = (unsigned char)(MM_TILE_BLOCK + i);
+    assert(mm_rect_blocked(&flat, left));
+    assert(mm_block_hit(set, 3, broken, 0, left, MM_SHOT_SUPER) == -1 && mm_rect_blocked(&flat, left));
+    assert(mm_block_hit(set, 3, broken, 0, left, MM_SHOT_BOMB) == 0 && !mm_rect_blocked(&flat, left));
+    assert(mm_block_hit(set, 3, broken, 0, left, MM_SHOT_BOMB) == -1);
+    assert(mm_rect_blocked(&flat, middle));
+    assert(mm_block_hit(set, 3, broken, 1, middle, MM_SHOT_BOMB) == 1 && mm_block_hit(set, 3, broken, 2, middle, MM_SHOT_BOMB) == 2);
+    assert(!mm_rect_blocked(&flat, middle));
+    flat.broken = 0; assert(mm_rect_blocked(&flat, middle)); /* A room without flags keeps its blocks. */
+    for (i = MM_SHOT_BEAM; i <= MM_SHOT_BOMB; ++i)
+        assert(mm_block_breaks(MM_BLOCK_SHOT, i) && mm_block_breaks(MM_BLOCK_MISSILE, i) == (i == MM_SHOT_MISSILE) &&
+               mm_block_breaks(MM_BLOCK_SUPER, i) == (i == MM_SHOT_SUPER));
+    puts("PASS blocks: solid until their weapon breaks them, then open");
+}
+
 static void drops(void) {
     MmDropPool pool; MmHealth h; MmWeapon w; MmBody b; MmRect dead_box = {100, 100, 116, 116}, touch, away;
     int i;
@@ -2216,6 +2240,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); bombs(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

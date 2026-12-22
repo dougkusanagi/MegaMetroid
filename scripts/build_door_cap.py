@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'res/images/doors-original-sgdk/doors_door_r00.png'
 PALETTE = ROOT / 'res/images/maps/landing_site/background.png'
 OUT = ROOT / 'res/images/doors/door_cap.png'
+OUT_VERTICAL = ROOT / 'res/images/doors/door_cap_vertical.png'
 FRAMES = 5
 
 # Original sheet index -> Landing Site PAL1 index.  Only these indices occur in
@@ -32,6 +33,9 @@ def main():
     pal1 = Image.open(PALETTE).getpalette()[:48]
     result = Image.new('P', (32 * FRAMES, 64))
     result.putpalette(list(pal1) + [0] * (768 - len(pal1)))
+    # Doors in floors and ceilings are the same door on its side, cap up (facing up).
+    vertical = Image.new('P', (64 * FRAMES, 32))
+    vertical.putpalette(result.getpalette())
     for frame in range(FRAMES):
         cap = sheet.crop((frame * 32, 0, frame * 32 + 32, 64))
         mapped = []
@@ -42,8 +46,10 @@ def main():
         image = Image.new('P', cap.size)
         image.putdata(mapped)
         result.paste(image, (frame * 32, 0))
+        vertical.paste(image.transpose(Image.Transpose.ROTATE_90), (frame * 64, 0))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     result.save(OUT, transparency=0)
+    vertical.save(OUT_VERTICAL, transparency=0)
     print(f'{OUT.relative_to(ROOT)}: {FRAMES} frames of 32x64, PAL1, transparent')
 
 

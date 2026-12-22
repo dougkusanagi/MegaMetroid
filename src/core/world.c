@@ -46,7 +46,7 @@ int mm_rect_blocked(const MmWorld *w, MmRect r)
                 int left = r.left - tx * MM_TILE;
                 if (left < 0) left = 0;
                 if (bottom >= left) return 1;
-            }
+            } else if (tile >= MM_TILE_BLOCK && (!w->broken || !w->broken[tile - MM_TILE_BLOCK])) return 1;
         }
     }
     return 0;

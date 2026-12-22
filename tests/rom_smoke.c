@@ -1299,6 +1299,60 @@ static int upgrades(Game *g)
     return failed;
 }
 
+static u16 plane_a_tile(u16 x, u16 y)
+{
+    u16 value;
+    SYS_disableInts();
+    *(vu32 *)VDP_CTRL_PORT = VDP_READ_VRAM_ADDR((u32)(VDP_getBGAAddress() +
+        ((y & (VDP_getPlaneHeight() - 1)) * VDP_getPlaneWidth() + (x & (VDP_getPlaneWidth() - 1))) * 2));
+    value = *(vu16 *)VDP_DATA_PORT;
+    SYS_enableInts();
+    return value & 0x7FF;
+}
+
+/* Etapa 6.6: the bomb blocks of Crateria 4 stop Samus and shots, a blast opens them on the plane and in
+   the collision, they stay open after scrolling away and back, and the room brings them back. */
+static int bomb_blocks(Game *g)
+{
+    int failed = 0, i, frame;
+    const Vect2D_s16 spawn = {288, 112};
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    g->progress.abilities |= 1 << MM_ITEM_BOMBS;
+    for (frame = 0; frame < 60; ++frame) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
+    if (mm_pixel(g->player.x) + g->player.hitbox.left != 272) failed = 1;
+    for (frame = 0; frame < 40; ++frame) {
+        game_update(g, (MmInput){.shoot_pressed = !(frame & 15), .shoot_held = 1}); SYS_doVBlankProcess();
+    }
+    for (i = 0; i < 6; ++i) if (g->broken_blocks[i]) failed = 1;
+    if (!plane_a_tile(33, 19) || !plane_a_tile(32, 18)) failed = 1;
+    idle(g, 30);
+    for (i = 0; i < 2; ++i) {
+        game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess();
+        idle(g, 5);
+    }
+    if (!g->player.ball) failed = 1;
+    /* Two bombs: the second one goes off under the ball thrown into the first gap. */
+    for (i = 0; i < 2; ++i) {
+        game_update(g, (MmInput){.shoot_pressed = 1, .shoot_held = 1}); SYS_doVBlankProcess();
+        for (frame = 0; frame < 130; ++frame) {
+            game_update(g, (MmInput){.axis = frame > 100 ? -1 : 0}); SYS_doVBlankProcess();
+        }
+        if (!i && (!g->broken_blocks[5] || plane_a_tile(33, 19) || plane_a_tile(32, 18))) failed = 1;
+    }
+    if (!g->broken_blocks[4] || plane_a_tile(31, 19)) failed = 1;
+    /* Far away and back: the map redraws those columns through its callback. */
+    mm_samus_init(&g->player, 1100, 112); idle(g, 4);
+    mm_samus_init(&g->player, 288, 112); idle(g, 4);
+    if (plane_a_tile(33, 19) || plane_a_tile(31, 19)) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1) || g->broken_blocks[5] || !plane_a_tile(33, 19)) failed = 1;
+    /* The door in the floor shows its own art, open or shut. */
+    for (i = 0; i < g->door_lock_count; ++i)
+        if (g->room->doors[i].facing == ROOM_DOOR_FACING_UP && g->door_sprites[i]->definition != &door_cap_vertical) failed = 1;
+    mm_progress_init(&g->progress);
+    return failed;
+}
+
 /* Etapas 3.5 and 5.5: hardware sprites of the frame just drawn, from the engine's own table. */
 static void count_sprites(void)
 {
@@ -1661,6 +1715,7 @@ int main(bool hardReset)
     if (part(MM_SMOKE_WORLD)) {
         if (item_pickups(&g)) mm_smoke_world_failure |= 1;
         if (upgrades(&g)) mm_smoke_world_failure |= 2;
+        if (bomb_blocks(&g)) mm_smoke_world_failure |= 4;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();
