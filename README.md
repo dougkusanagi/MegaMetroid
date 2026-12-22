@@ -73,6 +73,9 @@ diagonais e a transição própria de salto do moonwalk ainda estão pendentes.
 independentemente do tempo segurado. Para levantar, dê um novo toque de ↑, ande ou pule,
 desde que haja espaço.
 Dois toques de ↓ em até 1/3 de segundo, sem atirar, entram em bola, no chão ou no ar (hitbox de 10×14 px).
+Com as bombas, **A** em bola deixa uma bomba, que explode depois de um segundo e arremessa a bola.
+Tanque de energia, tanque de mísseis, bombas, botas de salto alto e traje Varia (metade do dano) estão na
+Crateria 2, em posições provisórias. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;
 no chão, volta para agachada se houver espaço. Outro toque de ↑ levanta. Segurar ↑
@@ -96,8 +99,8 @@ Sua velocidade base é 4 px/tick na horizontal/vertical e cerca de 2,668 por eix
 diagonal, acelerando 1/16 por eixo ativo a cada tick, como nas tabelas originais.
 Há colisão com paredes e rampas, descarte ao sair da tela e o som de tiro original.
 Mísseis e super mísseis entram como armas selecionáveis pelo MODE (SELECT do SNES), com a arte original de 16×16
-nas oito direções e paleta própria (a PAL3 do beam é trocada enquanto a arma está ativa). A ROM
-começa com 5 mísseis e nenhum super, provisoriamente até os itens coletáveis. Um míssil abre porta azul, cinco (ou um super) abrem vermelha, e verde só aceita super.
+nas oito direções e paleta própria (a PAL3 do beam é trocada enquanto a arma está ativa). Um jogo novo
+começa sem mísseis: eles vêm dos tanques. Um míssil abre porta azul, cinco (ou um super) abrem vermelha, e verde só aceita super.
 A troca de arma espera o projétil e o impacto saírem da tela para não misturar as paletas, e o
 impacto do míssil ainda usa o quadro do beam, sem arte própria nesta etapa.
 Os efeitos sonoros do Super Metroid ficam em `res/sound/Sound-Effects/`; o tiro, o giro (em loop

@@ -67,6 +67,8 @@ void mm_body_init(MmBody *b, int x, int y, MmRect hitbox)
     b->speed = b->run_extra = b->turn = b->slide = b->walking = b->falling = 0;
     b->turn_pose_ticks = b->turn_pose_left = 0;
     b->moonwalk_enabled = b->moonwalk_ticks = b->moonwalk_jump = 0;
+    b->can_morph = 1; b->jump_speed = MM_JUMP; b->wall_jump_speed = MM_WALL_JUMP;
+    b->bomb_jump = b->bomb_push = 0;
     b->spin_jumping = b->stun = b->shoot_pose_timer = 0;
     b->aim = MM_AIM_FORWARD;
     b->jump_frame = 0; b->jump_frame_ticks = 3;
@@ -432,6 +434,13 @@ static void fall(MmBody *b)
     else if (b->vy < MM_MAX_FALL) b->vy += MM_GRAVITY;
 }
 
+void mm_body_bomb_jump(MmBody *b, int push)
+{
+    b->vy = -MM_BOMB_JUMP;
+    b->grounded = 0;
+    b->bomb_jump = 1; b->bomb_push = push;
+}
+
 void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
 {
     int direction = input.axis < 0 ? -1 : input.axis > 0 ? 1 : 0;
@@ -473,7 +482,7 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
        less than MM_DOUBLE_TAP_TICKS apart also morph, on the ground or in the air. A shot that aims down
        is not a press. Unmorphing only needs room for the target box. */
     if (b->down_window) --b->down_window;
-    if (input.down_pressed && !input.shoot_held) {
+    if (input.down_pressed && !input.shoot_held && b->can_morph) {
         if (b->down_window || (b->crouching && b->grounded)) {
             b->ball = 1; b->spin_jumping = 0; b->down_window = b->crouch_latch = 0;
         }
@@ -499,11 +508,11 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
         /* The throw runs on its own: no steering, so the knockback vx is not recomputed. */
         b->speed = b->run_extra = b->slide = b->walking = b->turn = 0;
     } else if (wall_jump) b->vx = 0;
-    else steer_moonwalk(b, direction, input);
+    else steer_moonwalk(b, direction || !b->bomb_jump ? direction : b->bomb_push, input);
     if (b->jumped) {
         b->falling = 0;
         /* The kick arms its impulse now; movement starts on the following tick. */
-        if (wall_jump) b->vy = -MM_WALL_JUMP;
+        if (wall_jump) b->vy = -b->wall_jump_speed;
         else b->vy = 0;
         b->grounded = 0;
         /* A kick shows its own pose first, a spin goes straight into the spin, a standing jump shows its
@@ -521,7 +530,8 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
     }
     /* Releasing jump stops the ascent at once, also before the takeoff ends: a tap is a short hop.
        While thrown by a hit the upward knockback is preserved as well, so a tap does not cancel it. */
-    if (!stunned && !input.jump_held) { if (b->vy < 0) b->vy = 0; b->takeoff = 0; }
+    if (b->bomb_jump && (b->vy >= 0 || !b->ball || b->grounded)) b->bomb_jump = 0;
+    if (!stunned && !input.jump_held && !b->bomb_jump) { if (b->vy < 0) b->vy = 0; b->takeoff = 0; }
     /* A takeoff still moves along the ground, slopes included, and rises once it ends. */
     if (b->takeoff) b->grounded = 1;
     if (b->samus_hitboxes) {
@@ -531,7 +541,7 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
     if (!wall_jump) mm_move(w, b);
     if (b->takeoff) {
         b->grounded = 0;
-        if (!--b->takeoff) b->vy = -MM_JUMP;
+        if (!--b->takeoff) b->vy = -b->jump_speed;
     } else if (!b->grounded && !wall_jump) fall(b);
     if (b->samus_hitboxes && b->grounded && !resize_samus(w, b, samus_box(b), 0) && !b->ball) {
         b->crouching = b->crouch_latch = 1;

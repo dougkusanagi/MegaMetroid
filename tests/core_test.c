@@ -11,6 +11,7 @@
 #include "core/enemy.h"
 #include "core/drop.h"
 #include "core/item.h"
+#include "core/bomb.h"
 #include "world_map.h"
 #include "out/maps.h"
 #include "out/sm_hitboxes.h"
@@ -1863,6 +1864,70 @@ static void items(void) {
     puts("PASS items: collected once, tanks raise and fill, upgrades add their own ability");
 }
 
+/* A flat room 64 tiles wide, floor on row 24. */
+static void bombs(void) {
+    static unsigned char room[32 * 64];
+    MmWorld flat = {room, 64, 32, 0, 0};
+    MmBody b; MmBombs pool; MmProgress p; int i, feet, top, high, x;
+    memset(room, 1, sizeof room); memset(room + 24 * 64, 0, 8 * 64);
+    /* Height of a held jump without and with the boots. */
+    mm_progress_init(&p);
+    for (high = top = 0; high < 2; ++high) {
+        int best = 1 << 30;
+        mm_samus_init(&b, 200, 24 * 8 - 48);
+        if (high) p.abilities |= 1 << MM_ITEM_HIGH_JUMP;
+        mm_progress_apply(&p, &b);
+        for (i = 0; i < 5; ++i) mm_tick(&flat, &b, (MmInput){0});
+        for (i = 0; i < 100; ++i) {
+            mm_tick(&flat, &b, (MmInput){.jump_pressed = !i, .jump_held = 1});
+            if (b.y < best) best = b.y;
+        }
+        assert(high ? best < top - 40 * MM_UNIT : best > 0);
+        top = best;
+    }
+    assert(mm_damage_taken(&p, 15) == 15);
+    p.abilities |= 1 << MM_ITEM_VARIA;
+    assert(mm_damage_taken(&p, 15) == 8 && mm_damage_taken(&p, 1) == 1);
+    /* Without the ball ability down only crouches. */
+    p.abilities = 0; mm_samus_init(&b, 200, 24 * 8 - 48); mm_progress_apply(&p, &b);
+    for (i = 0; i < 30; ++i) mm_tick(&flat, &b, (MmInput){.down_pressed = i % 8 == 5, .aim_y = i % 8 == 5});
+    assert(!b.ball && b.crouching);
+    /* Only a ball lays bombs, never more than the pool, and each goes off once. */
+    mm_bombs_init(&pool);
+    mm_bombs_tick(&pool, &b, 1); assert(!pool.laid);
+    mm_progress_init(&p); mm_progress_apply(&p, &b);
+    mm_tick(&flat, &b, (MmInput){.down_pressed = 1, .aim_y = 1});
+    for (i = 0; i < 10; ++i) mm_tick(&flat, &b, (MmInput){0});
+    assert(b.ball && b.grounded);
+    feet = b.y; x = b.x;
+    mm_bombs_tick(&pool, &b, 1); assert(pool.laid);
+    mm_bombs_tick(&pool, &b, 1); assert(!pool.laid);
+    for (i = 0, high = 0, top = feet; i < 200; ++i) {
+        int k;
+        mm_tick(&flat, &b, (MmInput){0});
+        mm_bombs_tick(&pool, &b, 0);
+        for (k = 0; k < MM_BOMB_MAX; ++k) high += mm_bomb_bursting(&pool.bombs[k]);
+        if (b.y < top) top = b.y;
+        if (i < MM_BOMB_FUSE_TICKS - 3) assert(b.y == feet && b.grounded);
+    }
+    /* 2.75 px/tick against 28/256 of gravity: about 34 px straight up, though jump is not held. */
+    assert(high == 1 && feet - top > 30 * MM_UNIT && feet - top < 38 * MM_UNIT);
+    assert(b.ball && b.grounded && b.y == feet && b.x == x);
+    for (i = 0, high = 0; i < MM_BOMB_COOLDOWN * MM_BOMB_MAX + 5; ++i) { mm_bombs_tick(&pool, &b, 1); high += pool.laid; }
+    assert(high == MM_BOMB_MAX);
+    /* A bomb beside the ball throws it away from itself; one out of reach does nothing. */
+    mm_bombs_init(&pool);
+    pool.bombs[0] = (MmBomb){mm_pixel(b.x) + 28, mm_pixel(b.y) + 41, 1, 0};
+    x = b.x; mm_bombs_tick(&pool, &b, 0);
+    for (i = 0; i < 20; ++i) mm_tick(&flat, &b, (MmInput){0});
+    assert(b.x < x - 4 * MM_UNIT && b.y < feet);
+    for (i = 0; i < 60; ++i) mm_tick(&flat, &b, (MmInput){0});
+    pool.bombs[0] = (MmBomb){mm_pixel(b.x) + 60, mm_pixel(b.y) + 41, 1, 0};
+    mm_bombs_tick(&pool, &b, 0); mm_tick(&flat, &b, (MmInput){0});
+    assert(b.grounded);
+    puts("PASS upgrades: high jump, Varia, morph gating, bombs and the bomb jump");
+}
+
 static void drops(void) {
     MmDropPool pool; MmHealth h; MmWeapon w; MmBody b; MmRect dead_box = {100, 100, 116, 116}, touch, away;
     int i;
@@ -2151,6 +2216,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); bombs(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

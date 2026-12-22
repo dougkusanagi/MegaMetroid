@@ -8,6 +8,7 @@
 #include "core/drop.h"
 #include "core/enemy.h"
 #include "core/item.h"
+#include "core/bomb.h"
 
 /* More than any current room; the exporter refuses rooms that would overflow these tables. */
 #define MM_ROOM_MAX_DOORS 8
@@ -43,7 +44,8 @@
 /* What happened in a tick that makes a sound (Game.sounds). */
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
-    MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64
+    MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
+    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256
 };
 
 typedef struct {
@@ -57,6 +59,8 @@ typedef struct {
     Sprite *sprite;
     MmWeapon weapon;
     Sprite *beam_sprites[MM_BEAM_COUNT];
+    MmBombs bombs;
+    Sprite *bomb_sprites[MM_BOMB_MAX];
     bool missile_palette; /* PAL3 holds missile_sprite's palette instead of the beam's. */
     const char *door_prompt; /* Text on the HUD message row while Samus is at a door; NULL otherwise. */
     u16 door_prompt_ticks; /* Transient notice: 120 rendered frames, rearmed after leaving. */

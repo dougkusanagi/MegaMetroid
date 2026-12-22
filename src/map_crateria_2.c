@@ -179,7 +179,10 @@ static const RoomEnemySpawn crateria_2_enemies[] = {
 
 static const MmItem crateria_2_items[] = {
     {MM_ITEM_MISSILE_TANK, 0, 944, 96},
-    {MM_ITEM_ENERGY_TANK, 1, 272, 672}
+    {MM_ITEM_ENERGY_TANK, 1, 272, 672},
+    {MM_ITEM_BOMBS, 2, 912, 400},
+    {MM_ITEM_HIGH_JUMP, 3, 1000, 656},
+    {MM_ITEM_VARIA, 4, 824, 464}
 };
 
 const room_def room_crateria_2 = {

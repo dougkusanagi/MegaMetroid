@@ -14,6 +14,7 @@
 
 /* Both definitions reserve four tiles, so switching to an impact never reallocates VRAM. */
 static SpriteDefinition beam_definition;
+static SpriteDefinition bomb_definition; /* The same trick for the fuse and its blast. */
 static const room_def *occlusion_room;
 
 /* Build with -DMM_DEBUG_OVERLAY=1 to draw position, velocity, floor and foot tiles. */
@@ -249,6 +250,25 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
     return (enemy->age / art->frame_ticks) % art->frame_count;
 }
 
+/* Fuses blink faster near the end; a blast plays its five frames once. */
+static void render_bombs(Game *g)
+{
+    int i;
+    for (i = 0; i < MM_BOMB_MAX; ++i) {
+        const MmBomb *bomb = &g->bombs.bombs[i];
+        Sprite *sprite = g->bomb_sprites[i];
+        const SpriteDefinition *definition = bomb->blast ? &bomb_blast_sprite : &bomb_definition;
+        int half = bomb->blast ? 16 : 4;
+        if (!bomb->fuse && !bomb->blast) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
+        SPR_setVisibility(sprite, AUTO_FAST);
+        SPR_setAutoAnimation(sprite, FALSE);
+        SPR_setFrame(sprite, bomb->blast ? (MM_BOMB_BLAST_TICKS - bomb->blast) / MM_BOMB_FRAME_TICKS :
+                             (bomb->fuse >> (bomb->fuse > 15 ? 2 : 1)) & 3);
+        SPR_setPosition(sprite, bomb->x - g->camera.x - half, bomb->y - g->camera.y - half);
+    }
+}
+
 static void render(Game *g)
 {
     int i;
@@ -441,6 +461,7 @@ static void render(Game *g)
                             (hit ? beam->impact_y : mm_pixel(beam->y)) - g->camera.y - offset);
         }
     }
+    render_bombs(g);
     draw_hud(g, FALSE);
     SPR_update();
 #if MM_DEBUG_OVERLAY
@@ -468,6 +489,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->room_index = room_index;
     g->animation = 0xFFFF;
     mm_weapon_clear_shots(&g->weapon);
+    mm_bombs_init(&g->bombs);
     g->world.tiles = room->map_collision;
     g->world.columns = room->map_width / MM_TILE;
     g->world.rows = room->map_height / MM_TILE;
@@ -475,6 +497,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     for (i = 0; i < g->door_lock_count; ++i) mm_lock_init(&g->door_locks[i], i == open_door);
     sync_door_solids(g);
     mm_samus_init(&g->player, x, y);
+    mm_progress_apply(&g->progress, &g->player);
     mm_enemy_pool_init(&g->enemies);
     mm_drop_init(&g->drops);
     for (i = 0; i < room->enemy_spawn_count && i < MM_ENEMY_MAX; ++i)
@@ -674,6 +697,22 @@ bool game_init(Game *g, u16 room_index)
         SPR_setDepth(g->beam_sprites[i], SPR_MAX_DEPTH - 2);
         SPR_setVisibility(g->beam_sprites[i], HIDDEN);
     }
+    bomb_definition = bomb_sprite;
+    bomb_definition.maxNumTile = bomb_blast_sprite.maxNumTile;
+    for (i = 0; i < MM_BOMB_MAX; ++i) {
+        g->bomb_sprites[i] = SPR_addSprite(&bomb_blast_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        if (!g->bomb_sprites[i]) {
+            while (i > 0) SPR_releaseSprite(g->bomb_sprites[--i]);
+            for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_releaseSprite(g->beam_sprites[i]);
+            SPR_releaseSprite(g->sprite);
+            release_room_sprites(g);
+            MEM_free(g->foreground); MEM_free(g->background);
+            SYS_enableInts();
+            return FALSE;
+        }
+        SPR_setDepth(g->bomb_sprites[i], SPR_MAX_DEPTH - 2);
+        SPR_setVisibility(g->bomb_sprites[i], HIDDEN);
+    }
     SYS_enableInts();
     draw_hud(g, TRUE);
     draw_message(g, NULL);
@@ -720,6 +759,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     /* The picture goes black before anything in VRAM changes, so the swap is never seen. */
     PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
     for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_setVisibility(g->beam_sprites[i], HIDDEN);
+    for (i = 0; i < MM_BOMB_MAX; ++i) SPR_setVisibility(g->bomb_sprites[i], HIDDEN);
     release_room_sprites(g);
     MAP_release(g->foreground);
     MAP_release(g->background);
@@ -793,9 +833,39 @@ static void enemy_contact(Game *g)
         r = mm_enemy_rect(e);
         if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
             continue;
-        if (mm_health_hit(&g->health, &g->player, e->damage, (r.left + r.right) < (body.left + body.right)))
+        if (mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, e->damage), (r.left + r.right) < (body.left + body.right)))
             g->sounds |= MM_SOUND_HURT;
         return;
+    }
+}
+
+static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage)
+{
+    e->health -= damage;
+    g->sounds |= e->health > 0 ? MM_SOUND_ENEMY_HURT : MM_SOUND_ENEMY_DEATH;
+    if (e->health <= 0) { e->active = 0; mm_drop_spawn(&g->drops, &g->weapon, box); }
+}
+
+/* A blast hits everything in its box, once: enemies, and doors that any shot opens. */
+static void bomb_blasts(Game *g)
+{
+    int i, j;
+    for (i = 0; i < MM_BOMB_MAX; ++i) {
+        const MmBomb *bomb = &g->bombs.bombs[i];
+        MmRect blast, r;
+        if (!mm_bomb_bursting(bomb)) continue;
+        g->sounds |= MM_SOUND_BLAST;
+        blast = mm_bomb_rect(bomb);
+        for (j = 0; j < g->enemies.count; ++j) {
+            MmEnemy *e = &g->enemies.enemies[j];
+            if (!e->active) continue;
+            r = mm_enemy_rect(e);
+            if (r.left < blast.right && r.right > blast.left && r.top < blast.bottom && r.bottom > blast.top)
+                hurt_enemy(g, e, r, MM_BOMB_DAMAGE);
+        }
+        j = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, blast);
+        if (j >= 0 && mm_lock_hit(&g->door_locks[j], g->room->doors[j].color, MM_SHOT_BOMB))
+            g->sounds |= MM_SOUND_DOOR;
     }
 }
 
@@ -816,9 +886,7 @@ static void shot_enemies(Game *g)
             r = mm_enemy_rect(e);
             if (r.left >= bx + MM_BEAM_RADIUS || r.right <= bx - MM_BEAM_RADIUS ||
                 r.top >= by + MM_BEAM_RADIUS || r.bottom <= by - MM_BEAM_RADIUS) continue;
-            e->health -= b->damage;
-            g->sounds |= e->health > 0 ? MM_SOUND_ENEMY_HURT : MM_SOUND_ENEMY_DEATH;
-            if (e->health <= 0) { e->active = 0; mm_drop_spawn(&g->drops, &g->weapon, r); }
+            hurt_enemy(g, e, r, b->damage);
             b->active = 0;
             b->impact_ticks = MM_IMPACT_TICKS - 1;
             b->impact_x = bx; b->impact_y = by;
@@ -837,6 +905,7 @@ static void collect_items(Game *g, MmRect body)
             !mm_item_collect(&g->progress, item, &g->health, &g->weapon)) continue;
         if (g->item_sprites[i]) SPR_releaseSprite(g->item_sprites[i]);
         g->item_sprites[i] = NULL;
+        mm_progress_apply(&g->progress, &g->player);
         g->item_message = item_names[item->kind];
         g->item_message_ticks = ITEM_MESSAGE_TICKS;
         g->sounds |= MM_SOUND_ITEM;
@@ -878,6 +947,10 @@ static void play_sounds(Game *g, MmPose pose_before)
         XGM2_playPCMEx(land_sfx, sizeof(land_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     else if (!g->player.spin_jumping && pose_before == MM_POSE_SPIN && pose != MM_POSE_SPIN)
         XGM2_stopPCM(SOUND_PCM_CH2);
+    if (g->sounds & MM_SOUND_BOMB_LAID)
+        XGM2_playPCMEx(bomb_lay_sfx, sizeof(bomb_lay_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_BLAST)
+        XGM2_playPCMEx(bomb_sfx, sizeof(bomb_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_DOOR)
         XGM2_playPCMEx(door_sfx, sizeof(door_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_ENEMY_HURT)
@@ -940,6 +1013,9 @@ void game_update(Game *g, MmInput input)
                        player_muzzle[row][0], player_muzzle[row][1]);
         if (g->weapon.selected != selected_before)
             XGM2_playPCMEx(select_sfx, sizeof(select_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        mm_bombs_tick(&g->bombs, &g->player, input.shoot_pressed && mm_has(&g->progress, MM_ITEM_BOMBS));
+        if (g->bombs.laid) g->sounds |= MM_SOUND_BOMB_LAID;
+        bomb_blasts(g);
         /* A beam that stopped on a door cap is that door's shot. */
         shot_enemies(g);
         mm_drop_tick(&g->drops);

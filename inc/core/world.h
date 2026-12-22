@@ -26,6 +26,10 @@
 #define MM_MAX_FALL 1280 /* Falling stops accelerating once it reaches 5 px/tick, so it ends at 5.03. */
 #define MM_JUMP_STILL 2 /* A standing jump rises from its third tick; a spin or wall jump from its second. */
 #define MM_WALL_JUMP 1184 /* 4.625 px/tick (SM $04A0). */
+/* High Jump Boots and bomb jump: from the original's public disassembly, not measured here (7.3). */
+#define MM_HIGH_JUMP 1536 /* 6 px/tick (SM $0600). */
+#define MM_HIGH_WALL_JUMP 1408 /* 5.5 px/tick (SM $0580). */
+#define MM_BOMB_JUMP 704 /* 2.75 px/tick (SM $02C0). */
 #define MM_WALL_REACH 8 /* A wall up to 8 px behind still counts as touched. */
 /* Pose durations in simulation ticks; short transitions use measured timings, not the SGDK default. */
 #define MM_TAKEOFF_TICKS 5 /* 4B: one frame. */
@@ -78,6 +82,8 @@ typedef struct {
     int falling; /* In the air without a jump: walked off a ledge. */
     int moonwalk_enabled, moonwalk_ticks; /* Option; active cycle 1..96, zero outside moonwalk. */
     int moonwalk_jump; /* Jump started from a frontal moonwalk: shows the BF/C0 turn pose. */
+    int can_morph, jump_speed, wall_jump_speed; /* Set by upgrades (mm_progress_apply); full morph, plain jump by default. */
+    int bomb_jump, bomb_push; /* Rising from a blast, which way it pushes (-1, 0, 1). */
     int spin_jumping;
     int stun; /* Ticks left thrown by a hit: steering is ignored and vx/vy are preserved. */
     int shoot_pose_timer; /* Ticks the shooting pose still shows; refilled while the shot is held. */
@@ -107,6 +113,8 @@ int mm_rect_blocked(const MmWorld *world, MmRect rect);
 int mm_blocked(const MmWorld *world, const MmBody *body, int x, int y);
 void mm_body_init(MmBody *body, int x, int y, MmRect hitbox);
 void mm_samus_init(MmBody *body, int x, int y);
+/* A bomb blast throws the ball up, and sideways away from a bomb that is not under it. */
+void mm_body_bomb_jump(MmBody *body, int push);
 void mm_move(const MmWorld *world, MmBody *body);
 void mm_tick(const MmWorld *world, MmBody *body, MmInput input);
 MmInput mm_input(MmInputState *state, unsigned short buttons,

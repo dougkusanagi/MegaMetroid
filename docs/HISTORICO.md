@@ -886,3 +886,11 @@ número repetido e item dentro de parede. A arte original (`scripts/build_item_s
 que menos a distorce, então alguns cinzas ficam esverdeados. A identificação de cada desenho foi feita pela
 forma, e o período de piscar não foi medido. Nenhuma das quatro salas do porte tem esses itens no original:
 as posições na Crateria 2 são provisórias e saem quando a sala for trocada (B10).
+
+
+**7.3 Habilidades: bombas, High Jump e Varia** ✅ (2026-12-22). `src/core/bomb.c` guarda até três bombas (o
+original aceita cinco; o limite é do orçamento de tiles de sprite). `mm_progress_apply` entrega ao corpo o que
+as habilidades mudam: virar bola e as velocidades de pulo. Não medido neste projeto: pavio de 60 ticks, dano
+30, impulso da bomba (2,75 px/tick), pulo alto (6 px/tick) e pulo alto de parede (5,5) são valores conhecidos do
+disassembly público; o intervalo entre bombas, o raio da explosão e o tempo dos quadros são escolhas do porte.
+A Morph Ball continua disponível desde o início (ADR 0002). A cor do traje Varia fica para a 3.6.

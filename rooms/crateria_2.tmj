@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 7,
- "nextobjectid": 6,
+ "nextobjectid": 9,
  "properties": [
   {
    "name": "fg_image",
@@ -375,6 +375,78 @@
        "name": "flag",
        "type": "int",
        "value": 1
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "bombs",
+     "type": "",
+     "x": 912,
+     "y": 400,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bombs"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 2
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "high_jump",
+     "type": "",
+     "x": 1000,
+     "y": 656,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "high_jump"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 3
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "varia",
+     "type": "",
+     "x": 824,
+     "y": 464,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "varia"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 4
       }
      ]
     }

@@ -1247,6 +1247,58 @@ static int item_pickups(Game *g)
     return failed;
 }
 
+/* Etapa 7.3: a bomb is laid by the ball only once Samus has them; it shows its fuse, then the blast,
+   hurts an enemy beside it and throws the ball. The Varia halves the damage of a touch. */
+static int upgrades(Game *g)
+{
+    MmEnemy *e = &g->enemies.enemies[0];
+    int frame, failed = 0, y, top, blast = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
+    for (frame = 0; frame < g->enemies.count; ++frame) g->enemies.enemies[frame].active = 0;
+    idle(g, 40);
+    game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess();
+    idle(g, 5);
+    game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess();
+    idle(g, 10);
+    if (!g->player.ball) return 1;
+    game_update(g, (MmInput){.shoot_pressed = 1, .shoot_held = 1}); SYS_doVBlankProcess();
+    if (g->bombs.laid) failed = 1;
+    g->progress.abilities |= 1 << MM_ITEM_BOMBS;
+    game_update(g, (MmInput){.shoot_pressed = 1, .shoot_held = 1}); SYS_doVBlankProcess();
+    if (!g->bombs.laid || !(g->sounds & MM_SOUND_BOMB_LAID)) failed = 1;
+    y = top = g->player.y;
+    e->active = 1; e->kind = MM_ENEMY_RIPPER; e->health = 200; e->damage = 0; e->vx = e->vy = 0;
+    for (frame = 0; frame < 160; ++frame) {
+        int i, shown = 0;
+        if (frame < MM_BOMB_FUSE_TICKS) {
+            e->x = g->player.x + 24 * MM_UNIT; e->y = g->player.y + 40 * MM_UNIT;
+        }
+        game_update(g, (MmInput){0});
+        for (i = 0; i < MM_BOMB_MAX; ++i) {
+            const MmBomb *bomb = &g->bombs.bombs[i];
+            const Sprite *s = g->bomb_sprites[i];
+            if (!bomb->fuse && !bomb->blast) { if (s->visibility) failed = 1; continue; }
+            ++shown;
+            if (!s->visibility || (s->definition == &bomb_blast_sprite) != (bomb->blast != 0)) failed = 1;
+            if (bomb->blast) blast |= 1 << s->frameInd;
+        }
+        if (shown > 1) failed = 1;
+        if (g->player.y < top) top = g->player.y;
+        SYS_doVBlankProcess();
+    }
+    if (blast != 31 || e->health != 200 - MM_BOMB_DAMAGE || y - top < 30 * MM_UNIT || g->player.y != y) failed = 1;
+    e->active = 0;
+    mm_health_init(&g->health);
+    g->progress.abilities |= 1 << MM_ITEM_VARIA;
+    e->active = 1; e->damage = 20;
+    e->x = g->player.x + 16 * MM_UNIT; e->y = g->player.y + 36 * MM_UNIT;
+    game_update(g, (MmInput){0}); SYS_doVBlankProcess();
+    if (g->health.energy != 89) failed = 1;
+    e->active = 0;
+    mm_progress_init(&g->progress); mm_progress_apply(&g->progress, &g->player); mm_health_init(&g->health);
+    return failed;
+}
+
 /* Etapas 3.5 and 5.5: hardware sprites of the frame just drawn, from the engine's own table. */
 static void count_sprites(void)
 {
@@ -1608,6 +1660,7 @@ int main(bool hardReset)
     }
     if (part(MM_SMOKE_WORLD)) {
         if (item_pickups(&g)) mm_smoke_world_failure |= 1;
+        if (upgrades(&g)) mm_smoke_world_failure |= 2;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();

@@ -36,6 +36,20 @@ int mm_item_collect(MmProgress *p, const MmItem *item, MmHealth *health, MmWeapo
     return 1;
 }
 
+void mm_progress_apply(const MmProgress *p, MmBody *b)
+{
+    int high = mm_has(p, MM_ITEM_HIGH_JUMP);
+    b->can_morph = mm_has(p, MM_ITEM_MORPH_BALL);
+    b->jump_speed = high ? MM_HIGH_JUMP : MM_JUMP;
+    b->wall_jump_speed = high ? MM_HIGH_WALL_JUMP : MM_WALL_JUMP;
+}
+
+int mm_damage_taken(const MmProgress *p, int damage)
+{
+    if (mm_has(p, MM_ITEM_VARIA)) damage = (damage + 1) >> 1;
+    return damage;
+}
+
 int mm_item_touched(const MmItem *item, MmRect b)
 {
     return b.left < item->x + MM_ITEM_SIZE && b.right > item->x &&

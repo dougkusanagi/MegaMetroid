@@ -12,6 +12,9 @@ SPRITE beam_impact_sprite "images/player/beam_impact.png" 2 2 FAST 0 NONE
 # Missile frames 0-7, super frames 8-15, eight directions each, one 12-colour
 # palette. Built by scripts/build_missile_sheet.py from the original sheets.
 SPRITE missile_sprite "images/player/missile.png" 2 2 FAST 0 NONE
+# Bombs: fuse and blast, in the suit palette (scripts/build_bomb_sprite.py).
+SPRITE bomb_sprite "images/player/bomb.png" 1 1 FAST 0 NONE
+SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 FAST 0 NONE
 # Door caps: frames 0 shut, 1-3 opening, 4 open jamb. Built by scripts/build_door_cap.py
 # from doors_door_r00 frames 0-4, columns 16..31, in the Landing Site PAL1 door colors.
 SPRITE door_cap "images/doors/door_cap.png" 4 8 FAST 0 NONE
@@ -46,6 +49,8 @@ WAV				door_sfx				"sound/Sound-Effects/door_open.wav"							XGM2
 WAV				hurt_sfx				"sound/Sound-Effects/samus_damage.wav"						XGM2
 WAV				enemy_hurt_sfx			"sound/Sound-Effects/enemy_damage.wav"						XGM2
 WAV				enemy_death_sfx			"sound/Sound-Effects/enemy_death.wav"						XGM2
+WAV				bomb_sfx				"sound/Sound-Effects/explosion_cut.wav"						XGM2
+WAV				bomb_lay_sfx			"sound/Sound-Effects/ui_click.wav"							XGM2
 WAV				energy_sfx				"sound/Sound-Effects/pickup_heal.wav"						XGM2
 WAV				item_sfx				"sound/Sound-Effects/refill_start.wav"						XGM2
 WAV				ammo_sfx				"sound/Sound-Effects/pickup_ammo.wav"						XGM2

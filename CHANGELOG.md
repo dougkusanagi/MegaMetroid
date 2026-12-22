@@ -10,6 +10,21 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-22 20:19:00 −03:00 (America/Sao_Paulo) — Bombas, salto alto e Varia
+
+### Adicionado
+
+- Bombas: em bola, **A** deixa uma bomba no chão ou no ar. A explosão fere inimigos, abre portas azuis e
+  arremessa a bola para cima, ou para o lado quando a bomba não está embaixo dela.
+- Botas de salto alto e traje Varia (metade do dano) entre os itens coletáveis.
+- As bombas, as botas e o Varia estão na Crateria 2, em posições provisórias.
+
+### Validação
+
+- Testes do núcleo: altura do pulo com e sem as botas, dano com o Varia, pavio, limite de bombas e arremesso.
+- Smoke do BlastEm (`SMOKE PASS`): bomba só depois do item, os cinco quadros da explosão, dano no inimigo
+  e arremesso; nenhum quadro perdido, 63 tiles de sprite livres na pior sala.
+
 ## 2026-12-22 20:14:00 −03:00 (America/Sao_Paulo) — Itens coletáveis
 
 ### Adicionado
