@@ -13,8 +13,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Bomb art validation failed.' }
     python scripts/build_crateria_bg.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Crateria background palette validation failed.' }
-    python scripts/build_crateria_west_lower.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Crateria 4 art/collision validation failed.' }
+    python scripts/build_crateria_west.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Crateria 3 and 4 art/collision validation failed.' }
     python tests/check_rooms.py
     if ($LASTEXITCODE -ne 0) { throw 'Room exporter validation failed.' }
     python tests/check_world.py

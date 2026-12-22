@@ -894,3 +894,13 @@ as habilidades mudam: virar bola e as velocidades de pulo. Não medido neste pro
 30, impulso da bomba (2,75 px/tick), pulo alto (6 px/tick) e pulo alto de parede (5,5) são valores conhecidos do
 disassembly público; o intervalo entre bombas, o raio da explosão e o tempo dos quadros são escolhas do porte.
 A Morph Ball continua disponível desde o início (ADR 0002). A cor do traje Varia fica para a 3.6.
+
+
+**Correção — grade das salas 92B3 e 92FD** ✅ (2026-12-22). O mapa de Crateria salvo tem a grade de blocos de
+16 px começando em `(6, 1)`. Os recortes anteriores partiam de `(3328, 512)` e `(3328, 1024)` e ignoravam esse
+desvio: nenhum bloco se repetia na grade de 8 px, e daí vinham os 868 tiles da Crateria 4 que lotavam a VRAM.
+Medido contando tiles distintos em cada um dos 64 alinhamentos: o mínimo é em `(6, 1)` nas duas salas.
+`scripts/build_crateria_west.py` (antes `build_crateria_west_lower.py`) gera agora as duas salas, com o metal na
+cor mais próxima da PAL0 (três entradas livres viraram cinzas). A grama passa a bloquear quando faz parte de um
+bloco de 16 px com 60% ou mais de preenchimento. O fundo continua o `bg-2`: o mapa salvo só preenche o ar com
+azul liso em todas as salas, e o save state do Mesen não está nesta máquina (B11 aberto).

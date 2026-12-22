@@ -1,25 +1,25 @@
-"""Rebuild the art and the collision of Crateria 4 (room 92FD) from the saved Crateria map.
+"""Rebuild the art and the collision of Crateria 3 and 4 (rooms 92B3 and 92FD) from the saved Crateria map.
 
-The room is the 1280x1296 px region at (3328, 1024) of
-res/images/referencias-spriters-resource/139029-crateria-map.png (the map is five screens
-left of the room coordinates of rooms/world.json; 92B3 sits at (3328, 512)).
+Each room is a region of res/images/referencias-spriters-resource/139029-crateria-map.png. The map is five
+screens left of the room coordinates of rooms/world.json and its 16 px block grid starts at (6, 1): a crop
+that ignores that offset still looks right, but no block repeats on the 8x8 tile grid (873 tiles instead of
+about 250) and the art sits 6 px right of its collision.
 
-Art (res/images/maps/crateria/crateria_west_lower_foreground.png): the original terrain
-pixels, reduced to the 3-bit colors of the VDP and to the palette slots that Crateria 3
-already uses (they avoid the HUD slots of PAL0). Sky and cave air stay transparent, so the
-background plane shows through. Metal that is not sky (door frames, the bottom frame) becomes
-rock, except inside a door's footprint, which the door sprites draw.
+Art: the original terrain pixels, reduced to the 3-bit colors of the VDP and to PAL0 slots that avoid the
+HUD's. Sky and cave air stay transparent, so the background plane shows through. Metal takes the nearest color
+of the palette, except inside a door's footprint, which the door sprites draw.
 
-Collision (the "collision" layer of rooms/crateria_4.tmj), from the same pixels:
-  solid          half or more of the 8x8 tile is rock (grass and moss never block); lone 8 px
-                 bumps and notches in a floor or ceiling are smoothed away
+Collision (the "collision" layer of rooms/crateria_N.tmj), from the same pixels:
+  solid          half or more of the 8x8 tile is terrain, where grass counts only in a 16 px block
+                 that is at least 60% filled (the platforms); lone 8 px bumps and notches in a
+                 floor or ceiling are smoothed away
   ramp           the open tile at the foot of every 1-tile floor step: the 45 degree triangle
                  of mm_rect_blocked, so Samus walks up (walking climbs 1 px per px; any 8 px
                  step would stop her). Steps of 2+ tiles stay walls
   open           everything else, and every tile inside a door's footprint
 
-  python scripts/build_crateria_west_lower.py          write the PNG and the collision layer
-  python scripts/build_crateria_west_lower.py --check  fail if either is out of date
+  python scripts/build_crateria_west.py          write the PNGs and the collision layers
+  python scripts/build_crateria_west.py --check  fail if any of them is out of date
 """
 from pathlib import Path
 import json
@@ -31,12 +31,16 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 MAP = ROOT / 'res/images/referencias-spriters-resource/139029-crateria-map.png'
-OUT = ROOT / 'res/images/maps/crateria/crateria_west_lower_foreground.png'
-ROOM = ROOT / 'rooms/crateria_4.tmj'
-PALETTE_SOURCE = ROOT / 'res/images/maps/crateria/crateria_west_foreground.png'
-BOX = (3328, 1024, 3328 + 1280, 1024 + 1296)
+ART = ROOT / 'res/images/maps/crateria'
+GRID = 6, 1  # Where the map's block grid starts.
+# Room: map corner in whole screens (before GRID), size, art file.
+ROOMS = {'crateria_3': ((3328, 512), (1280, 256), 'crateria_west_foreground.png'),
+         'crateria_4': ((3328, 1024), (1280, 1296), 'crateria_west_lower_foreground.png')}
+# PAL0 of both rooms. 1, 2, 3, 4, 8 and 13 belong to the HUD (scripts/hud_palette.py).
+PALETTE = [(0, 0, 0), (0, 0, 0), (32, 32, 128), (224, 224, 224), (224, 32, 160), (96, 96, 96), (0, 32, 0),
+           (32, 32, 32), (96, 64, 96), (32, 32, 64), (32, 64, 0), (96, 64, 64), (64, 64, 64), (160, 128, 160),
+           (64, 96, 32), (160, 160, 160)]
 TILE = 8
-COLLISION_COLUMNS_PER_LINE = 160  # Tiled writes one map row per line
 # Original terrain color -> VDP color. Slot 1 of PAL0 is the HUD's black: the same color.
 TERRAIN = {
     (0, 8, 8): (0, 0, 0),
@@ -51,11 +55,6 @@ SKY = [(53, 133, 186), (2, 74, 122)]
 DOOR_CAP = [(56, 112, 224), (144, 168, 224), (24, 64, 152)]
 # Grass and moss: decoration drawn over the rock, never solid.
 GRASS = [(48, 64, 24), (72, 96, 56)]
-# Frame pixels that are not rock take the commonest fully opaque tile, aligned to the tile grid, so whole
-# filled tiles repeat (every distinct tile costs VRAM and heap, and the room has ~920 tiles of budget).
-ROCK = (0, 32, 0)
-
-
 SOLID, OPEN, RISE_RIGHT, RISE_LEFT = 0, 1, 2, 3
 
 
@@ -117,46 +116,39 @@ def door_rects(room):
 
 
 
-def build():
+def build(name):
     """Returns (art image, collision values as a rows x columns array)."""
-    room = json.loads(ROOM.read_text(encoding='utf-8'))
-    reference = Image.open(PALETTE_SOURCE)
-    palette = reference.getpalette()
-    slot = {tuple(palette[i * 3:i * 3 + 3]): i for i in range(15, 0, -1)}  # lowest slot wins
-    crop = np.array(Image.open(MAP).convert('RGB').crop(BOX))
-    height, width = crop.shape[:2]
+    (left, top), (width, height), _ = ROOMS[name]
+    room = json.loads((ROOT / f'rooms/{name}.tmj').read_text(encoding='utf-8'))
+    slot = {color: i for i, color in reversed(list(enumerate(PALETTE))) if i}  # lowest slot wins
+    left, top = left + GRID[0], top + GRID[1]
+    crop = np.array(Image.open(MAP).convert('RGB').crop((left, top, left + width, top + height)))
     pixels = np.zeros((height, width), dtype='uint8')
     for source, target in TERRAIN.items():
         pixels[(crop == source).all(axis=2)] = slot[target]
-    sky = np.zeros((height, width), bool)
-    for color in SKY:
-        sky |= (crop == color).all(axis=2)
-    doors = np.zeros((height, width), bool)
+    clear = np.zeros((height, width), bool)
+    for color in SKY + DOOR_CAP:
+        clear |= (crop == color).all(axis=2)
     for x, y, w, h in door_rects(room):
-        doors[y:y + h, x:x + w] = True
-    for color in DOOR_CAP:
-        doors |= (crop == color).all(axis=2)
-    metal = (pixels == 0) & ~sky & ~doors
-    # The commonest fully opaque tile (deep rock) is the fill pattern.
-    th, tw = height // TILE, width // TILE
-    tiles = pixels.reshape(th, TILE, tw, TILE).swapaxes(1, 2).reshape(-1, TILE * TILE)
-    rock_only = tiles[(tiles != 0).all(axis=1)]
-    patterns, counts = np.unique(rock_only, axis=0, return_counts=True)
-    pattern = patterns[counts.argmax()].reshape(TILE, TILE)
-    ys, xs = np.nonzero(metal)
-    pixels[ys, xs] = pattern[ys % TILE, xs % TILE]
+        clear[y:y + h, x:x + w] = True
+    metal = (pixels == 0) & ~clear
+    distance = (crop[metal][:, None, :].astype(int) - np.array(PALETTE[1:])[None]) ** 2
+    pixels[metal] = distance.sum(axis=2).argmin(axis=1) + 1
+    pixels[clear] = 0
     image = Image.fromarray(pixels, 'P')
-    image.putpalette(palette)
+    image.putpalette([v for color in PALETTE for v in color] + [0] * 720)
 
     grass = np.zeros((height, width), bool)
     for color in GRASS:
         grass |= (crop == color).all(axis=2)
-    # Grass and moss are decoration on top of the rock: counting them made 1-tile bumps that stop
-    # Samus while walking. They never block.
-    rows, cols = height // TILE, width // TILE
-    solid = ((pixels != 0) & ~grass).reshape(rows, TILE, cols, TILE).swapaxes(1, 2)
-    fraction = solid.mean(axis=(2, 3))
-    values = np.where(fraction >= 0.5, SOLID, OPEN)
+    # Grass above the rock is decoration: counting it made 1-tile bumps that stop Samus while walking.
+    # A 16 px block that is mostly filled, grass included, is a platform or a floor block and does count.
+    def fill(mask, size):
+        shape = height // size, size, width // size, size
+        return mask.reshape(shape).swapaxes(1, 2).mean(axis=(2, 3))
+    filled = pixels != 0
+    whole = np.kron(fill(filled, 16) >= 0.6, np.ones((2, 2), bool))
+    values = np.where((fill(filled & ~grass, TILE) >= 0.5) | (whole & (fill(filled, TILE) >= 0.5)), SOLID, OPEN)
     smooth(values)
     for x, y, w, h in door_rects(room):
         values[y // TILE:(y + h) // TILE, x // TILE:(x + w) // TILE] = OPEN
@@ -166,38 +158,31 @@ def build():
 
 def collision_text(values):
     """The "data" lines of the collision layer: gid = value + 1, one row per line."""
-    flat = [str(int(v) + 1) for v in values.flatten()]
-    lines = [','.join(flat[i:i + COLLISION_COLUMNS_PER_LINE]) for i in range(0, len(flat), COLLISION_COLUMNS_PER_LINE)]
-    return ',\n'.join(lines)
+    return ',\n'.join(','.join(str(int(v) + 1) for v in row) for row in values)
 
 
 COLLISION_PATTERN = re.compile(r'("name": "collision",.*?"data": \[\n)(.*?)(\n\s*\])', re.S)
 
 
-def read_collision_text():
-    match = COLLISION_PATTERN.search(ROOM.read_text(encoding='utf-8'))
-    if not match:
-        raise SystemExit('collision layer not found in rooms/crateria_4.tmj')
-    return match
+def main(name):
+    out, path = ART / ROOMS[name][2], ROOT / f'rooms/{name}.tmj'
+    image, values = build(name)
+    source = path.read_text(encoding='utf-8')
+    match = COLLISION_PATTERN.search(source)
+    text = collision_text(values)
+    steps = floor_steps(values)
+    if steps:
+        sys.exit(f'{name}: floor has 8 px steps that stop Samus at {steps[:8]}')
+    if '--check' in sys.argv:
+        if not np.array_equal(np.array(Image.open(out)), np.array(image)) or match[2].strip() != text:
+            sys.exit(f'{name}: the art or the collision layer is out of date; run scripts/build_crateria_west.py')
+        print(f'PASS {name}: art and collision match the saved map; no 8 px floor steps')
+    else:
+        image.save(out, transparency=0)
+        path.write_text(source[:match.start(2)] + text + source[match.end(2):], encoding='utf-8', newline='\n')
+        print(f'wrote {out.name} and {path.name}: collision values', np.bincount(values.flatten(), minlength=4).tolist())
 
 
 if __name__ == '__main__':
-    image, values = build()
-    match = read_collision_text()
-    text = collision_text(values)
-    if '--check' in sys.argv:
-        current = Image.open(OUT)
-        if current.size != image.size or not np.array_equal(np.array(current), np.array(image)):
-            sys.exit(f'{OUT.relative_to(ROOT)} is out of date; run scripts/build_crateria_west_lower.py')
-        if match[2].strip() != text:
-            sys.exit('the collision layer of rooms/crateria_4.tmj is out of date; run scripts/build_crateria_west_lower.py')
-        steps = floor_steps(values)
-        if steps:
-            sys.exit(f'Crateria 4 floor has 8 px steps that stop Samus at {steps[:8]}')
-        print('PASS Crateria 4 art and collision match the saved map; no 8 px floor steps')
-    else:
-        image.save(OUT, transparency=0)
-        source = ROOM.read_text(encoding='utf-8')
-        ROOM.write_text(source[:match.start(2)] + text + source[match.end(2):], encoding='utf-8', newline='\n')
-        print(f'wrote {OUT.relative_to(ROOT)} and the collision layer of {ROOM.relative_to(ROOT)}')
-        print('collision values', np.bincount(values.flatten(), minlength=4).tolist())
+    for room in ROOMS:
+        main(room)

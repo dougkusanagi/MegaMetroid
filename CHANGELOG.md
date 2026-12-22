@@ -10,6 +10,26 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-22 20:26:00 −03:00 (America/Sao_Paulo) — Salas a oeste alinhadas
+
+### Corrigido
+
+- Crateria 3 e 4: a arte estava 6 px à direita e 1 px abaixo da colisão, porque o recorte do mapa ignorava
+  onde começa a grade de blocos. Agora parede, chão e porta desenhados coincidem com o que bloqueia a Samus.
+- Crateria 4: os canos e blocos de metal, que apareciam como rocha verde, têm o desenho original.
+- As plataformas pequenas da Crateria 4 bloqueiam na altura desenhada, inclusive na parte com grama.
+- Os Skrees das duas salas ficam encostados no teto.
+
+### Melhorado
+
+- A arte da Crateria 4 caiu de 868 para 167 tiles e a da Crateria 3, de 417 para 31. Sobra VRAM para o fundo
+  original, quando houver uma referência dele.
+
+### Validação
+
+- `scripts/build_crateria_west.py --check` nas duas salas, `scripts/test.ps1` e smoke do BlastEm (`SMOKE PASS`).
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-22-salas-oeste-alinhadas.png`.
+
 ## 2026-12-22 20:19:00 −03:00 (America/Sao_Paulo) — Bombas, salto alto e Varia
 
 ### Adicionado

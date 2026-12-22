@@ -174,19 +174,20 @@ O `-SmokeTest` compila automaticamente todo `src/map*.c`.
 O tileset de primeiro plano de cada sala é gravado sem compressão (`TILESET ... NONE`
 em `res/<id>.res`): `VDP_loadTileSet` o copia direto da ROM e não aloca heap. Um tileset
 compactado seria descompactado num buffer da heap, que só tem ~18 KB livres (ver
-`HEAP_FREE_*` no smoke); a sala com 872 tiles (27 KB) não carregaria. O orçamento que
+`HEAP_FREE_*` no smoke); uma sala com 872 tiles (27 KB) não carregaria. O orçamento que
 vale é o da VRAM (`game_room_fits_vram`).
 
-A arte e a colisão da Crateria 4 (`92FD`) saem do mapa de Crateria salvo, não de edição
-manual: `python scripts/build_crateria_west_lower.py` regenera o PNG e a camada de colisão
-de `rooms/crateria_4.tmj` (`--check` verifica; roda em `scripts/test.ps1`). Depois rode
+A arte e a colisão da Crateria 3 (`92B3`) e da Crateria 4 (`92FD`) saem do mapa de Crateria salvo, não de edição
+manual: `python scripts/build_crateria_west.py` regenera os PNGs e as camadas de colisão
+de `rooms/crateria_3.tmj` e `rooms/crateria_4.tmj` (`--check` verifica; roda em `scripts/test.ps1`). Depois rode
 `export_rooms.py`. As coordenadas do mapa salvo são as de `world.json` menos 5 telas em x
-(a `92FD` fica em `(3328, 1024)` px, a `92B3` em `(3328, 512)`).
+(a `92FD` fica em `(3328, 1024)` px, a `92B3` em `(3328, 512)`), mais `(6, 1)` px, onde começa a grade
+de blocos do mapa. Sem esse desvio a arte parece certa, mas quase nenhum tile se repete.
 
 Cada tile distinto da arte custa VRAM e heap: `game_room_fits_vram` recusa a sala se o
 tileset de primeiro plano mais o de fundo passar de 968 tiles, e então o smoke trava em vez
 de falhar. Confira o `dc.w` de `crateria_N_fg_tileset` em `res/crateria_N.rs` depois de mudar
-a arte (a `92FD` tem 877 + 44).
+a arte (a `92FD` tem 167 + 44).
 
 As portas e os inimigos são desenhados com as cores do PAL1 do Landing Site. Por isso todas as
 salas carregam essa paleta em PAL1: `python scripts/build_crateria_bg.py` recolore o fundo
