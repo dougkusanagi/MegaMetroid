@@ -37,6 +37,12 @@
 #define GEEMER_WALL_DRAW_X 8
 #define GEEMER_WALL_DRAW_Y 4
 
+/* What happened in a tick that makes a sound (Game.sounds). */
+enum {
+    MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
+    MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32
+};
+
 typedef struct {
     const room_def *room;
     u16 room_index;
@@ -67,6 +73,8 @@ typedef struct {
     u16 animation;
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */
     u16 spin_ticks; /* Render ticks in the current spin frame. */
+    u16 sounds; /* MM_SOUND_* of the last tick. */
+    bool spin_silenced; /* Another sound took the spin loop's channel; the loop returns after it. */
     bool music_looping; /* The music intro has ended and the loop body is playing. */
     u16 pal_phase;
     u32 frame; /* 60 Hz simulation ticks since game_init, same on NTSC and PAL. */

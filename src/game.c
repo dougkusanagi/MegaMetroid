@@ -561,7 +561,7 @@ bool game_init(Game *g, u16 room_index)
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
     g->input.previous = 0; g->pal_phase = 0; g->frame = 0;
     g->door_prompt = NULL; g->door_prompt_ticks = 0;
-    g->music_looping = FALSE;
+    g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
     enter_room(g, room, room_index, room->player_initial_pos.x, room->player_initial_pos.y, -1);
@@ -729,7 +729,8 @@ static void door_shots(Game *g)
         shot = (MmRect){beam->impact_x - MM_BEAM_RADIUS, beam->impact_y - MM_BEAM_RADIUS,
                         beam->impact_x + MM_BEAM_RADIUS, beam->impact_y + MM_BEAM_RADIUS};
         door = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, shot);
-        if (door >= 0) mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, beam->kind);
+        if (door >= 0 && mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, beam->kind))
+            g->sounds |= MM_SOUND_DOOR;
     }
 }
 
@@ -748,7 +749,8 @@ static void enemy_contact(Game *g)
         r = mm_enemy_rect(e);
         if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
             continue;
-        mm_health_hit(&g->health, &g->player, e->damage, (r.left + r.right) < (body.left + body.right));
+        if (mm_health_hit(&g->health, &g->player, e->damage, (r.left + r.right) < (body.left + body.right)))
+            g->sounds |= MM_SOUND_HURT;
         return;
     }
 }
@@ -771,6 +773,7 @@ static void shot_enemies(Game *g)
             if (r.left >= bx + MM_BEAM_RADIUS || r.right <= bx - MM_BEAM_RADIUS ||
                 r.top >= by + MM_BEAM_RADIUS || r.bottom <= by - MM_BEAM_RADIUS) continue;
             e->health -= b->damage;
+            g->sounds |= e->health > 0 ? MM_SOUND_ENEMY_HURT : MM_SOUND_ENEMY_DEATH;
             if (e->health <= 0) { e->active = 0; mm_drop_spawn(&g->drops, &g->weapon, r); }
             b->active = 0;
             b->impact_ticks = MM_IMPACT_TICKS - 1;
@@ -794,9 +797,10 @@ static void restart_after_death(Game *g)
 }
 
 /* PCM sound effects from res/sound/Sound-Effects. XGM2 has three PCM channels: channel 1 stays
-   free for the music, channel 3 carries every shot and the weapon click, and the spin loop and the
-   landing share channel 2, since a landing ends the spin. */
-static void play_sounds(const Game *g, MmPose pose_before)
+   free for the music; channel 3 carries what a shot does (firing, weapon click, enemy hits, doors) and
+   channel 2 what happens to Samus (spin loop, landing, damage, pickups). Within a tick the last sound
+   of a channel wins, so the calls go from the least to the most important. */
+static void play_sounds(Game *g, MmPose pose_before)
 {
     MmPose pose = g->player.pose;
     if (g->weapon.fired) {
@@ -814,6 +818,26 @@ static void play_sounds(const Game *g, MmPose pose_before)
         XGM2_playPCMEx(land_sfx, sizeof(land_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     else if (!g->player.spin_jumping && pose_before == MM_POSE_SPIN && pose != MM_POSE_SPIN)
         XGM2_stopPCM(SOUND_PCM_CH2);
+    if (g->sounds & MM_SOUND_DOOR)
+        XGM2_playPCMEx(door_sfx, sizeof(door_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_ENEMY_HURT)
+        XGM2_playPCMEx(enemy_hurt_sfx, sizeof(enemy_hurt_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_ENEMY_DEATH)
+        XGM2_playPCMEx(enemy_death_sfx, sizeof(enemy_death_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_ENERGY)
+        XGM2_playPCMEx(energy_sfx, sizeof(energy_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_AMMO)
+        XGM2_playPCMEx(ammo_sfx, sizeof(ammo_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_HURT)
+        XGM2_playPCMEx(hurt_sfx, sizeof(hurt_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
+    /* A pickup in the middle of a spin silences its loop; it returns once the pickup has played. The
+       driver takes a moment to report a new sample, so the channel is polled only now and then. */
+    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_HURT)) g->spin_silenced = TRUE;
+    else if (!g->player.spin_jumping || g->player.jumped) g->spin_silenced = FALSE;
+    else if (g->spin_silenced && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH2_MSK)) {
+        XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+        g->spin_silenced = FALSE;
+    }
 }
 
 /* Crateria music: the intro once, then the loop body with the driver's loop on. The driver takes a
@@ -835,6 +859,7 @@ void game_update(Game *g, MmInput input)
         MmPose pose_before = g->player.pose;
         int selected_before = g->weapon.selected;
         ++g->frame;
+        g->sounds = 0;
         mm_health_tick(&g->health);
         for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
         sync_door_solids(g);
@@ -856,7 +881,11 @@ void game_update(Game *g, MmInput input)
             int px = mm_pixel(g->player.x), py = mm_pixel(g->player.y);
             MmRect body = {px + g->player.hitbox.left, py + g->player.hitbox.top,
                            px + g->player.hitbox.right, py + g->player.hitbox.bottom};
-            mm_drop_collect(&g->drops, body, &g->health, &g->weapon);
+            {
+                int taken = mm_drop_collect(&g->drops, body, &g->health, &g->weapon);
+                if (taken & (1 << MM_DROP_ENERGY)) g->sounds |= MM_SOUND_ENERGY;
+                if (taken & (1 << MM_DROP_MISSILE)) g->sounds |= MM_SOUND_AMMO;
+            }
         }
         door_shots(g);
         play_sounds(g, pose_before);

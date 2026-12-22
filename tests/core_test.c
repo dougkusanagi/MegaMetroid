@@ -1853,7 +1853,7 @@ static void drops(void) {
     touch = (MmRect){110, 110, 130, 130}; away = (MmRect){0, 0, 20, 20};
     assert(mm_drop_collect(&pool, away, &h, &w) == 0);
     w.missiles = w.missiles_max - 1;
-    assert(mm_drop_collect(&pool, touch, &h, &w) == 2);
+    assert(mm_drop_collect(&pool, touch, &h, &w) == (1 << MM_DROP_ENERGY | 1 << MM_DROP_MISSILE));
     assert(h.energy == 69 + MM_DROP_ENERGY_AMOUNT && w.missiles == w.missiles_max);
     assert(mm_drop_collect(&pool, touch, &h, &w) == 0);
     /* Without missile capacity, a missile drop is energy. */

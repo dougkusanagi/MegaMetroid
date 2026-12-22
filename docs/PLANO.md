@@ -4,7 +4,7 @@ Plano enxuto para os agentes: leia este arquivo e o [`BUGS.md`](BUGS.md) antes d
 continuar. O registro detalhado de cada etapa (medições, custos, validações) fica em
 [`HISTORICO.md`](HISTORICO.md): consulte só a seção da etapa em andamento.
 
-Última revisão: 2026-11-04.
+Última revisão: 2026-12-22.
 
 ## Objetivo: o que é um porte decente
 
@@ -42,7 +42,7 @@ Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem
 
 ## Etapas pendentes
 
-Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.3; 5.1–5.4; 6.0–6.5; 7.1.1; 8.1, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
+Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.3; 5.1–5.4; 6.0–6.5; 7.1.1; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
 Detalhes em `HISTORICO.md`.
 
 | # | Etapa | Falta | Teste |
@@ -57,7 +57,6 @@ Detalhes em `HISTORICO.md`.
 | 7.2 | Itens coletáveis | Tanques de energia e míssil; um quadrado por tanque, comparado com `tests/reference/super_metroid/hud/` | Coletar persiste; quadrados na posição e na cor da referência |
 | 7.3 | Upgrades | Morph Ball, Bombas, Varia, High Jump | Habilidades liberam trechos do mapa |
 | 7.4 | Save em SRAM | Itens, posição e flags | Salvar, resetar, continuar |
-| 8.2 | SFX | Porta, dano, inimigo, item, mísseis, nave (tiro, giro e pouso feitos) | Canais PCM não se atropelam |
 | 8.3 | Título / game over | Estados de jogo | Título → jogo → game over |
 | 8.5 | Release | ROM final, README com controles | BlastEm e hardware real |
 

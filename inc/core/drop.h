@@ -24,6 +24,6 @@ int mm_drop_spawn(MmDropPool *pool, const MmWeapon *weapon, MmRect enemy_box);
 /* Ages the drops by one tick and removes the expired ones. */
 void mm_drop_tick(MmDropPool *pool);
 MmRect mm_drop_rect(const MmDrop *drop);
-/* Collects every drop that overlaps body. Returns how many were taken. */
+/* Collects every drop that overlaps body. Returns the kinds taken, as bits 1 << MM_DROP_*. */
 int mm_drop_collect(MmDropPool *pool, MmRect body, MmHealth *health, MmWeapon *weapon);
 #endif

@@ -95,7 +95,8 @@ def show_test_window(process, monitor):
 
 
 # Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
-PARTS = {1: ('NORMAL_', 'SPIN_'), 2: ('PROFILE_',), 4: ('VRAM_', 'HEAP_'), 8: ()}
+PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(4)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
+         32: tuple(f'PROFILE_{i}_' for i in range(4, 8)), 64: ()}
 PORT = 1234
 
 
@@ -163,7 +164,7 @@ def main():
     for part, output, _ in results:
         prefixes = PARTS.get(part, sum(PARTS.values(), ()))
         for line in output.splitlines():
-            if line.startswith(prefixes): print(line)
+            if line.startswith(prefixes) or line.startswith('GROUP_'): print(line)
     if args.capture_scenes:
         subprocess.run([sys.executable, str(root/'scripts/check_room_video.py')], cwd=root, check=True)
 
@@ -172,6 +173,7 @@ def run_part(args, root, symbols, part, port, blastem):
     """Runs one group of checks in its own emulator. Returns (part, GDB output, error or None)."""
     finish = int(symbols['mm_smoke_finish'], 16) & 0xFFFFFF
     result = int(symbols['mm_smoke_result'], 16) & 0xFFFFFF
+    began = time.monotonic()
     log_path = root / f'tests/out/blastem{"" if port == PORT else "-" + str(port)}.log'
     flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
     monitor = secondary_monitor() if not args.hidden and hasattr(subprocess, 'STARTUPINFO') else None
@@ -230,7 +232,7 @@ def run_part(args, root, symbols, part, port, blastem):
             for index, label in enumerate(('VRAM_TILES_AVAILABLE', 'VRAM_TILES_ROOM_0', 'VRAM_TILES_ROOM_1', 'HEAP_FREE_START',
                                            'HEAP_FREE_TRIP_1', 'HEAP_FREE_TRIP_2', 'HEAP_FREE_TRIP_3', 'HEAP_LARGEST_BLOCK')):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{memory+index*2:x}']
-        if args.capture_scenes and (not part or part == 4):
+        if args.capture_scenes and (not part or part == 64):
             # Install capture commands before continuing to the final breakpoint.
             video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF
             header = int(symbols['mm_smoke_video_header'], 16) & 0xFFFFFF
@@ -266,7 +268,7 @@ end
         # corrupted (e.g. a PCM channel XGM2 does not have), which later froze BlastEm.
         if 'Unhandled write by Z80' in log:
             return part, output, f'Group {part}: the Z80 sound driver wrote through its ROM bank; see {log_path}'
-        return part, output, None
+        return part, output + f'GROUP_{part}_SECONDS={time.monotonic()-began:.0f}\n', None
     finally:
         if process.poll() is None:
             process.terminate()

@@ -16,7 +16,10 @@
 volatile u16 mm_smoke_result;
 /* Groups of checks to run, written by the GDB runner at mm_smoke_begin so independent groups run in
    parallel emulators. Each group starts from a fresh game_init; 0 runs every group in sequence. */
-enum { MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8 };
+enum {
+    MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
+    MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64
+};
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
 volatile u16 mm_smoke_hud_failure; /* Status bar checks (7.1); the main mask has no bit left. */
@@ -222,14 +225,15 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {1168, 80, 1, 1, 1, ROOM_CRATERIA_2},   /* spin jumps shooting in the second room */
 };
 
-static void frame_profile(Game *g)
+/* Measures the scenarios from first up to (not including) end. */
+static void frame_profile(Game *g, int first, int end)
 {
     int s, frame;
     const room_def *home = g->room;
     u16 home_index = g->room_index;
     MmBody saved_player = g->player;
     ensure_zoomer(g); /* The first scenarios measure with it on screen. */
-    for (s = 0; s < MM_PROFILE_SCENARIOS; ++s) {
+    for (s = first; s < end; ++s) {
         const ProfileScenario *sc = &profile_scenarios[s];
         volatile u16 *out = mm_smoke_profile[s];
         u16 left_min = 0xFFFF, tight = 0, missed = 0, dma_max = 0;
@@ -342,7 +346,7 @@ static int shoot_door(Game *g, int lock_index)
         game_update(g, (MmInput){.shoot_pressed = frame == 0, .shoot_held = 1});
         SYS_doVBlankProcess();
     }
-    return g->door_locks[lock_index].state == MM_DOOR_OPENING ? frame : -1;
+    return g->door_locks[lock_index].state == MM_DOOR_OPENING && g->sounds & MM_SOUND_DOOR ? frame : -1;
 }
 
 /* Etapa 6.6.2, with the real doors: a shut cap stops Samus and her beams; a beam opens a blue
@@ -1133,6 +1137,7 @@ static int contact_damage(Game *g)
     e->vx = e->vy = 0; e->grounded = 1; e->facing_left = 0;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
+    if (g->sounds != MM_SOUND_HURT) failed |= 16;
     if (g->health.energy != 94 || g->health.invulnerable != MM_HIT_INVULNERABLE_TICKS ||
         g->health.stun != MM_HIT_STUN_TICKS || g->player.stun != MM_HIT_STUN_TICKS ||
         g->player.vx != MM_HIT_KNOCK_VX || g->player.vy != MM_HIT_KNOCK_VY ||
@@ -1237,6 +1242,7 @@ static int drops_on_screen(Game *g)
             game_update(g, (MmInput){0});
             SYS_doVBlankProcess();
             killed = !e->active;
+            if (killed && !(g->sounds & MM_SOUND_ENEMY_DEATH)) failed |= 2048;
         }
         if (!killed) { failed |= 2048; continue; }
         slot = -1;
@@ -1266,6 +1272,8 @@ static int drops_on_screen(Game *g)
                 game_update(g, (MmInput){0});
                 SYS_doVBlankProcess();
                 if (drop->active || SPR_getVisibility(sprite) != HIDDEN) failed |= 8192;
+                /* 8.2: each pickup has its own sound, on Samus's channel. */
+                if (g->sounds != (kind ? MM_SOUND_AMMO : MM_SOUND_ENERGY)) failed |= 8192;
                 if (!kind && g->health.energy != g->health.energy_max) failed |= 8192;
                 if (kind && g->weapon.missiles != g->weapon.missiles_max) failed |= 8192;
             } else {
@@ -1465,6 +1473,9 @@ int main(bool hardReset)
         g.player = saved_player;
         mm_weapon_init(&g.weapon);
     }
+    }
+    if (part(MM_SMOKE_MOVES)) {
+    idle(&g, 60);
     if (moonwalk(&g)) failed |= 4096;
     if (shooting_landings(&g)) failed |= 4096; /* Shared animation regression group. */
     if (turns(&g)) failed |= 4096;
@@ -1491,11 +1502,10 @@ int main(bool hardReset)
     if (jump_performance(&g)) failed |= 65536;
     if (spin_alternate(&g)) failed |= 1UL << 25;
     }
-    if (part(MM_SMOKE_PROFILE)) frame_profile(&g);
-    if (part(MM_SMOKE_ROOMS)) {
-        failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
-        room_video(&g);
-    }
+    if (part(MM_SMOKE_PROFILE_A)) frame_profile(&g, 0, 4);
+    if (part(MM_SMOKE_PROFILE_B)) frame_profile(&g, 4, MM_PROFILE_SCENARIOS);
+    if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
+    if (part(MM_SMOKE_VIDEO)) room_video(&g);
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;
         mm_smoke_enemy_failure |= enemy_walker(&g);

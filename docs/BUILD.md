@@ -58,9 +58,8 @@ Neste ambiente o BlastEm 1.0.0 está em `D:\emuladores\blastem\blastem-win64-1.0
 python scripts/smoke_test.py
 ```
 
-As verificações estão divididas em quatro grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`:
-jogador, perfil de quadros, salas e portas, combate). Cada grupo parte de um `game_init` novo e roda no
-seu próprio emulador, ao mesmo tempo, nas portas 1234 a 1237. A porta do BlastEm é fixa no executável:
+As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
+seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
 tudo em uma sessão, assim como `--visible` e `--realtime`. Uma verificação nova entra no grupo a que
 pertence e não pode depender do estado deixado por outro grupo.

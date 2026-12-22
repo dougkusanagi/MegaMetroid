@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-22 20:06:00 −03:00 (America/Sao_Paulo) — Efeitos sonoros de porta, dano, inimigos e coleta
+
+### Adicionado
+
+- Som de porta abrindo, de dano na Samus, de inimigo atingido e destruído, e de energia e munição
+  recolhidas (efeitos originais já presentes em `res/sound/Sound-Effects`).
+
+### Melhorado
+
+- O smoke passa a ter sete grupos independentes, para caber em cerca de 15 s.
+
+### Validação
+
+- `scripts/test.ps1` e smoke do BlastEm (`SMOKE PASS`): o evento de cada som é conferido no tick em que
+  ocorre. O volume e a mistura não foram ouvidos: o teste roda sem áudio.
+
 ## 2026-12-22 20:02:00 −03:00 (America/Sao_Paulo) — Build sem make e smoke em paralelo
 
 ### Corrigido

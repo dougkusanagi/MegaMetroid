@@ -51,7 +51,7 @@ int mm_drop_collect(MmDropPool *pool, MmRect b, MmHealth *health, MmWeapon *weap
             if (weapon->missiles > weapon->missiles_max) weapon->missiles = weapon->missiles_max;
         }
         d->active = 0;
-        ++taken;
+        taken |= 1 << d->kind;
     }
     return taken;
 }

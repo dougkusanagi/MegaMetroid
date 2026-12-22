@@ -865,3 +865,10 @@ pela API GDB do BlastEm, sem controle de interface. Ver [CHANGELOG.md](../CHANGE
 3. `README.md` e `docs/` atualizados se a mudança afetar uso, controles ou formato de dados.
 4. Etapa marcada como concluída neste plano.
 5. **Commit** com mensagem clara e **push** para o remoto (regra em `AGENTS.md`).
+
+## Etapas concluídas a partir de 22/12/2026
+
+**8.2 SFX** ✅ (2026-12-22). `Game.sounds` junta os eventos do tick (`MM_SOUND_*`) e `play_sounds` os toca.
+Canal 3: tiros, troca de arma, inimigo e porta. Canal 2: giro, pouso, dano e coleta. Dentro de um tick, o
+último som de um canal vence, por isso as chamadas vão do menos ao mais importante. Uma coleta no meio do
+giro toma o canal; o laço do giro volta quando ela acaba. A nave não tem som porque ainda não tem ação.
