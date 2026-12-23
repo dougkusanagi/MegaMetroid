@@ -253,7 +253,7 @@ static void sync_shot_palette(Game *g)
    draw over both (low priority) room planes. */
 static u16 hud_attr(const Game *g, u16 cell)
 {
-    return TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + cell);
+    return TILE_ATTR_FULL(cell == MM_HUD_MAP_HERE ? PAL1 : PAL0, TRUE, FALSE, FALSE, g->hud_tile + cell);
 }
 
 static bool map_cell(u16 x, u16 y)
@@ -289,6 +289,24 @@ static void draw_hud(Game *g, bool all)
             if ((all || cells[y][x] != g->hud_cells[y][x]) && !map_cell(x, y)) put_hud_cell(g, x, y, cells[y][x]);
 }
 
+/* The original blinks the cell Samus is in from pink with white walls to orange with red ones. PAL0 has no such
+   colors, so the lit cell is a tile of its own in PAL1, whose yellow and dark red are the same in every room. */
+#define MAP_LIT 15
+#define MAP_LIT_WALL 12
+static void light_cell(const Game *g, u8 cell)
+{
+    const u32 *from = &hud_tiles.tiles[cell * 8];
+    u16 i;
+    SYS_disableInts();
+    VDP_setAutoInc(2);
+    *(vu32 *)VDP_CTRL_PORT = VDP_WRITE_VRAM_ADDR((u32)(g->hud_tile + MM_HUD_MAP_HERE) * 32);
+    for (i = 0; i < 8; ++i) { /* Pixels are 4, the room, or 3, a wall; the lit ones of each kind, all at once. */
+        u32 room = (from[i] >> 2) & 0x11111111, wall = from[i] & 0x11111111;
+        *(vu32 *)VDP_DATA_PORT = (room << 4) - room + (wall << 3) + (wall << 2);
+    }
+    SYS_enableInts();
+}
+
 /* The mini-map: the explored screens around Samus, with hers blinking. Redrawn when she changes screen. */
 #define MAP_BLINK_BIT 8
 static void draw_map(Game *g, bool all)
@@ -296,11 +314,14 @@ static void draw_map(Game *g, bool all)
     u8 cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
     int column, row;
     u16 x, y;
+    u8 here;
     bool blink = (g->frame & MAP_BLINK_BIT) != 0;
     if (MM_DEBUG_OVERLAY || !g->map_node) return;
     mm_map_cell(g->map_node, mm_pixel(g->player.x) + 20, mm_pixel(g->player.y) + 28, &column, &row);
     if (!all && column == g->map_column && row == g->map_row && blink == g->map_blink) return;
+    here = MM_HUD_MAP_ROOM + (world_map_walls[row][column] == MM_MAP_NONE ? 0 : world_map_walls[row][column]);
     if (all || column != g->map_column || row != g->map_row) {
+        light_cell(g, here);
         mm_map_explore(g->explored, column, row);
         mm_minimap(world_map_walls, g->explored, column, row, cells);
         for (y = 0; y < MM_MINIMAP_ROWS; ++y)
@@ -310,8 +331,7 @@ static void draw_map(Game *g, bool all)
     }
     g->map_column = column; g->map_row = row; g->map_blink = blink;
     put_hud_cell(g, MM_HUD_MAP_COLUMN + MM_MINIMAP_COLUMNS / 2, MM_HUD_MAP_ROW + MM_MINIMAP_ROWS / 2,
-                 blink || world_map_walls[row][column] == MM_MAP_NONE ? MM_HUD_MAP_HERE :
-                 MM_HUD_MAP_ROOM + world_map_walls[row][column]);
+                 blink ? MM_HUD_MAP_HERE : here);
 }
 
 /* The message row under the bar: blank status bar tiles, then the text in the opaque font. */
@@ -940,9 +960,15 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
 
 /* Foreground tiles, then background tiles, from the start of the user VRAM. CPU transfers keep
    setup from queuing data across buffer resizing; interrupts are off around the call. */
+u16 game_room_tiles(void)
+{
+    /* The SGDK counts the first tile of the sprites as the user's last one. */
+    return TILE_USER_LENGTH - 1 - MM_HUD_TILE_COUNT;
+}
+
 bool game_room_fits_vram(const room_def *room)
 {
-    return room->tileset_fg->numTile + room->tileset_bg->numTile + (room->sky ? rain_tiles.numTile : 0) <= TILE_USER_LENGTH - MM_HUD_TILE_COUNT;
+    return room->tileset_fg->numTile + room->tileset_bg->numTile + (room->sky ? rain_tiles.numTile : 0) <= game_room_tiles();
 }
 
 /* The full 32x64 frame of a horizontal door is foreground, including the
@@ -1153,7 +1179,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     JOY_init();
     SPR_init();
     /* The status bar's tiles sit just below the sprite tiles; rooms load from the bottom up. */
-    g->hud_tile = TILE_USER_MAX_INDEX + 1 - MM_HUD_TILE_COUNT;
+    g->hud_tile = TILE_USER_INDEX + game_room_tiles();
     VDP_loadTileSet(&hud_tiles, g->hud_tile, CPU);
     VDP_loadFont(&hud_font, CPU);
     PAL_setPalette(PAL0, g->room->palette_fg->data, CPU);

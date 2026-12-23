@@ -103,6 +103,9 @@ def int_prop(p, name, room, lo=None, hi=None, default=None):
     return value
 
 
+SHIP = '91F8', (4, 4)  # The screen of the Landing Site the ship stands on: the original marks it on the map.
+
+
 def map_walls(world, columns=64, rows=32):
     """Walls of every map cell as C numbers (MM_MAP_LEFT... in inc/core/worldmap.h), 255 for no room."""
     owner = {}
@@ -113,8 +116,14 @@ def map_walls(world, columns=64, rows=32):
                 need(cell[0] < columns and cell[1] < rows, node['id'], 'room outside the 64x32 map')
                 owner[cell] = node['id']
     sides = ((1, -1, 0), (2, 1, 0), (4, 0, -1), (8, 0, 1))
-    return [[str(sum(bit for bit, dx, dy in sides if owner.get((x + dx, y + dy)) != owner[x, y]))
-             if (x, y) in owner else '255' for x in range(columns)] for y in range(rows)]
+    walls = [[str(sum(bit for bit, dx, dy in sides if owner.get((x + dx, y + dy)) != owner[x, y]))
+              if (x, y) in owner else '255' for x in range(columns)] for y in range(rows)]
+    for node in world['nodes']:
+        if node['id'] == SHIP[0]:
+            x, y = node['map'][0] + SHIP[1][0], node['map'][1] + SHIP[1][1]
+            need(walls[y][x] == '8', node['id'], 'the cell of the ship has only its floor (MM_MAP_SHIP)')
+            walls[y][x] = '16'
+    return walls
 
 
 def load_room(path, root=ROOT, world=None):

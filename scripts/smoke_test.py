@@ -210,7 +210,8 @@ def run_part(args, root, symbols, part, port, blastem):
                       f"set *(unsigned short*)0x{int(symbols['mm_smoke_part'], 16) & 0xFFFFFF:x} = {part}"]
         commands = [args.gdb, '-nx', '-batch', '-ex', 'set confirm off',
             '-ex', 'set remote supported-packets-packet off',
-            '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
+            # BlastEm has no trace points, and its answer to this query at times fails the connection.
+            '-ex', 'set remote trace-status-packet off', '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
             *select, '-ex', 'continue', '-ex', f'printf "MM_SMOKE_RESULT=%d\\n", *(unsigned short*)0x{result:x}',
             ]
         if 'mm_smoke_failure' in symbols:

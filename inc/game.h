@@ -122,6 +122,8 @@ bool game_continue(Game *game, const MmSave *save); /* A saved game, at the stat
 /* Fades out and gives back the maps, the sprites and the sound, so another screen can open. */
 void game_end(Game *game);
 /* The room's two tilesets fit in the user VRAM, below the status bar, sprite tiles and font. */
+/* Tiles a room can have, up to the ones of the status bar. */
+u16 game_room_tiles(void);
 bool game_room_fits_vram(const room_def *room);
 /* Fades out, swaps the room's tiles, maps, palettes and collision, puts Samus at spawn (the
    room's pixel coordinates, as for room_def.player_initial_pos) and fades in. Samus keeps her

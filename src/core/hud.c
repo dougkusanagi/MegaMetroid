@@ -24,6 +24,9 @@ void mm_hud_cells(const MmHudState *s, unsigned char cells[MM_HUD_ICON_ROWS][MM_
     unsigned short tanks, full, energy;
     for (row = 0; row < MM_HUD_ICON_ROWS; ++row)
         for (i = 0; i < MM_HUD_COLUMNS; ++i) cells[row][i] = MM_HUD_BLANK;
+    for (i = MM_HUD_MAP_COLUMN; i < MM_HUD_COLUMNS - 1; ++i) cells[0][i] = MM_HUD_MAP_TOP;
+    cells[0][i] = MM_HUD_MAP_CORNER;
+    for (row = 1; row < MM_HUD_ICON_ROWS; ++row) cells[row][i] = MM_HUD_MAP_SIDE;
     energy = s->energy < 0 ? 0 : s->energy;
     tanks = s->energy_max / MM_ENERGY_PER_TANK;
     if (tanks > MM_HUD_MAX_TANKS) tanks = MM_HUD_MAX_TANKS;

@@ -1020,3 +1020,10 @@ a folha da Samus sem compressão (cada quadro novo era descompactado durante o j
 preenchimento da ROM); `patch_map` sem percorrer os blocos quando nenhum está quebrado (até 22 linhas na rolagem); os
 dígitos do HUD em 16 bits (de 42 para 28 linhas quando mudam); em `mm_move`, a parte do corpo acima dos pés testada uma só
 vez nas rampas e o chão testado uma vez por tick; e chamadas ao SGDK evitadas para sprites já ocultos.
+
+**Minimapa** (2026-12-23). Relato do usuário: o ponto do local atual parece bugado. Eram dois problemas. `TILE_USER_MAX_INDEX`
+do SGDK é o primeiro tile dos sprites, e não o último do usuário; a barra começava um tile adiante, e o seu último tile, o
+do marcador, era sobrescrito pelo primeiro sprite criado (visível na Crateria 3). `game_room_tiles` agora desconta esse
+tile. O segundo era o desenho. Referência: capturas de `tests/reference/super_metroid/landing_sky/`. A célula acesa é um
+tile regravado a cada troca de tela, na PAL1 (15 e 12, iguais ou próximas em todas as salas); a PAL0 não tem amarelo. A
+nave é o valor 16 (`MM_MAP_SHIP`) na grade gerada por `export_rooms.py`. O espaço para tiles de sala caiu de 950 para 945.

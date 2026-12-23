@@ -10,6 +10,28 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 19:10:00 −03:00 (America/Sao_Paulo) — Minimapa como no original
+
+### Corrigido
+
+- O ponto do minimapa que marca onde a Samus está aparecia corrompido em algumas salas: ele dividia memória de vídeo com
+  um sprite. Também tinha um desenho próprio do porte, um alvo branco que apagava as paredes da sala.
+- A célula atual agora pisca como no original: mantém as paredes e só muda de rosa para amarelo.
+
+### Adicionado
+
+- O ponto que marca a nave, e as linhas pontilhadas de cima e da direita do minimapa.
+
+### Melhorado
+
+- A grade do minimapa fica branca e alinhada às salas, como no original.
+
+O amarelo fica mais claro na Crateria 3, porque a paleta dessa sala não tem o tom exato (o original usa laranja).
+Comparação: `docs/capturas/2026-12-23-minimapa.png`.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless), três vezes seguidas: PASS. O
+smoke agora relê da memória de vídeo todos os tiles da barra em cada sala.
+
 ## 2026-12-23 19:03:00 −03:00 (America/Sao_Paulo) — Sem quadros perdidos
 
 ### Corrigido

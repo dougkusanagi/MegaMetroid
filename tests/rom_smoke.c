@@ -373,7 +373,7 @@ static int room_transitions(Game *g)
     MmRect cap;
     for (i = 0; i < ROOM_COUNT; ++i)
         mm_smoke_memory[1 + i] = room_get(i)->tileset_fg->numTile + room_get(i)->tileset_bg->numTile;
-    mm_smoke_memory[0] = TILE_USER_LENGTH - MM_HUD_TILE_COUNT;
+    mm_smoke_memory[0] = game_room_tiles();
     for (i = 0; i < ROOM_COUNT; ++i) if (!game_room_fits_vram(room_get(i))) failed |= 32;
     /* The west door of the Landing Site leads to the 92B3 corridor: shut, its cap stops Samus
        before the strip; one beam opens it, then she crosses to the paired door's spawn. */
@@ -812,6 +812,27 @@ static u16 window_cell(u16 x, u16 y)
     return value;
 }
 
+/* No sprite writes over the bar's tiles, the last ones before theirs; the lit cell is the one Samus is in, with
+   the room in 15 and the walls in 12. */
+static int hud_tiles_intact(const Game *g)
+{
+    u16 i, ok = 1, here = g->map_node ? MM_HUD_MAP_ROOM + world_map_walls[g->map_row][g->map_column] : MM_HUD_MAP_ROOM;
+    SYS_disableInts();
+    VDP_setAutoInc(2);
+    *(vu32 *)VDP_CTRL_PORT = VDP_READ_VRAM_ADDR((u32)g->hud_tile * 32);
+    for (i = 0; i < MM_HUD_TILE_COUNT * 8; ++i) {
+        u32 pixels = *(vu32 *)VDP_DATA_PORT, expected = hud_tiles.tiles[i];
+        if (i / 8 == MM_HUD_MAP_HERE) {
+            u16 k;
+            for (k = 0, expected = 0; k < 32; k += 4)
+                expected |= (u32)((hud_tiles.tiles[here * 8 + (i & 7)] >> k & 15) == 4 ? 15 : 12) << k;
+        }
+        if (pixels != expected) ok = 0;
+    }
+    SYS_enableInts();
+    return ok;
+}
+
 /* Etapa 7.1: the window shows the status bar the core lays out, over the sprites, in PAL2. */
 static int hud_on_screen(const Game *g)
 {
@@ -825,6 +846,7 @@ static int hud_on_screen(const Game *g)
             if ((x < MM_HUD_MAP_COLUMN || x >= MM_HUD_MAP_COLUMN + MM_MINIMAP_COLUMNS || y < MM_HUD_MAP_ROW) &&
                 window_cell(x, y) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + cells[y][x]))
                 return 0;
+    if (!hud_tiles_intact(g)) return 0;
     /* The mini-map holds every explored cell around Samus; hers blinks. */
     if (g->map_node) {
         u8 map[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
@@ -833,7 +855,7 @@ static int hud_on_screen(const Game *g)
         for (y = 0; y < MM_MINIMAP_ROWS; ++y)
             for (x = 0; x < MM_MINIMAP_COLUMNS; ++x) {
                 u16 cell = window_cell(MM_HUD_MAP_COLUMN + x, MM_HUD_MAP_ROW + y) - TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile);
-                if (cell != map[y][x] && !(x == 2 && y == 1 && cell == MM_HUD_MAP_HERE)) return 0;
+                if (x == 2 && y == 1 && g->map_blink ? cell != MM_HUD_MAP_HERE + TILE_ATTR(PAL1, FALSE, FALSE, FALSE) : cell != map[y][x]) return 0;
             }
     }
     return 1;
@@ -845,7 +867,7 @@ static u16 smoke_color(u16 index);
 static int hud_status(const Game *g)
 {
     int failed = 0, i;
-    if (!vram_holds(&hud_tiles, g->hud_tile) || g->hud_tile + MM_HUD_TILE_COUNT != TILE_USER_MAX_INDEX + 1 ||
+    if (g->hud_tile + MM_HUD_TILE_COUNT != TILE_FONT_INDEX - spriteVramSize ||
         !game_room_fits_vram(g->room)) failed |= 1;
     /* The bar borrows the suit's colors; the shots' PAL3 keeps all 16 (the ship's tones too). */
     for (i = 0; i < 16; ++i)
