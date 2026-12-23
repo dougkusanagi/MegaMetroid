@@ -1005,3 +1005,10 @@ livre. O mesmo corte nas colunas não rendeu nada e foi desfeito.
 **B26 Tons do céu** (2026-12-23). Pergunta do usuário: usar alguma cor neutra para variar os tons. Comparadas cores lisas,
 mistura de cinzas e mistura de cinza com azulado; ficou a última, com cores que já estavam na PAL1. O relâmpago passou a
 acender também a entrada 5. A entrada 4 é do horizonte e não acende.
+
+**Variante amarela do céu** (2026-12-23). Comparação pedida pelo usuário; o jogo continua com o azul até ele escolher.
+Receita: em `SKY_BANK`, entrada 4 = (2,2,1) e entrada 5 = (3,3,2); em `SKY_COLORS`, (40,48,80) passa a 3, porque o azul da
+serra do horizonte sai da paleta; em `cloud_flash`, a primeira coluna vira 0x688, 0xACC, 0xCEE, 0xEEE. São os mesmos sete
+tons e pares do azul, sem tiles nem custo a mais. As capturas são de ROMs reais das três versões, no BlastEm. O original
+tende ao azul: na tela, o canal azul dos sete cinzas fica 8 ou 9 pontos acima dos outros. Imagens:
+`docs/capturas/2026-12-23-ceu-variantes-{inteiro,detalhe,jogo}.png`.
