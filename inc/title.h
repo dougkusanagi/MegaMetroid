@@ -9,8 +9,10 @@ typedef struct {
     u16 count, selected, row;
 } Menu;
 
-/* Draw the screen and fade it in, with the menu ready. can_continue: there is a saved game. */
+/* Draw the screen and fade it in. can_continue: there is a saved game. The menu of the title comes after its
+   opening, a title_step a frame. */
 void title_open(Menu *menu, bool can_continue);
+bool title_step(const Menu *menu); /* Also moves the scene, so it goes on being called. Returns TRUE once the menu is there. */
 void game_over_open(Menu *menu, bool can_continue);
 /* One frame of the menu, given the buttons just pressed: up and down choose, START, A or C confirm.
    Returns the item confirmed, or -1. */

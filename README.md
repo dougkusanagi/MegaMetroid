@@ -121,11 +121,12 @@ Há colisão com paredes, rampas e tetos inclinados, descarte ao sair da tela e 
 Mísseis e super mísseis entram como armas selecionáveis pelo MODE (SELECT do SNES), com a arte original de 16×16
 nas oito direções e paleta própria (a PAL3 do beam é trocada enquanto a arma está ativa). Um jogo novo
 começa sem mísseis: eles vêm dos tanques. Um míssil abre porta azul, cinco (ou um super) abrem vermelha, e verde só aceita super.
-A troca de arma espera o projétil e o impacto saírem da tela para não misturar as paletas, e o
-impacto do míssil ainda usa o quadro do beam, sem arte própria nesta etapa.
+A troca de arma espera o projétil e o impacto saírem da tela para não misturar as paletas. Os mísseis deixam fumaça e
+explodem. Inimigos mortos explodem e deixam energia, mísseis ou nada, com as chances do original.
 Os efeitos sonoros do Super Metroid ficam em `res/sound/Sound-Effects/`; o tiro, o giro (em loop
-enquanto a Samus gira) e o pouso já tocam. A música do Landing Site ("Arrival on Crateria") toca como
-PCM, convertida dos MP3 de `res/sound/musics/` por `scripts/convert_music.py` (ver a 8.1 em `docs/HISTORICO.md`).
+enquanto a Samus gira) e o pouso já tocam. As músicas do Landing Site ("Arrival on Crateria")
+e do título tocam como PCM em meia taxa ([ADR 0008](docs/adr/0008-musica-em-meia-taxa.md)), geradas por `scripts/convert_music.py` e
+`scripts/build_title_music.py`.
 Os inimigos das Crateria 2, 3 e 4 são os da ROM original, nas mesmas posições: três Wavers na Crateria 3; onze Zoomers, três
 Skrees e dois Rippers na Crateria 4. O Zoomer percorre chão, paredes e teto; o Skree fica pendurado no teto, gira,
 mergulha quando a Samus passa perto e enterra no chão; o Ripper voa em altura fixa; o Waver voa em onda. A Crateria 2 é a

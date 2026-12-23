@@ -10,6 +10,27 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 19:37:00 −03:00 (America/Sao_Paulo) — Título animado, com música e com as cores do original
+
+### Adicionado
+
+- Música do título, a do original.
+- Abertura: o laboratório surge do escuro, o letreiro aparece por cima e só então vem o menu. START, A, B ou C pulam a
+  abertura.
+- Animação do original: o Metroid se mexe no tanque, as luzes do tanque mudam e as telas dos computadores piscam.
+
+### Melhorado
+
+- O cenário do título sai da memória de vídeo do original, com as cores e o degradê dele. Antes havia faixas de cor e
+  partes refeitas à mão. O menu não cobre mais o cenário com uma caixa preta.
+- A música do Landing Site passou a meia taxa (ADR 0008): a ROM ficou menor, mesmo com a faixa nova.
+
+O letreiro "MEGA METROID" continua sendo próprio do porte. Faltam os passeios com zoom que abrem o original (B32).
+Comparação: `docs/capturas/2026-12-23-titulo-animado.png`.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, zero quadros perdidos.
+O smoke confere que a música está tocando e que a cena se mexe. O som em si não foi ouvido.
+
 ## 2026-12-23 19:27:00 −03:00 (America/Sao_Paulo) — Drops, explosões e fumaça do original
 
 ### Adicionado

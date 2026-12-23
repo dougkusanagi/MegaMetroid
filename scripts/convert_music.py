@@ -6,6 +6,9 @@ channel 1, at 13.3 kHz mono. Each track is split into an intro, played once, and
 body, played with loop on. The rips play the loop twice and fade out, so only one loop
 body is kept.
 
+The game plays them at half that rate (ADR 0008): --half makes the *_half.wav in the ROM from those files, which stay
+as masters.
+
 Both parts are cut to a multiple of 256 samples: XGM2 needs sample lengths in 256-byte
 blocks and rescomp pads shorter ones with silence, which would be heard at every loop.
 
@@ -56,12 +59,12 @@ def decode(mp3: Path) -> np.ndarray:
     return np.frombuffer(raw, np.int16).astype(np.float64) / 32768
 
 
-def write_wav(path: Path, samples: np.ndarray) -> None:
+def write_wav(path: Path, samples: np.ndarray, rate: int = RATE) -> None:
     data = np.clip(np.round(samples * 127 + 128), 0, 255).astype(np.uint8)
     with wave.open(str(path), 'wb') as out:
         out.setnchannels(1)
         out.setsampwidth(1)
-        out.setframerate(RATE)
+        out.setframerate(rate)
         out.writeframes(data.tobytes())
 
 
@@ -87,10 +90,32 @@ def find_loop(mp3: Path) -> None:
         print(f'{second:3d} s  match {correlation(x[a:a + RATE // 2], x[a + lag:a + lag + RATE // 2]):+.3f}')
 
 
+def halve() -> None:
+    """The versions at 6.65 kHz. The length goes to the nearest whole block, a change of speed under 0.1%."""
+    taps = np.arange(-100, 101)
+    kernel = np.sinc(taps * 2 * 3000 / RATE) * np.hamming(201)
+    kernel /= kernel.sum()
+    for name in TRACKS:
+        for part in ('intro', 'loop'):
+            with wave.open(str(OUTPUT / f'{name}_{part}.wav')) as source:
+                x = (np.frombuffer(source.readframes(source.getnframes()), np.uint8) - 128.0) / 127
+            # A loop continues into its own start; the intro fades from silence.
+            edges = np.pad(x, 100, 'wrap') if part == 'loop' else np.pad(x, 100, 'edge')
+            soft = np.convolve(edges, kernel, 'valid')
+            count = round(len(x) / 2 / BLOCK) * BLOCK
+            y = np.interp(np.arange(count) * (len(x) / count), np.arange(len(x)), soft)
+            write_wav(OUTPUT / f'{name}_{part}_half.wav', y, RATE // 2)
+            print(f'{name}_{part}: {count // 1024} KB, speed {len(x) / 2 / count:.4f}')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument('--half', action='store_true', help='make the half rate versions from the WAVs')
     parser.add_argument('--find-loop', metavar='MP3', help='analyse a track in res/sound/musics')
     args = parser.parse_args()
+    if args.half:
+        halve()
+        return
     if args.find_loop:
         find_loop(SOURCES / args.find_loop)
         return

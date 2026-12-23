@@ -1,16 +1,40 @@
 #include "title.h"
 #include "resources.h"
+#include "title_art.h"
 
 #define FADE_FRAMES 20
 #define TEXT_COLUMNS 32
-#define TITLE_MENU_ROW 22
+#define TITLE_MENU_ROW 23
+/* The opening, in frames: the scene comes up, then the lettering, black at first as in the original, then the menu. */
+#define SCENE_FADE 40
+#define LETTERING_AT 50
+#define LETTERING_FADE 24
+#define MENU_AT (LETTERING_AT + LETTERING_FADE + 4)
 #define GAME_OVER_ROW 9
 
-/* The opaque font uses entry 1 for the box and 3 for the letters (scripts/build_hud.py). */
-static void text_palette(u16 *bank, u16 color)
+#define TEXT_COLOR RGB24_TO_VDPCOLOR(0xFCFCFC)
+#define SELECTED_COLOR RGB24_TO_VDPCOLOR(0xFCD824)
+
+/* The font uses entry 1 for the box and 3 for the letters (scripts/build_hud.py). Over the scene, only the part of
+   the box that touches a letter stays, as an outline. */
+static void outline_font(void)
 {
-    memset(bank, 0, 16 * sizeof *bank);
-    bank[3] = color;
+    u16 i, tile[16];
+    s16 x, y, u, v;
+    const u8 *font = (const u8 *)hud_font.tiles;
+    for (i = 0; i < hud_font.numTile; ++i, font += 32) {
+        u8 *out = (u8 *)tile;
+        for (y = 0; y < 8; ++y) for (x = 0; x < 8; ++x) {
+            u16 color = x & 1 ? font[y * 4 + (x >> 1)] & 15 : font[y * 4 + (x >> 1)] >> 4;
+            if (color != 3) {
+                color = 0;
+                for (v = y - 1; v <= y + 1; ++v) for (u = x - 1; u <= x + 1; ++u)
+                    if (u >= 0 && u < 8 && v >= 0 && v < 8 && (u & 1 ? font[v * 4 + (u >> 1)] & 15 : font[v * 4 + (u >> 1)] >> 4) == 3) color = 1;
+            }
+            out[y * 4 + (x >> 1)] = x & 1 ? out[y * 4 + (x >> 1)] | color : color << 4;
+        }
+        VDP_loadTileData((u32 *)tile, TILE_FONT_INDEX + i, 1, CPU);
+    }
 }
 
 static void put_text(const char *text, u16 row, u16 palette)
@@ -52,30 +76,75 @@ static void prepare(void)
     JOY_init();
 }
 
-static void show(const Menu *m, u16 *colors)
+static struct { u16 frame; struct { u16 step, left; } parts[TITLE_PARTS]; } opening;
+
+static void draw_part(u16 i, u16 step)
 {
-    text_palette(&colors[32], RGB24_TO_VDPCOLOR(0xFCFCFC));
-    text_palette(&colors[48], RGB24_TO_VDPCOLOR(0xFCD824));
+    const TitlePart *part = &title_parts[i];
+    opening.parts[i].step = step;
+    opening.parts[i].left = part->steps[step * 2 + 1];
+    VDP_setTileMapDataRectEx(BG_B, &part->cells[part->steps[step * 2] * part->columns * part->rows], TILE_USER_INDEX,
+                             part->x, part->y, part->columns, part->rows, part->columns, DMA_QUEUE_COPY);
+}
+
+static void draw_title_text(const Menu *m)
+{
     draw_menu(m);
-    PAL_fadeInAll(colors, FADE_FRAMES, FALSE);
+    SYS_disableInts();
+    put_text("PROJETO DE FA, NAO OFICIAL", 27, PAL2);
+    SYS_enableInts();
+}
+
+/* A frame of the title. Returns whether the opening is over; until then the menu is not there to be used. */
+bool title_step(const Menu *m)
+{
+    u16 i;
+    for (i = 0; i < TITLE_PARTS; ++i)
+        if (!--opening.parts[i].left)
+            draw_part(i, opening.parts[i].step + 1 < title_parts[i].step_count ? opening.parts[i].step + 1 : 0);
+    if (opening.frame > MENU_AT) return TRUE;
+    if (opening.frame == LETTERING_AT) {
+        SYS_disableInts();
+        VDP_drawImageEx(BG_A, &title_lettering, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, TILE_USER_INDEX + TITLE_TILES), 3, 1, FALSE, CPU);
+        SYS_enableInts();
+        PAL_fadeIn(16, 31, title_lettering.palette->data, LETTERING_FADE, TRUE);
+    }
+    if (opening.frame == MENU_AT) draw_title_text(m);
+    return opening.frame++ == MENU_AT;
+}
+
+/* Goes straight to the menu, as a button does in the opening of the original. */
+static void skip_opening(const Menu *m)
+{
+    u16 colors[64];
+    if (opening.frame > MENU_AT) return;
+    PAL_interruptFade();
+    memcpy(colors, title_colors, sizeof colors);
+    memcpy(&colors[16], title_lettering.palette->data, 16 * sizeof(u16));
+    if (opening.frame <= LETTERING_AT) {
+        SYS_disableInts();
+        VDP_drawImageEx(BG_A, &title_lettering, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, TILE_USER_INDEX + TITLE_TILES), 3, 1, FALSE, CPU);
+        SYS_enableInts();
+    }
+    PAL_setColors(0, colors, 64, CPU);
+    draw_title_text(m);
+    opening.frame = MENU_AT + 1;
 }
 
 void title_open(Menu *m, bool can_continue)
 {
-    u16 colors[64], tile = TILE_USER_INDEX;
+    u16 i;
     *m = (Menu){{can_continue ? "CONTINUAR" : "NOVO JOGO", "NOVO JOGO"}, can_continue ? 2 : 1, 0, TITLE_MENU_ROW};
     prepare();
     SYS_disableInts();
-    VDP_drawImageEx(BG_B, &title_background, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, tile), 0, 0, FALSE, CPU);
-    tile += title_background.tileset->numTile;
-    VDP_drawImageEx(BG_A, &title_lettering, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, tile), 3, 1, FALSE, CPU);
-    /* A black panel, from the font's blank, keeps the menu readable over the pipes. */
-    VDP_fillTileMapRect(BG_A, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, TILE_FONT_INDEX), 10, TITLE_MENU_ROW - 1, 11, m->count * 2 + 1);
-    put_text("PROJETO DE FA, NAO OFICIAL", 27, PAL2);
+    outline_font();
+    VDP_loadTileSet(&title_scene, TILE_USER_INDEX, CPU);
+    VDP_setTileMapDataRectEx(BG_B, title_map, TILE_USER_INDEX, 0, 0, 32, 28, 32, CPU);
     SYS_enableInts();
-    memcpy(&colors[0], title_background.palette->data, 16 * sizeof(u16));
-    memcpy(&colors[16], title_lettering.palette->data, 16 * sizeof(u16));
-    show(m, colors);
+    opening.frame = 0;
+    for (i = 0; i < TITLE_PARTS; ++i) draw_part(i, 0);
+    XGM2_playPCMEx(music_title_loop, sizeof(music_title_loop), SOUND_PCM_CH1, 15, TRUE, TRUE);
+    PAL_fadeIn(0, 63, title_colors, SCENE_FADE, TRUE);
 }
 
 void game_over_open(Menu *m, bool can_continue)
@@ -87,7 +156,10 @@ void game_over_open(Menu *m, bool can_continue)
     SYS_disableInts();
     put_text("FIM DE JOGO", GAME_OVER_ROW, PAL2);
     SYS_enableInts();
-    show(m, colors);
+    colors[32 + 3] = TEXT_COLOR;
+    colors[48 + 3] = SELECTED_COLOR;
+    draw_menu(m);
+    PAL_fadeInAll(colors, FADE_FRAMES, FALSE);
 }
 
 int menu_step(Menu *m, u16 pressed)
@@ -107,12 +179,13 @@ int menu_step(Menu *m, u16 pressed)
 void screen_close(void)
 {
     PAL_fadeOutAll(FADE_FRAMES, FALSE);
+    XGM2_stopPCM(SOUND_PCM_CH1);
     SYS_disableInts();
     clear_planes();
     SYS_enableInts();
 }
 
-static int run(Menu *m)
+static int run(Menu *m, bool title)
 {
     u16 held = 0xFFFF; /* What is already down when the screen opens does not count. */
     int choice = -1;
@@ -120,7 +193,8 @@ static int run(Menu *m)
         u16 buttons;
         SYS_doVBlankProcess();
         buttons = JOY_readJoypad(JOY_1);
-        choice = menu_step(m, buttons & ~held);
+        if (!title || title_step(m)) choice = menu_step(m, buttons & ~held);
+        else if (buttons & ~held & (BUTTON_START | BUTTON_A | BUTTON_B | BUTTON_C)) skip_opening(m);
         held = buttons;
     }
     screen_close();
@@ -131,12 +205,12 @@ bool title_screen(bool can_continue)
 {
     Menu menu;
     title_open(&menu, can_continue);
-    return run(&menu) == 0 && can_continue;
+    return run(&menu, TRUE) == 0 && can_continue;
 }
 
 bool game_over_screen(bool can_continue)
 {
     Menu menu;
     game_over_open(&menu, can_continue);
-    return run(&menu) == 0;
+    return run(&menu, FALSE) == 0;
 }

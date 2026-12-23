@@ -25,8 +25,9 @@ extern const u8 block_sfx[7424];
 extern const u8 energy_sfx[7680];
 extern const u8 item_sfx[8448];
 extern const u8 ammo_sfx[3328];
-extern const u8 music_crateria_arrival_intro[256000];
-extern const u8 music_crateria_arrival_loop[887040];
+extern const u8 music_crateria_arrival_intro[128000];
+extern const u8 music_title_loop[217344];
+extern const u8 music_crateria_arrival_loop[443392];
 extern const Palette pal_samus_power_suit;
 extern const Palette pal_samus_varia_suit;
 extern const Palette pal_samus_power_white_0;
@@ -76,7 +77,7 @@ extern const SpriteDefinition smoke_sprite;
 extern const SpriteDefinition items_sprite;
 extern const TileSet hud_tiles;
 extern const TileSet hud_font;
-extern const Image title_background;
+extern const TileSet title_scene;
 extern const Image title_lettering;
 
 #endif // _RES_RESOURCES_H_

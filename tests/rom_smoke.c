@@ -3,6 +3,7 @@
 #include "game.h"
 #include "savefile.h"
 #include "title.h"
+#include "title_art.h"
 #include "player_anim.h"
 #include "resources.h"
 #include "world_map.h"
@@ -1237,13 +1238,30 @@ static bool plane_black(void)
     return TRUE;
 }
 
+/* A second of the title: the map of each part of the scene is one of its drawings, and they change. */
+static bool title_moved;
+static void idle_title(const Menu *menu)
+{
+    int frame;
+    u16 last = 0;
+    title_moved = FALSE;
+    for (frame = 0; frame < 60; ++frame) {
+        u16 cell;
+        title_step(menu);
+        SYS_doVBlankProcess();
+        cell = vram_word(VDP_getPlaneAddress(BG_B, title_parts[0].x + 1, title_parts[0].y + 4));
+        if (frame && cell != last) title_moved = TRUE;
+        last = cell;
+    }
+}
+
 /* Etapa 8.3: the end of the game, its menu, the title and a game from the save, then a new one. Every
    turn gives back all the memory it took. */
 static int after_death(Game *g)
 {
     static MmSave save;
     Menu menu;
-    int failed = 0, turn;
+    int failed = 0, turn, frames;
     u16 free_memory = MEM_getFree();
     save.progress.collected = 1; save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA;
     save.energy_max = 299; save.missiles_max = 15; save.supers_max = 5; save.station = MM_STATION_SHIP;
@@ -1256,6 +1274,10 @@ static int after_death(Game *g)
             menu_step(&menu, BUTTON_B) != -1 || menu_step(&menu, BUTTON_START) != 1) failed = 1;
         screen_close();
         title_open(&menu, turn);
+        SYS_doVBlankProcess();
+        for (frames = 1; !title_step(&menu); ++frames) SYS_doVBlankProcess();
+        idle_title(&menu);
+        if (frames != 79 || smoke_color(4) != title_colors[4] || !title_moved || !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
         if (menu.count != turn + 1 || smoke_color(16 + 1) != title_lettering.palette->data[1] ||
             menu_step(&menu, BUTTON_UP) != -1 || menu_step(&menu, BUTTON_A) != turn) failed = 1;
         screen_close();

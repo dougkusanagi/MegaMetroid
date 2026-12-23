@@ -1318,7 +1318,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     VDP_setTextPlane(WINDOW);
 #endif
     XGM2_playPCMEx(music_crateria_arrival_intro, sizeof(music_crateria_arrival_intro),
-                   SOUND_PCM_CH1, 15, FALSE, FALSE);
+                   SOUND_PCM_CH1, 15, TRUE, FALSE); /* Half rate, like every track. */
     render(g);
     SYS_doVBlankProcess();
     return TRUE;
@@ -1695,7 +1695,7 @@ static void update_music(Game *g)
 {
     if (g->music_looping || g->frame < 30 || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
     XGM2_playPCMEx(music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
-                   SOUND_PCM_CH1, 15, FALSE, TRUE);
+                   SOUND_PCM_CH1, 15, TRUE, TRUE);
     g->music_looping = TRUE;
 }
 

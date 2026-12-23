@@ -12,7 +12,7 @@ Impressões de playtest do usuário também entram aqui.
 | B12 | baixa | Com o raio de gelo e o míssil selecionado, um inimigo congelado volta à cor normal (continua parado e sólido): o azul vem da PAL3, que o míssil ocupa | 4.4 | Escolha registrada em `HISTORICO.md`, 4.4 |
 | B13 | baixa | Cores do gelo e da onda, desenho do tiro carregado, largura da onda e escolha dos sons são do porte; falta referência do original | 4.4 | `HISTORICO.md`, 4.4 |
 | B14 | baixa | O alarme sonoro de pouca energia não toca: o canal 2 já leva o giro e as coletas | 8.2 | `HISTORICO.md`, 3.3 |
-| B15 | baixa | A tela de título não tem música: a faixa original do título não está no projeto. O fim de jogo não tem a animação da morte da Samus | 8.3 | `HISTORICO.md`, 8.3 |
+| B15 | baixa | O fim de jogo não tem a animação da morte da Samus | 8.3 | `HISTORICO.md`, 8.3 |
 | B17 | baixa | O Skree não solta os quatro fragmentos ao enterrar e ao morrer, nem tem os sons do mergulho e do impacto | 5.2 | Disassembly público |
 | B18 | baixa | O Ripper sai marrom-rosado em vez de laranja: a PAL1 da `92FD` não tem entrada livre | 5.2 | ADR 0004 |
 | B20 | média | A sala `93AA` guarda a bomba de força no original. A arma não existe no porte; no pedestal há um tanque de mísseis, e a sala reúne as melhorias provisórias | B | ROM original, itens da `93AA` |
@@ -20,6 +20,7 @@ Impressões de playtest do usuário também entram aqui.
 | B22 | baixa | O Alcoon não tem os sons de sair do chão e de cuspir fogo | 5.2 | Disassembly público |
 | B23 | baixa | A Yapping Maw não tem o som do ataque, e as cores dela na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
+| B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
 | B31 | baixa | O super míssil usa a explosão do míssil; a do original é maior (48×48) | 4.x | `$93:A0C1` no disassembly público |
 | B28 | média | O jogo não tem pausa nem a tela de mapa e equipamento: START não faz nada durante a partida | B | `src/title.c` é o único código que lê START |
 | B30 | baixa | Pegar um item não interrompe o jogo nem toca a fanfarra do original: há só um som curto e o nome na barra | B | `src/game.c`, coleta de itens |

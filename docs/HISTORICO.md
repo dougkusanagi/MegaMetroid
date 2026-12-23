@@ -1037,3 +1037,10 @@ fila que acaba de voltar ao topo passa na frente, senão ela aparece por alguns 
 porte alternava energia e míssil, com valores provisórios. As bombas de força não existem no porte, e a parte delas vai
 para "nada". O custo dos novos laços foi compensado: sem drops nem efeitos vivos, nada é percorrido, e a chuva lê a linha
 do mapa uma vez por fila. A menor folga dos cenários subiu de 7 para 18 linhas.
+
+**Título** (2026-12-23, B15 em parte). Referência: abertura do original rodada no Mesen por `scripts/sm_title_reference.lua`.
+A cena é um mapa em modo 7 mais um degradê somado por linha; a parte atrás do letreiro usa a cor que o mesmo tom recebe na
+mesma linha, fora dele. `build_title.py` divide as cores em três paletas (PAL0, PAL2 e PAL3, as duas últimas divididas com
+o texto) e gera 443 tiles, os mapas e os passos da animação, medidos em 13,5 s de tela. A música é o estado do SPC700 no
+quadro 600, tocado pela `libgme`: a parte que se repete dura 32,69 s, e a emenda usa a segunda volta. Os textos usam a
+fonte do HUD só com o contorno das letras.

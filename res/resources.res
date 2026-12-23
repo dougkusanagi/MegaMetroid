@@ -88,14 +88,16 @@ WAV				block_sfx				"sound/Sound-Effects/impact_low.wav"						XGM2
 WAV				energy_sfx				"sound/Sound-Effects/pickup_heal.wav"						XGM2
 WAV				item_sfx				"sound/Sound-Effects/refill_start.wav"						XGM2
 WAV				ammo_sfx				"sound/Sound-Effects/pickup_ammo.wav"						XGM2
-# Music as PCM on XGM2 channel 1: the intro plays once, then the loop body repeats.
+# Music as PCM at half rate (ADR 0008) on XGM2 channel 1: the intro plays once, then the loop body repeats.
 # Converted from res/sound/musics/*.mp3 by scripts/convert_music.py.
-WAV				music_crateria_arrival_intro	"sound/music/music_crateria_arrival_intro.wav"	XGM2
-WAV				music_crateria_arrival_loop		"sound/music/music_crateria_arrival_loop.wav"	XGM2
+WAV				music_crateria_arrival_intro	"sound/music/music_crateria_arrival_intro_half.wav"	XGM2 6650
+# From scripts/build_title_music.py.
+WAV				music_title_loop				"sound/music/music_title_loop.wav"	XGM2 6650
+WAV				music_crateria_arrival_loop		"sound/music/music_crateria_arrival_loop_half.wav"	XGM2 6650
 # Status bar (7.1): tiles in the Power Suit palette (PAL2) and SGDK's font with an opaque
 # background, built by scripts/build_hud.py. NONE keeps every tile in order (inc/core/hud.h).
 TILESET hud_tiles "images/hud/hud_tiles.png" NONE NONE
 TILESET hud_font "images/hud/hud_font.png" NONE NONE
-# Title screen (scripts/build_title.py): the original laboratory and the port's own lettering.
-IMAGE title_background "images/title/background.png" NONE ALL
+# Title screen (scripts/build_title.py): the original laboratory, its map in src/title_art.c, and the port's own lettering.
+TILESET title_scene "images/title/scene.png" NONE NONE
 IMAGE title_lettering "images/title/lettering.png" NONE ALL

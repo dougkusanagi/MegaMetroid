@@ -263,6 +263,18 @@ Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 11 cen
 Um quadro perdido em qualquer cenário reprova o smoke; a folga serve para comparar antes e depois. Um quadro NTSC
 tem 262 linhas, cerca de 488 ciclos cada.
 
+A tela de título vem de uma execução do original no Mesen (abertura inteira, sem apertar nada). O resumo dela está em
+`tests/reference/super_metroid/title/`, e só ele é preciso para refazer a tela e a música (a música exige o `ffmpeg` com
+`libgme`):
+
+```powershell
+python scripts/build_title.py --preview tests/out/titulo.png
+python scripts/build_title_music.py
+```
+
+Para medir de novo, rode `scripts/sm_reference.ps1 -Script scripts/sm_title_reference.lua -Out tests/out/sm_title/title.csv`
+e passe a pasta com `--measure` aos dois scripts. O wrapper exige um save state existente, mas este coletor não o usa.
+
 Para preencher uma lacuna de referência de céu, o coletor específico é
 `scripts/sm_sky_reference.lua`, usando o mesmo wrapper headless. Os probes já
 estão arquivados; não executar novamente para ajustar o port. A opção
