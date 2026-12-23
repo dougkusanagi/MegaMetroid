@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 7,
- "nextobjectid": 12,
+ "nextobjectid": 14,
  "properties": [
   {
    "name": "fg_image",
@@ -519,6 +519,54 @@
        "name": "flag",
        "type": "int",
        "value": 7
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "space_jump",
+     "type": "",
+     "x": 376,
+     "y": 1024,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "space_jump"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 8
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "screw_attack",
+     "type": "",
+     "x": 392,
+     "y": 864,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "screw_attack"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 9
       }
      ]
     }

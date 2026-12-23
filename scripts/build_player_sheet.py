@@ -37,7 +37,7 @@ GROUNDED = {'STAND', 'WALK', 'LAND', 'SPIN_LAND', 'CROUCH_DOWN', 'CROUCH', 'STAN
             'MORPH', 'BALL', 'UNMORPH', 'AIM_UP', 'WALK_SHOOT', 'WALK_AIM_UP', 'WALK_AIM_DOWN',
             'CROUCH_AIM_UP', 'TURN', 'AIM_DIAG_UP', 'AIM_DIAG_DOWN',
              'CROUCH_AIM_DIAG_UP', 'CROUCH_AIM_DIAG_DOWN', 'LAND_SHOOT', 'MOONWALK',
-             'MOONWALK_AIM_UP', 'MOONWALK_AIM_DOWN'}
+             'MOONWALK_AIM_UP', 'MOONWALK_AIM_DOWN', 'LOW_HEALTH', 'CROUCH_LOW_HEALTH'}
 # Actions aligned frame by frame instead of as a whole. The extracted ball frames drift up and down by
 # a pixel from the sheet grid; a rolling ball must not bounce.
 ALIGN_EACH_FRAME = {'BALL'}
@@ -93,6 +93,13 @@ ANIMATIONS = [
     ('AIM_DIAG_DOWN', '07:0', '08:0', 'DD'),
     ('CROUCH_AIM_DIAG_UP', '71:0', '72:0', 'DU'),
     ('CROUCH_AIM_DIAG_DOWN', '73:0', '74:0', 'DD'),
+    # 3.3: tired stance, thrown by a hit, and the two upgrades of the spin. The sheet names the first
+    # by title instead of number.
+    ('LOW_HEALTH', 'xx_facing_right_low_health', 'xx_facing_left_low_health'),
+    ('CROUCH_LOW_HEALTH', 'xx_facing_right_crouching_low_health', 'xx_facing_left_crouching_low_health'),
+    ('KNOCKBACK', '53', '54'),
+    ('SPACE_JUMP', '1B', '1C'),
+    ('SCREW_ATTACK', '81', '82'),
 ]
 
 
@@ -132,7 +139,7 @@ def muzzle(frame: Image.Image, aim: str, left: bool) -> tuple[int, int]:
 
 
 def load_pose(number: str) -> Image.Image:
-    matches = sorted(POSES.glob(f'samus_{number.lower()}_*.png'))
+    matches = sorted(POSES.glob(f'samus_{number.lower()}_*.png')) or list(POSES.glob(f'samus_{number}.png'))
     if len(matches) != 1:
         raise SystemExit(f'pose {number}: {len(matches)} files found in {POSES}, expected 1')
     pose = Image.open(matches[0])

@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 12:01:00 −03:00 (America/Sao_Paulo) — Salto espacial, ataque giratório e poses novas
+
+### Adicionado
+
+- Salto espacial: novos pulos no ar durante o giro.
+- Ataque giratório: o giro destrói inimigos e blocos de bomba, com o brilho verde original.
+- Poses originais de pouca energia (em pé e agachada) e de recuo ao levar um golpe.
+- Os dois giros estão na Crateria 2, em posições provisórias.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido, folga mínima de 12 linhas).
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-giros-e-recuo.png`.
+
 ## 2026-12-23 11:58:00 −03:00 (America/Sao_Paulo) — Raios carregado, de gelo e de onda
 
 ### Adicionado

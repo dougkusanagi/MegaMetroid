@@ -134,6 +134,23 @@ static u16 player_row(const MmBody *p)
     return row + side;
 }
 
+/* What the plain drawing turns into with low energy or the spin upgrades. The screw wins over the space jump. */
+static u16 samus_row(const Game *g)
+{
+    u16 row = player_row(&g->player), side = row & 1;
+    if (g->player.stun && !g->player.ball) return PLAYER_ANIM_KNOCKBACK_R + (g->player.facing_left ? 1 : 0);
+    switch (row - side) {
+    case PLAYER_ANIM_STAND_R:
+        return g->health.energy < MM_LOW_ENERGY && !g->player.shoot_pose_timer ? PLAYER_ANIM_LOW_HEALTH_R + side : row;
+    case PLAYER_ANIM_CROUCH_R:
+        return g->health.energy < MM_LOW_ENERGY && !g->player.shoot_pose_timer ? PLAYER_ANIM_CROUCH_LOW_HEALTH_R + side : row;
+    case PLAYER_ANIM_SPIN_R:
+        return mm_has(&g->progress, MM_ITEM_SCREW_ATTACK) ? PLAYER_ANIM_SCREW_ATTACK_R + side :
+               mm_has(&g->progress, MM_ITEM_SPACE_JUMP) ? PLAYER_ANIM_SPACE_JUMP_R + side : row;
+    default: return row;
+    }
+}
+
 /* Walking rows share the leg cycle: switching between them keeps the frame. */
 static bool walk_row(u16 row)
 {
@@ -142,10 +159,11 @@ static bool walk_row(u16 row)
            row == PLAYER_ANIM_WALK_AIM_UP_R || row == PLAYER_ANIM_WALK_AIM_DOWN_R;
 }
 
-/* The spin rows are one strip per facing (poses 19/1A, nine frames each). */
+/* The spin rows: one strip per facing, whose first frame only opens the spin. */
 static bool spin_row(u16 row)
 {
-    return (row & ~1) == PLAYER_ANIM_SPIN_R;
+    row &= ~1;
+    return row == PLAYER_ANIM_SPIN_R || row == PLAYER_ANIM_SPACE_JUMP_R || row == PLAYER_ANIM_SCREW_ATTACK_R;
 }
 
 /* Source order of every shot strip: up-left, up, up-right, left, right, down-left, down, down-right. */
@@ -186,17 +204,27 @@ static const Palette *const varia_glow[GLOW_STEPS] = {
 };
 
 /* PAL2: the suit she wears, replaced for a tick at a time by the original glow palettes. */
+static bool screw_attacking(const Game *g)
+{
+    return g->player.spin_jumping && !g->player.stun && mm_has(&g->progress, MM_ITEM_SCREW_ATTACK);
+}
+
+static const Palette *const power_screw[3] = {&pal_samus_power_green_0, &pal_samus_power_green_1, &pal_samus_power_green_2};
+static const Palette *const varia_screw[3] = {&pal_samus_varia_green_0, &pal_samus_varia_green_1, &pal_samus_varia_green_2};
+
 static const u16 *suit_colors(const Game *g)
 {
     bool varia = mm_has(&g->progress, MM_ITEM_VARIA);
     if (g->health.invulnerable > MM_HIT_INVULNERABLE_TICKS - HURT_FLASH_TICKS && (g->health.invulnerable & 1))
         return varia ? pal_samus_varia_white_5.data : pal_samus_power_white_5.data;
+    if (screw_attacking(g)) return (varia ? varia_screw : power_screw)[g->screw_step]->data;
     if (g->weapon.charge >= MM_CHARGE_TICKS) return (varia ? varia_glow : power_glow)[g->frame % GLOW_STEPS]->data;
     return varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
 }
 
 static void sync_suit_palette(Game *g)
 {
+    if (++g->screw_step >= 3) g->screw_step = 0;
     const u16 *colors = suit_colors(g);
     if (colors == g->suit_colors) return;
     g->suit_colors = colors;
@@ -340,7 +368,7 @@ static void render(Game *g)
         g->room->camera_zones, g->room->camera_zone_count);
     /* Left is its own row, not a flip: the facing picks the row of the action. */
     u16 side = g->player.facing_left ? 1 : 0;
-    u16 animation = player_row(&g->player);
+    u16 animation = samus_row(g);
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
     sync_shot_palette(g);
@@ -375,6 +403,9 @@ static void render(Game *g)
                (animation & ~1) == PLAYER_ANIM_LAND_SHOOT_R) {
         SPR_setAutoAnimation(g->sprite, FALSE);
         SPR_setFrame(g->sprite, g->player.pose == MM_POSE_LAND && g->player.pose_timer <= 2 ? 1 : 0);
+    } else if ((animation & ~1) == PLAYER_ANIM_KNOCKBACK_R) {
+        SPR_setAutoAnimation(g->sprite, FALSE);
+        SPR_setFrame(g->sprite, g->player.stun <= MM_HIT_STUN_TICKS / 2);
     } else if ((animation & ~1) == PLAYER_ANIM_TURN_R || (animation & ~1) == PLAYER_ANIM_TURN_AIR_R) {
         SPR_setAutoAnimation(g->sprite, FALSE);
         SPR_setFrame(g->sprite, (MM_TURN_POSE_TICKS - g->player.turn_pose_ticks) / 2);
@@ -387,10 +418,11 @@ static void render(Game *g)
            flip swaps rows, and SPR_setAnim would restart the rotation from frame 0 (B8). */
         SPR_setAutoAnimation(g->sprite, FALSE);
         SPR_setFrame(g->sprite, g->spin_frame);
-        if (++g->spin_ticks >= g->sprite->frame->timer) {
+        /* The upgraded spins turn a frame a tick, as in the public disassembly. */
+        if (++g->spin_ticks >= ((animation & ~1) == PLAYER_ANIM_SPIN_R || !g->spin_frame ? g->sprite->frame->timer : 1)) {
             g->spin_ticks = 0;
             if (++g->spin_frame >= g->sprite->definition->animations[animation]->numFrame)
-                g->spin_frame = 0;
+                g->spin_frame = (animation & ~1) == PLAYER_ANIM_SPIN_R ? 0 : 1;
         }
     } else if (rolling) {
         /* The ball only turns while it moves, and a turn takes about the time it rolls its own
@@ -974,32 +1006,41 @@ static void door_shots(Game *g)
     }
 }
 
-/* Contact damage: the first active enemy touching Samus hurts her (invulnerability and the
-   knockback live in mm_health_hit). */
-static void enemy_contact(Game *g)
-{
-    int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), i;
-    MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top,
-                   x + g->player.hitbox.right, y + g->player.hitbox.bottom};
-    if (g->health.dead || g->health.invulnerable > 0) return;
-    for (i = 0; i < g->enemies.count; ++i) {
-        const MmEnemy *e = &g->enemies.enemies[i];
-        MmRect r;
-        if (!e->active || e->frozen || e->damage <= 0) continue;
-        r = mm_enemy_rect(e);
-        if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
-            continue;
-        if (mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, e->damage), (r.left + r.right) < (body.left + body.right)))
-            g->sounds |= MM_SOUND_HURT;
-        return;
-    }
-}
+#define SCREW_REACH 5 /* A little more than the fastest move of a spin in a tick. */
+#define SCREW_DAMAGE 2000 /* Public disassembly; not measured. */
 
 static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage, bool ice)
 {
     if (!mm_enemy_hurt(e, damage, ice)) { g->sounds |= MM_SOUND_ENEMY_HURT; return; }
     g->sounds |= MM_SOUND_ENEMY_DEATH;
     mm_drop_spawn(&g->drops, &g->weapon, box);
+}
+
+/* Contact damage: the first active enemy touching Samus hurts her (invulnerability and the
+   knockback live in mm_health_hit). */
+static void enemy_contact(Game *g)
+{
+    bool screw = screw_attacking(g);
+    int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), i;
+    MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top,
+                   x + g->player.hitbox.right, y + g->player.hitbox.bottom};
+    if (screw) { /* It also cuts through what a bomb breaks, before the wall stops her. */
+        MmRect reach = {body.left - SCREW_REACH, body.top - SCREW_REACH, body.right + SCREW_REACH, body.bottom + SCREW_REACH};
+        hit_blocks(g, reach, MM_SHOT_BOMB);
+    }
+    if (g->health.dead || (g->health.invulnerable > 0 && !screw)) return;
+    for (i = 0; i < g->enemies.count; ++i) {
+        MmEnemy *e = &g->enemies.enemies[i];
+        MmRect r;
+        if (!e->active || (!screw && (e->frozen || e->damage <= 0))) continue;
+        r = mm_enemy_rect(e);
+        if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
+            continue;
+        if (screw) { hurt_enemy(g, e, r, SCREW_DAMAGE, FALSE); continue; }
+        if (mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, e->damage), (r.left + r.right) < (body.left + body.right)))
+            g->sounds |= MM_SOUND_HURT;
+        return;
+    }
 }
 
 /* A blast hits everything in its box, once: enemies, and doors that any shot opens. */
@@ -1082,6 +1123,13 @@ static void restart_after_death(Game *g)
     }
 }
 
+static void play_spin(const Game *g)
+{
+    if (mm_has(&g->progress, MM_ITEM_SCREW_ATTACK))
+        XGM2_playPCMEx(screw_sfx, sizeof(screw_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+    else XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+}
+
 /* PCM sound effects from res/sound/Sound-Effects. XGM2 has three PCM channels: channel 1 stays
    free for the music; channel 3 carries what a shot does (firing, weapon click, enemy hits, doors) and
    channel 2 what happens to Samus (spin loop, landing, damage, pickups). Within a tick the last sound
@@ -1108,8 +1156,7 @@ static void play_sounds(Game *g, MmPose pose_before)
     if (g->sounds & MM_SOUND_CHARGE)
         XGM2_playPCMEx(charge_sfx, sizeof(charge_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     /* Only the spin and the wall kick make the spin sound, looped while spinning; a standing jump is silent. */
-    if (g->player.jumped && g->player.spin_jumping)
-        XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+    if ((g->player.jumped || g->player.space_jumped) && g->player.spin_jumping) play_spin(g);
     if (pose != pose_before && (pose == MM_POSE_LAND || pose == MM_POSE_SPIN_LAND))
         XGM2_playPCMEx(land_sfx, sizeof(land_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     else if (!g->player.spin_jumping && pose_before == MM_POSE_SPIN && pose != MM_POSE_SPIN)
@@ -1139,7 +1186,7 @@ static void play_sounds(Game *g, MmPose pose_before)
     if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_ITEM | MM_SOUND_HURT)) g->spin_silenced = TRUE;
     else if (!g->player.spin_jumping || g->player.jumped) g->spin_silenced = FALSE;
     else if (g->spin_silenced && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH2_MSK)) {
-        XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+        play_spin(g);
         g->spin_silenced = FALSE;
     }
 }
@@ -1184,7 +1231,7 @@ void game_update(Game *g, MmInput input)
         enemy_contact(g);
         if (input.weapon_pressed) mm_weapon_cycle(&g->weapon);
         /* The shot leaves from the cannon of the pose that will be on screen. */
-        row = player_row(&g->player);
+        row = samus_row(g);
         mm_weapon_tick(&g->weapon, &g->world, &g->player, input, g->camera,
                        player_muzzle[row][0], player_muzzle[row][1]);
         if (g->weapon.charge == CHARGE_SHOWN_TICKS) g->sounds |= MM_SOUND_CHARGE;

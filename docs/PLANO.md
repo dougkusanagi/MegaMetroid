@@ -36,19 +36,17 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 **Próxima tarefa:**
 
-1. **3.3 Animações completas** — moonwalk diagonal (3.3.6) e no salto (3.3.7, BF/C0 = virada) concluídos; ficam pouco HP, space jump e screw attack (sem medida no Mesen nesta máquina; space/screw dependem de upgrades da 7.3).
+1. **7.1 Mini-mapa**, depois 7.4 (save) e 8.3 (título e game over).
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
 
 ## Etapas pendentes
 
-Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.5, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.4; 5.1–5.5; 6.0–6.6; 7.1.1, 7.2, 7.3; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
+Concluídas: fases 0, 1 e 2; 3.1–3.6; 4.1–4.4; 5.1–5.5; 6.0–6.6; 7.1.1, 7.2, 7.3; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
 Detalhes em `HISTORICO.md`.
 
 | # | Etapa | Falta | Teste |
 |---|-------|-------|-------|
-| 3.3 | Animações completas | Moonwalk no salto (sem arte BF/C0), pouco HP, space jump, screw attack (diagonal feito) | Todas visíveis em sequência |
-| 3.6 | Paletas da Samus | Brilho do screw attack (com a 3.3); Varia, dano e carga prontos | Ciclos sem trocar tiles |
 | 7.1 | HUD | Mini-mapa | HUD estável durante o scroll |
 | 7.4 | Save em SRAM | Itens, posição e flags | Salvar, resetar, continuar |
 | 8.3 | Título / game over | Estados de jogo | Título → jogo → game over |

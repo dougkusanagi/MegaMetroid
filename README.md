@@ -75,7 +75,9 @@ desde que haja espaço.
 Dois toques de ↓ em até 1/3 de segundo, sem atirar, entram em bola, no chão ou no ar (hitbox de 10×14 px).
 Com as bombas, **A** em bola deixa uma bomba, que explode depois de um segundo e arremessa a bola.
 O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pisca enquanto está invulnerável.
-Tanque de energia, tanque de mísseis, os três raios, bombas, botas de salto alto e traje Varia (metade do dano) estão na
+Com o **salto espacial**, aperte C de novo durante a queda do pulo giratório para subir outra vez. O **ataque giratório**
+destrói inimigos e blocos de bomba ao tocar. Com menos de 30 de energia, a Samus parada fica ofegante.
+Tanque de energia, tanque de mísseis, os três raios, os dois giros, bombas, botas de salto alto e traje Varia (metade do dano) estão na
 Crateria 2, em posições provisórias. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;

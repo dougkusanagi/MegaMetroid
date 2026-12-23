@@ -76,6 +76,7 @@ WAV				missile_sfx				"sound/Sound-Effects/ammo_missile_shot.wav"					XGM2
 WAV				super_sfx				"sound/Sound-Effects/ammo_supermissile_shot.wav"			XGM2
 WAV				select_sfx				"sound/Sound-Effects/ammo_select.wav"							XGM2
 WAV				spin_sfx				"sound/Sound-Effects/samus_flip.wav"						XGM2
+WAV				screw_sfx				"sound/Sound-Effects/screwattack_loop.wav"					XGM2
 WAV				land_sfx				"sound/Sound-Effects/samus_land.wav"						XGM2
 WAV				door_sfx				"sound/Sound-Effects/door_open.wav"							XGM2
 WAV				hurt_sfx				"sound/Sound-Effects/samus_damage.wav"						XGM2

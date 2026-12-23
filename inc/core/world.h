@@ -53,6 +53,11 @@ typedef struct {
 #define MM_TILE_BLOCK 4
 #define MM_BLOCK_MAX 32 /* Per room. */
 
+/* Falling speeds in which a spin can jump again with the Space Jump: from the public disassembly, not
+   measured. Falling faster loses it. */
+#define MM_SPACE_JUMP_MIN 640
+#define MM_SPACE_JUMP_MAX 1280
+
 typedef enum {
     MM_BOX_STAND, MM_BOX_JUMP, MM_BOX_SPIN, MM_BOX_CROUCH, MM_BOX_BALL,
     MM_BOX_AIR_DOWN, MM_BOX_COUNT
@@ -88,6 +93,7 @@ typedef struct {
     int falling; /* In the air without a jump: walked off a ledge. */
     int moonwalk_enabled, moonwalk_ticks; /* Option; active cycle 1..96, zero outside moonwalk. */
     int moonwalk_jump; /* Jump started from a frontal moonwalk: shows the BF/C0 turn pose. */
+    int can_space_jump, space_jumped; /* Upgrade; and whether this tick jumped again in the air. */
     int can_morph, jump_speed, wall_jump_speed; /* Set by upgrades (mm_progress_apply); full morph, plain jump by default. */
     int bomb_jump, bomb_push; /* Rising from a blast, which way it pushes (-1, 0, 1). */
     int spin_jumping;

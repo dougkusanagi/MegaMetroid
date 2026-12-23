@@ -1925,6 +1925,35 @@ static void beam_upgrades(void) {
     puts("PASS beams: charge timing, damages, wave through walls, ice freezes before it kills");
 }
 
+/* The Space Jump jumps again only in a spin that falls neither too slowly nor too fast. */
+static void space_jump(void) {
+    static unsigned char room[128 * 64];
+    MmWorld tall = {room, 64, 128, 0, 0};
+    MmBody b; MmProgress p; MmWeapon w; int own, i, jumps, best;
+    memset(room, 1, sizeof room); memset(room + 120 * 64, 0, 8 * 64);
+    mm_weapon_init(&w);
+    for (own = 0; own < 2; ++own) {
+        mm_progress_init(&p); if (own) p.abilities |= 1 << MM_ITEM_SPACE_JUMP;
+        mm_samus_init(&b, 100, 120 * 8 - 48); mm_progress_apply(&p, &b, &w);
+        for (i = 0; i < 10; ++i) mm_tick(&tall, &b, (MmInput){.axis = 1});
+        for (i = jumps = 0, best = b.y; i < 200; ++i) {
+            int fast = b.vy, press = !i || (b.vy >= MM_SPACE_JUMP_MIN && !b.grounded);
+            mm_tick(&tall, &b, (MmInput){.axis = !i, .jump_pressed = press, .jump_held = 1});
+            if (b.space_jumped) { ++jumps; assert(fast >= MM_SPACE_JUMP_MIN && fast <= MM_SPACE_JUMP_MAX && b.vy < 0); }
+            if (b.y < best) best = b.y;
+        }
+        assert(own ? jumps >= 2 && b.spin_jumping : !jumps && b.grounded);
+    }
+    /* Too fast, too slow, or without a spin: nothing. */
+    for (i = 0; i < 3; ++i) {
+        mm_samus_init(&b, 100, 200); mm_progress_apply(&p, &b, &w);
+        b.spin_jumping = i != 2; b.vy = i == 0 ? MM_SPACE_JUMP_MAX + 1 : i == 1 ? MM_SPACE_JUMP_MIN - 40 : MM_SPACE_JUMP_MIN;
+        mm_tick(&tall, &b, (MmInput){.jump_pressed = 1, .jump_held = 1});
+        assert(!b.space_jumped && b.vy > 0);
+    }
+    puts("PASS space jump: again and again in a spin, within its falling speeds");
+}
+
 /* A flat room 64 tiles wide, floor on row 24. */
 static void bombs(void) {
     static unsigned char room[32 * 64];
@@ -2301,6 +2330,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); beam_upgrades(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -39,6 +39,7 @@ int mm_item_collect(MmProgress *p, const MmItem *item, MmHealth *health, MmWeapo
 void mm_progress_apply(const MmProgress *p, MmBody *b, MmWeapon *w)
 {
     int high = mm_has(p, MM_ITEM_HIGH_JUMP);
+    b->can_space_jump = mm_has(p, MM_ITEM_SPACE_JUMP);
     b->can_morph = mm_has(p, MM_ITEM_MORPH_BALL);
     b->jump_speed = high ? MM_HIGH_JUMP : MM_JUMP;
     b->wall_jump_speed = high ? MM_HIGH_WALL_JUMP : MM_WALL_JUMP;

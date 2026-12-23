@@ -85,6 +85,16 @@ enum {
     PLAYER_ANIM_CROUCH_AIM_DIAG_UP_L, /* pose 72:0 */
     PLAYER_ANIM_CROUCH_AIM_DIAG_DOWN_R, /* pose 73:0 */
     PLAYER_ANIM_CROUCH_AIM_DIAG_DOWN_L, /* pose 74:0 */
+    PLAYER_ANIM_LOW_HEALTH_R, /* pose xx_facing_right_low_health */
+    PLAYER_ANIM_LOW_HEALTH_L, /* pose xx_facing_left_low_health */
+    PLAYER_ANIM_CROUCH_LOW_HEALTH_R, /* pose xx_facing_right_crouching_low_health */
+    PLAYER_ANIM_CROUCH_LOW_HEALTH_L, /* pose xx_facing_left_crouching_low_health */
+    PLAYER_ANIM_KNOCKBACK_R, /* pose 53 */
+    PLAYER_ANIM_KNOCKBACK_L, /* pose 54 */
+    PLAYER_ANIM_SPACE_JUMP_R, /* pose 1B */
+    PLAYER_ANIM_SPACE_JUMP_L, /* pose 1C */
+    PLAYER_ANIM_SCREW_ATTACK_R, /* pose 81 */
+    PLAYER_ANIM_SCREW_ATTACK_L, /* pose 82 */
     PLAYER_ANIM_COUNT
 };
 
@@ -170,6 +180,16 @@ static const signed char player_muzzle[PLAYER_ANIM_COUNT][2] = {
     {0, 11}, /* 72:0 */
     {38, 39}, /* 73:0 */
     {2, 39}, /* 74:0 */
+    {32, 21}, /* xx_facing_right_low_health */
+    {7, 21}, /* xx_facing_left_low_health */
+    {32, 33}, /* xx_facing_right_crouching_low_health */
+    {7, 33}, /* xx_facing_left_crouching_low_health */
+    {29, 13}, /* 53 */
+    {8, 13}, /* 54 */
+    {25, 11}, /* 1B */
+    {14, 11}, /* 1C */
+    {25, 11}, /* 81 */
+    {14, 11}, /* 82 */
 };
 
 #endif /* MM_PLAYER_ANIM_H */

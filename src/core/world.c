@@ -67,6 +67,7 @@ void mm_body_init(MmBody *b, int x, int y, MmRect hitbox)
     b->speed = b->run_extra = b->turn = b->slide = b->walking = b->falling = 0;
     b->turn_pose_ticks = b->turn_pose_left = 0;
     b->moonwalk_enabled = b->moonwalk_ticks = b->moonwalk_jump = 0;
+    b->can_space_jump = b->space_jumped = 0;
     b->can_morph = 1; b->jump_speed = MM_JUMP; b->wall_jump_speed = MM_WALL_JUMP;
     b->bomb_jump = b->bomb_push = 0;
     b->spin_jumping = b->stun = b->shoot_pose_timer = 0;
@@ -470,6 +471,9 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
         b->jumped = 1; b->spin_jumping = 1;
         b->facing_left = direction < 0; b->speed = b->run_extra = b->turn = 0;
     }
+    b->space_jumped = !stunned && !wall_jump && b->can_space_jump && input.jump_pressed && !b->jumped &&
+        !b->grounded && b->spin_jumping && b->vy >= MM_SPACE_JUMP_MIN && b->vy <= MM_SPACE_JUMP_MAX;
+    if (b->space_jumped) b->vy = -b->jump_speed;
     /* Shooting stops a spin; the cannon stays out while the shot is held and a moment after. */
     if (input.shoot_pressed) b->spin_jumping = 0;
     if (input.shoot_held && !b->ball) b->shoot_pose_timer = MM_SHOOT_POSE_TICKS;

@@ -929,3 +929,11 @@ da sala tingida de azul entrada por entrada (`scripts/build_beam_upgrades.py`): 
 banco. O tiro carregado usa os primeiros desenhos do impacto, porque o projeto não tem a arte dele. Inimigos
 congelados entram em `world.solids` apenas para a Samus. A primeira versão perdia um quadro na Crateria 2: itens e
 portas fora da tela ainda trocavam de quadro e enviavam tiles; `on_screen` os esconde.
+
+
+**3.3 Animações completas e 3.6 brilhos** ✅ (2026-12-23). `samus_row` troca a linha comum da folha pelas novas:
+pouca energia (menos de 30), recuo (poses 53/54), salto espacial (1B/1C) e ataque giratório (81/82). O salto
+espacial só vale no giro, caindo entre 2,5 e 5 px por tick. O ataque giratório causa 2000 de dano, dispensa a
+invulnerabilidade e alcança 5 px além do corpo para cortar blocos de bomba antes de a parede parar a Samus.
+Limites, dano e o quadro por tick dos giros novos vêm do disassembly público, sem medição aqui. Os itens tocam o som
+do ataque giratório em laço, não ouvido. O brilho branco da carga e o verde do giro são trocas de paleta.

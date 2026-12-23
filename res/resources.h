@@ -13,6 +13,7 @@ extern const u8 missile_sfx[10752];
 extern const u8 super_sfx[13312];
 extern const u8 select_sfx[768];
 extern const u8 spin_sfx[3840];
+extern const u8 screw_sfx[28160];
 extern const u8 land_sfx[1536];
 extern const u8 door_sfx[5632];
 extern const u8 hurt_sfx[4864];

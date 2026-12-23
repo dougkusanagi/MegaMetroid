@@ -1382,6 +1382,62 @@ static int beam_upgrades(Game *g)
     return failed;
 }
 
+/* Etapa 3.3: tired stance, thrown by a hit, space jump and screw attack, which kills on touch and cuts bomb blocks. */
+static int spin_upgrades(Game *g)
+{
+    int failed = 0, i, frame, seen = 0;
+    MmEnemy *e;
+    const Vect2D_s16 spawn = {288, 112};
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    idle(g, 40);
+    g->health.energy = MM_LOW_ENERGY; idle(g, 1);
+    if ((g->animation & ~1) != PLAYER_ANIM_STAND_R) failed = 1;
+    g->health.energy = MM_LOW_ENERGY - 1; idle(g, 1);
+    if ((g->animation & ~1) != PLAYER_ANIM_LOW_HEALTH_R) failed = 1;
+    game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess(); idle(g, 20);
+    if ((g->animation & ~1) != PLAYER_ANIM_CROUCH_LOW_HEALTH_R) failed = 1;
+    mm_health_init(&g->health);
+    mm_samus_init(&g->player, 288, 112); idle(g, 30);
+    mm_health_hit(&g->health, &g->player, 5, 1); idle(g, 2);
+    if ((g->animation & ~1) != PLAYER_ANIM_KNOCKBACK_R) failed = 1;
+    idle(g, 100);
+    for (i = 0; i < 2; ++i) {
+        u16 row = i ? PLAYER_ANIM_SCREW_ATTACK_R : PLAYER_ANIM_SPACE_JUMP_R;
+        g->progress.abilities |= 1 << (i ? MM_ITEM_SCREW_ATTACK : MM_ITEM_SPACE_JUMP);
+        if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
+        for (frame = 0; frame < g->enemies.count; ++frame) g->enemies.enemies[frame].active = 0;
+        mm_health_init(&g->health);
+        idle(g, 30);
+        for (frame = 0; frame < 6; ++frame) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
+        e = &g->enemies.enemies[0];
+        for (frame = 0; frame < 24; ++frame) {
+            if (frame == 12) {
+                e->active = 1; e->frozen = 0; e->health = 200; e->damage = 5; e->hitbox = (MmRect){0, 0, 16, 16};
+                e->x = g->player.x + 12 * MM_UNIT; e->y = g->player.y + 24 * MM_UNIT;
+            }
+            game_update(g, (MmInput){.axis = 1, .jump_pressed = !frame, .jump_held = 1}); SYS_doVBlankProcess();
+            if ((g->animation & ~1) == row) seen |= 1 << i;
+            if (g->suit_colors == pal_samus_power_green_1.data) seen |= 4 << i;
+        }
+        if (i ? e->active || g->health.energy != 99 : !e->active || g->health.energy != 94) failed = 1;
+        e->active = 0;
+    }
+    if (seen != (1 | 2 | 8)) failed = 1;
+    /* West, through the bomb blocks. */
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    idle(g, 30);
+    for (frame = 0; frame < 60; ++frame) {
+        game_update(g, (MmInput){.axis = -1, .jump_pressed = frame == 3, .jump_held = frame < 12}); SYS_doVBlankProcess();
+    }
+    for (i = seen = 0; i < 6; ++i) seen += g->broken_blocks[i];
+    if (!seen) failed = 1;
+    mm_progress_init(&g->progress); mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    mm_health_init(&g->health);
+    return failed;
+}
+
 static u16 plane_a_tile(u16 x, u16 y)
 {
     u16 value;
@@ -1808,6 +1864,7 @@ int main(bool hardReset)
         if (bomb_blocks(&g)) mm_smoke_world_failure |= 4;
         if (suit_palettes(&g)) mm_smoke_world_failure |= 8;
         mm_smoke_world_failure |= beam_upgrades(&g) << 4;
+        if (spin_upgrades(&g)) mm_smoke_world_failure |= 2048;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();

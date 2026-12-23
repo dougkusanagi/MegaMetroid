@@ -63,6 +63,7 @@ typedef struct {
     u8 broken_blocks[MM_BLOCK_MAX]; /* Of the room; world.broken points here. */
     Sprite *bomb_sprites[MM_BOMB_MAX];
     const u16 *suit_colors; /* What PAL2 holds: the suit, or a step of one of its glows. */
+    u16 screw_step; /* Step of the screw attack's glow. */
     const u16 *shot_colors; /* What PAL3 holds: the palette of the missiles or of the beam in use. */
     Sprite *charge_sprite; /* Glow at the cannon while a shot charges. */
     const char *door_prompt; /* Text on the HUD message row while Samus is at a door; NULL otherwise. */
