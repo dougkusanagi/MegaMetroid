@@ -10,6 +10,16 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 16:07:00 −03:00 (America/Sao_Paulo) — Roteiro do vídeo de novidades
+
+### Adicionado
+
+- Roteiro do vídeo sobre as novidades de 22 e 23/12, dividido em sete cortes para Shorts e TikTok, com ordem de
+  gravação, legendas e agenda (`docs/divulgacao/roteiros.md`).
+
+Validação: só documentação; textos conferidos com o `README.md` e o `BUGS.md`. As cenas ainda precisam ser
+confirmadas na ROM durante a gravação.
+
 ## 2026-12-23 15:24:00 −03:00 (America/Sao_Paulo) — Mais tons no céu do Landing Site
 
 ### Melhorado
