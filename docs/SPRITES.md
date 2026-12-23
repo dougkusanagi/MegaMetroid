@@ -248,11 +248,8 @@ sem perdas da prancha nova de mapas de Crateria arquivado em
 editada anterior. O manifesto registra a prancha, checksum e recorte
 (4615,1,2304,1248). O azul da prancha é transparência, não a cor do céu.
 
-O fundo de 256×512 foi decodificado do BG2/VRAM e CGRAM originais arquivados,
-com CHR 4bpp, atributos, espelhamentos e tilemap vertical duplo. É uma amostra
-do save disponível, não uma referência de todas as condições meteorológicas.
-O scroll vertical usa o período de 512 px; outros níveis podem conservar fundo
-fixo (`background_scroll_height = 0`). Não há chuva nesta entrega.
+O fundo de 256×1280 vem dos cinco mapas de tiles do céu na ROM (`original-sky-91F8.png`, gerado por
+`extract_original_art.py`), com os cinzas vistos na tela do original; ver o ADR 0006. Não há chuva.
 
 As portas usam o primeiro quadro fechado de `doors_door_r00`, espelhado na
 parede direita: (0,608), (0,1120), (2272,352), (2272,1120). A nave usa
@@ -313,11 +310,8 @@ qualquer emulador ou hardware. O port não recebe instrumentação na ROM padrã
 
 `tests/reference/super_metroid/landing_sky/` conserva quatro probes adicionais
 do original (câmeras Y=976, 1024, 688 e 43), incluindo scanlines, VRAM, CGRAM e
-screenshots. Na câmera alta Y=43, a faixa de horizonte e o retorno às nuvens
-também aparecem no original; a repetição visual não foi removida. As posições
-high/upper foram fixadas artificialmente apenas para estabilizar a câmera, sem
-alterar os registradores de render. O original aplica scroll horizontal por
-faixas/HDMA e chuva que ainda não existem no port; o céu não é visualmente idêntico.
+screenshots. **Correção (2026-12-23):** as posições high/upper foram forçadas, e a troca de linhas do céu não
+acompanhou. A repetição vista nelas é resto da memória de vídeo, não comportamento do original (ADR 0006).
 
 ### Mira diagonal parada e agachada (3.3.1)
 

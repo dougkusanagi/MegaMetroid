@@ -5,7 +5,6 @@ PAL2 unchanged Power Suit, PAL3 unchanged hardware beam colors plus ship shades.
 No dithering, rescaling or hand-painted replacement tiles.
 """
 from pathlib import Path
-import gzip
 import json
 import numpy as np
 from PIL import Image, ImageOps
@@ -31,30 +30,21 @@ def save_indexed(data, colors, path):
     im.save(path, transparency=0)
 
 
-def decode_background():
-    v = gzip.decompress((REF / 'snesVideoRam.gz').read_bytes())
-    c = gzip.decompress((REF / 'snesCgRam.gz').read_bytes())
-    state = dict(line.split('=', 1) for line in gzip.decompress((REF/'state.txt.gz').read_bytes()).decode().splitlines() if '=' in line)
-    base = int(state['state.ppu.layers[1].tilemapAddress']) * 2
-    chr_base = int(state['state.ppu.layers[1].chrAddress']) * 2
-    assert state['state.ppu.bgMode'] == '1'
-    assert state['state.ppu.layers[1].doubleHeight'] == 'true'
-    colors = []
-    for i in range(256):
-        n = int.from_bytes(c[i*2:i*2+2], 'little')
-        colors.append(tuple(((n >> s) & 31) * 255 // 31 for s in (0, 5, 10)))
-    result = np.zeros((512,256,3), dtype=np.uint8)
-    for y in range(512):
-        for x in range(256):
-            off = base + ((y//256)*1024 + (y//8%32)*32 + x//8)*2
-            t = int.from_bytes(v[off:off+2], 'little')
-            ix, iy = x%8, y%8
-            if t & 0x4000: ix = 7-ix
-            if t & 0x8000: iy = 7-iy
-            tile = chr_base + (t & 1023)*32
-            n = sum(((v[tile+iy*2+(p//2)*16+p%2] >> (7-ix))&1)<<p for p in range(4))
-            result[y,x] = colors[((t >> 10)&7)*16+n]
-    return result
+# The sky of the ROM (extract_original_art.py), color by color. The greys are the ones on screen: the game
+# lightens them while no lightning strikes. 6 and 7 are the clouds' alone: src/game.c flashes them.
+SKY_COLORS = {(0, 8, 8): 1, (16, 16, 0): 1, (8, 32, 24): 2, (24, 40, 24): 3, (8, 8, 8): 3, (40, 48, 80): 4, (16, 8, 8): 3,
+              (72, 64, 88): 5, (48, 40, 40): 6, (24, 16, 16): 6, (40, 32, 32): 6, (56, 48, 48): 7, (64, 56, 56): 7,
+              (48, 64, 24): 8, (72, 96, 56): 8}
+SKY_BANK = [(0, 0, 0), (0, 0, 0), (0, 1, 1), (1, 1, 1), (1, 1, 2), (2, 2, 3), (2, 2, 2), (3, 3, 3), (1, 2, 1)]
+
+
+def build_sky():
+    art = np.array(Image.open(ROOT / 'res/images/maps/crateria/original-sky-91F8.png').convert('RGB'))
+    out = np.zeros(art.shape[:2], np.uint8)
+    for color, index in SKY_COLORS.items():
+        out[(art == color).all(2)] = index
+    assert out.all(), 'a color of the sky is not in SKY_COLORS'
+    return out
 
 
 def main():
@@ -80,23 +70,16 @@ def main():
     # Any opaque object pixel must supersede the original sky placeholder.
     sky &= np.all(np.array(art)==[53,133,186], axis=2)
     rgb = np.array(art)
-    bg = decode_background()
-    # Neutral clouds must stay neutral: truncating 98/90/90 independently would
-    # turn the original grey sky red (96/64/64) at the VDP's 3-bit precision.
-    neutral = bg.max(axis=2).astype(int)-bg.min(axis=2).astype(int) < 20
-    grey = np.clip(np.rint(bg.mean(axis=2)/32)*32, 0, 224).astype('uint8')
-    bg[neutral] = np.repeat(grey[:,:,None],3,axis=2)[neutral]
+    # The rock is teal on screen; cutting its blue to three bits would turn it green. The darkest grass
+    # shares the color: the status bar needs its entry.
+    for dark in ((8,32,24),(24,40,24)): rgb[(rgb==dark).all(2)] = 8,32,32
     # Terrain colors sampled from the cached original room, not the edited map.
     terrain_colors = [(0,0,0),(0,0,8),(0,8,8),(8,8,16),(24,24,32),
-                      (8,32,24),(32,32,40),(24,40,24),(40,48,80),(48,64,24),
+                      (8,32,32),(32,32,40),(8,32,32),(40,48,80),(48,64,24),
                       (112,72,80),(72,64,88),(112,64,88),(72,96,56),(96,128,96)]
     terrain = [(0,0,0)] + [hardware(c) for c in terrain_colors]
-    bg_colors = sorted({hardware(c) for c in bg.reshape(-1,3)})
-    # Merge neutral sky shades; use the spare entries for closed door shades.
     door_extra = [(0,68,152),(24,116,232),(120,172,232),(112,72,80),(144,104,112),(208,168,176)]
-    bank1 = [(0,0,0)] + bg_colors + [hardware(c) for c in door_extra]
-    assert len(bank1) <= 15
-    bank1 += [(0,0,0)] * (16-len(bank1))
+    bank1 = SKY_BANK + [hardware(c) for c in door_extra] + [(0,0,0)]
     # The last bank1 entry is free: keep it as the bright highlight for PAL1 enemies.
     bank1[15] = hardware((248,248,0))
     assert len(bank1)==16
@@ -115,9 +98,10 @@ def main():
     pixels=unique[:,:192].reshape(-1,64,3).astype(np.int16)
     transparent=unique[:,192:].astype(bool)
     results=[]; errors=[]
-    for bank in banks:
+    for number,bank in enumerate(banks):
         diff=pixels[:,:,None,:]-bank[None,None,1:,:]
         distance=(diff.astype(np.int32)**2 * [3,4,2]).sum(axis=3)
+        if number==1:distance[:,:,5:7]=1000  # They flash with the sky.
         indices=distance.argmin(axis=2)+1
         error=distance.min(axis=2);error[transparent]=0
         results.append(indices);errors.append(error.sum(axis=1))
@@ -132,10 +116,7 @@ def main():
     save_indexed(fg,colors,OUT/'foreground.png')
     from hud_palette import reserve
     reserve(Image.open(OUT/'foreground.png')).save(OUT/'foreground.png', transparency=0)
-    bg_indices=np.array([bank1.index(hardware(c)) for c in bg.reshape(-1,3)]).reshape(512,256)
-    # Opaque black must not use the transparent index.
-    bg_indices[bg_indices==0]=1
-    save_indexed(bg_indices,[tuple(v*32 for v in c) for c in bank1],OUT/'background.png')
+    save_indexed(build_sky(),[tuple(v*32 for v in c) for c in bank1],OUT/'background.png')
     from build_beam_sheet import build as build_beam
     build_beam([tuple(v*32 for v in c) for c in bank3])
     report={'source':'tests/reference/super_metroid/landing_site/manifest.json',
@@ -144,7 +125,7 @@ def main():
         'palette_tile_counts':np.bincount(chosen[inverse],minlength=4).tolist(),
         'limits':['Door underlay preserved; full doors rendered by sprites. Ship is static.',
                   'Per-tile palette choice approximates object colors to four CRAM banks.',
-                  'Original beam colors preserved at 3-bit VDP precision; neutral sky shades kept grey.',
+                  'Original beam colors preserved at 3-bit VDP precision; sky shades reduced to three greys.',
                   'Existing collision grid retained; ship is decorative.']}
     (OUT/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')
     # A view composed from the actual indexed resources, useful for source-art QA.
@@ -152,7 +133,7 @@ def main():
     background=Image.open(OUT/'background.png').convert('RGB')
     for label,x,y in [('ship',1024,976),('west-door',0,1024),('east-door',2048,1024)]:
         preview=Image.new('RGB',(256,224))
-        for row in range(224):preview.paste(background.crop((0,(y+row)%512,256,(y+row)%512+1)),(0,row))
+        for row in range(224):preview.paste(background.crop((0,y+row,256,y+row+1)),(0,row))
         part=view.crop((x,y,x+256,y+224));preview.paste(part,(0,0),part)
         preview.resize((768,672),Image.Resampling.NEAREST).save(ROOT/'tests/out'/f'landing-{label}.png')
     print('Landing Site regenerated: terrain, sky, preserved door underlays, block tower and static ship.')

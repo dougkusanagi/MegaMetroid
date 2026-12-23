@@ -10,8 +10,8 @@
  "height": 162,
  "tilewidth": 8,
  "tileheight": 8,
- "nextlayerid": 7,
- "nextobjectid": 40,
+ "nextlayerid": 8,
+ "nextobjectid": 41,
  "properties": [
   {
    "name": "fg_image",
@@ -22,11 +22,6 @@
    "name": "bg_image",
    "type": "string",
    "value": "maps/crateria/bg-92FD.png"
-  },
-  {
-   "name": "background_scroll_height",
-   "type": "int",
-   "value": 0
   },
   {
    "name": "world_node",
@@ -1106,6 +1101,42 @@
        "name": "kind",
        "type": "string",
        "value": "bomb"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "items",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "draworder": "topdown",
+   "objects": [
+    {
+     "id": 40,
+     "name": "bombs",
+     "type": "",
+     "x": 1120,
+     "y": 160,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bombs"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 2
       }
      ]
     }

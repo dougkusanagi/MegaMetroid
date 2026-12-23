@@ -106,6 +106,6 @@ print('PASS original-size HUD glyphs and reserved PAL0 slots in both rooms')
 
 # Palette repacking must preserve every room pixel at 3-bit VDP precision.
 import hashlib
-for room, expected in [('landing_site/foreground.png', 'a5d12c36b9f6410c1e5dc3a36d929829999c509ef813c582ddd821f38c828a67')]:
+for room, expected in [('landing_site/foreground.png', 'ed59b233ebd97ee0192ec213bcb11c94607b23a2629aac7a97c9ebefaf41b8ec')]:
     pixels = np.array(Image.open(root / "res/images/maps" / room).convert("RGB")) // 32
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected, room + ": terrain hardware colors changed"

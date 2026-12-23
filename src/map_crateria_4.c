@@ -204,6 +204,10 @@ static const RoomEnemySpawn crateria_4_enemies[] = {
     {3, {933, 484}, 0}
 };
 
+static const MmItem crateria_4_items[] = {
+    {MM_ITEM_BOMBS, 2, 1120, 160}
+};
+
 static const MmBlock crateria_4_blocks[] = {
     {MM_BLOCK_BOMB, {240, 112, 256, 128}},
     {MM_BLOCK_BOMB, {256, 112, 272, 128}},
@@ -228,7 +232,6 @@ const room_def room_crateria_4 = {
     .palette_bg = &crateria_4_bg_palette,
     .map_width = 1280,
     .map_height = 1296,
-    .background_scroll_height = 0,
     .map_collision = &map_collision_crateria_4[0][0],
     .player_initial_pos = {1216, 112},
     .camera_zones = crateria_4_camera_zones,
@@ -237,8 +240,8 @@ const room_def room_crateria_4 = {
     .enemy_spawn_count = sizeof(crateria_4_enemies) / sizeof(crateria_4_enemies[0]),
     .doors = crateria_4_doors,
     .door_count = sizeof(crateria_4_doors) / sizeof(crateria_4_doors[0]),
-    .items = NULL,
-    .item_count = 0,
+    .items = crateria_4_items,
+    .item_count = sizeof(crateria_4_items) / sizeof(crateria_4_items[0]),
     .blocks = crateria_4_blocks,
     .block_count = sizeof(crateria_4_blocks) / sizeof(crateria_4_blocks[0]),
 };

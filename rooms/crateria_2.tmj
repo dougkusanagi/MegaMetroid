@@ -24,11 +24,6 @@
    "value": "maps/crateria/bg-93AA.png"
   },
   {
-   "name": "background_scroll_height",
-   "type": "int",
-   "value": 0
-  },
-  {
    "name": "world_node",
    "type": "string",
    "value": "93AA"
@@ -319,30 +314,6 @@
        "name": "flag",
        "type": "int",
        "value": 1
-      }
-     ]
-    },
-    {
-     "id": 6,
-     "name": "bombs",
-     "type": "",
-     "x": 96,
-     "y": 176,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "bombs"
-      },
-      {
-       "name": "flag",
-       "type": "int",
-       "value": 2
       }
      ]
     },

@@ -36,6 +36,7 @@ SHEETS = {
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]])}
 ROOMS = [0x93AA]
+SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
@@ -171,6 +172,19 @@ def library_background(rom, address):
     return compact(image, palette)
 
 
+def scrolling_sky(rom, table, screens):
+    """The whole sky of the Landing Site. The game keeps two screens of it in video memory and swaps rows as
+    the camera climbs, so no picture of that memory has it all."""
+    art, palette, _ = tileset(rom, CRATERIA_TILESET)
+    image = np.zeros((screens * 256, 256), np.uint8)
+    for screen in range(screens):
+        words = np.frombuffer(rom.data[rom.at(0x8A, rom.word(0x88, table + 2 * screen)):][:0x800], '<u2')
+        for k, word in enumerate(words):
+            y, x = screen * 256 + k // 32 * 8, k % 32 * 8
+            image[y:y + 8, x:x + 8] = draw_tile(art, int(word))
+    return compact(image, palette)
+
+
 def solid_block(rom, kind, bts):
     """Mask of the solid pixels of a 16x16 block. Doors, air and scroll triggers are open; the rest, spikes
     and blocks that a weapon breaks included, is solid."""
@@ -218,8 +232,9 @@ if __name__ == '__main__':
         enemy_part(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
     for name, address in BACKGROUNDS.items():
         library_background(rom, address).save(MAPS / name)
+    scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])
     for header in ROOMS:
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)
         solid.save(MAPS / f'original-{header:04X}-solid.png')
-    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS)} backgrounds and {len(ROOMS)} rooms')
+    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds and {len(ROOMS)} rooms')

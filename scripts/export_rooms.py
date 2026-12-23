@@ -19,7 +19,8 @@ to be edited by hand in src/map_<id>.c:
   object layer "blocks"     (optional) rectangles over solid tiles that a weapon destroys; property
                             kind (BLOCK_KINDS). The map art draws them; broken, they are air
   map properties            fg_image, bg_image (relative to res/images),
-                            background_scroll_height (0: background fixed),
+                            scrolling_sky (optional, 1: the background is as tall as the room
+                            or taller, follows the camera and drifts in bands),
                             world_node (optional): the Super Metroid room of rooms/world.json
                             this map is (or stands in for)
 
@@ -151,7 +152,7 @@ def load_room(path, root=ROOT, world=None):
         images[key] = p[key]
     size = image_size(root / 'res/images' / images['fg_image'])
     need(size == (width_px, height_px), rid, f'fg_image is {size}, map is {(width_px, height_px)} pixels')
-    scroll = int_prop(p, 'background_scroll_height', rid, lo=0, default=0)
+    scroll = int_prop(p, 'scrolling_sky', rid, lo=0, hi=1, default=0)
 
     spawns = layers['spawn']['objects']
     need(len(spawns) == 1 and spawns[0].get('point'), rid, 'spawn layer needs exactly one point')
@@ -335,10 +336,9 @@ def render_c(r):
     out += [f'const room_def room_{rid} = {{',
             f'    .tileset_fg = &{rid}_fg_tileset,', f'    .tileset_bg = &{rid}_bg_tileset,',
             f'    .image_fg = &{rid}_fg_image,', f'    .image_bg = &{rid}_bg_image,',
-            f'    .map_fg = &{rid}_fg_map,', f'    .map_bg = &{rid}_bg_map,',
+            f'    .map_fg = &{rid}_fg_map,', f'    .{"sky" if r["scroll"] else "map_bg"} = &{rid}_bg_map,',
             f'    .palette_fg = &{rid}_fg_palette,', f'    .palette_bg = &{rid}_bg_palette,',
             f'    .map_width = {r["width"]},', f'    .map_height = {r["height"]},',
-            f'    .background_scroll_height = {r["scroll"]},',
             f'    .map_collision = &map_collision_{rid}[0][0],',
             '    .player_initial_pos = {%d, %d},' % r['spawn']]
     out += ref(r['zones'], 'camera_zones', 'camera_zone_count', f'{rid}_camera_zones')
@@ -370,7 +370,8 @@ def render_res(r):
             lines.append(f'{kind}\t{rid}_{layer}_{kind.lower()}\t"images/{path}"{tail}')
         lines.append('')
     for layer, path in (('fg', fg), ('bg', bg)):
-        lines.append(f'MAP\t{rid}_{layer}_map\t"images/{path}"\t{rid}_{layer}_tileset\tBEST')
+        kind, pack = ('TILEMAP', 'NONE') if r['scroll'] and layer == 'bg' else ('MAP', 'BEST')
+        lines.append(f'{kind}\t{rid}_{layer}_map\t"images/{path}"\t{rid}_{layer}_tileset\t{pack}')
     return '\n'.join(lines) + '\n'
 
 

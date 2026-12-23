@@ -983,3 +983,10 @@ de seno e a de velocidade do original. A cabeça é um sprite de 48×48; a corre
 planta em cena. Diferença proposital do original: a Samus presa é movida com colisão, para nunca terminar dentro de uma
 parede. O teste por inimigo dentro do laço de desenho custava quadros nas salas sem plantas; por isso elas têm um laço
 próprio, que só roda quando a sala tem alguma. Restam o som e as cores exatas (B23).
+
+**Landing Site fiel à ROM** ✅ (2026-12-23). Relato do usuário: o fundo repete na vertical nos lugares errados. O céu de
+512 px era uma captura da VRAM; a conclusão da 6.0.1, de que o original repetia o horizonte, estava errada (ADR 0006).
+`render_sky` em `src/game.c` desenha só as linhas novas e manda 192 pares de posição horizontal por quadro (768 bytes). O
+limite de DMA do smoke nos saltos passou de 2.048 para 2.816 bytes por isso; o pico medido foi 2.120. Nos cenários do
+Landing Site, a menor folga por quadro caiu de 30 para 20 linhas de varredura, sem quadro perdido. O alto da
+parede esquerda, a nave, o teto e os blocos foram copiados dos dados da ROM; os demais tetos inclinados, não (B24).

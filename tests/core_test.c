@@ -603,12 +603,13 @@ static void ledge_jump(void) {
    and a landing stop the body on purpose, so they are not stalls. */
 static void sweep_walk(const MmWorld *cw, MmBody *b, int dir, int ticks, int *stalls, int *floats) {
     MmInput in = {0};
-    int t, was_grounded;
+    int t, was_grounded, since_landing = 99;
     in.axis = dir;
     for (t = 0; t < ticks; ++t) {
         was_grounded = b->grounded;
         mm_tick(cw, b, in);
-        if (t >= MM_TURN_TICKS && was_grounded && b->grounded && b->vx == 0 &&
+        since_landing = b->grounded ? since_landing + 1 : 0;
+        if (t >= MM_TURN_TICKS && was_grounded && since_landing > 2 && !b->turn && b->grounded && b->vx == 0 &&
             !mm_blocked(cw, b, mm_pixel(b->x) + dir, mm_pixel(b->y) - 1)) ++*stalls;
         if (!b->grounded && mm_blocked(cw, b, mm_pixel(b->x), mm_pixel(b->y) + 1)) ++*floats;
     }

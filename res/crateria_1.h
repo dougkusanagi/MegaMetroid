@@ -10,6 +10,6 @@ extern const Palette crateria_1_bg_palette;
 extern const TileSet crateria_1_fg_tileset;
 extern const TileSet crateria_1_bg_tileset;
 extern const MapDefinition crateria_1_fg_map;
-extern const MapDefinition crateria_1_bg_map;
+extern const TileMap crateria_1_bg_map;
 
 #endif // _RES_CRATERIA_1_H_

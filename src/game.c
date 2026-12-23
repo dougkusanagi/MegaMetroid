@@ -30,12 +30,12 @@ static const u8 *occlusion_broken; /* Game.broken_blocks, for the map callback. 
 #define DOOR_SHOOT_TEXT "A: ATIRE PARA ABRIR"
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
 
-/* The ship saves and refills whoever stands under it and presses down. The original boards it instead. */
+/* The ship saves and refills whoever stands on its hatch and presses down. The original boards it instead. */
 #define SHIP_TEXT "BAIXO: SALVAR E RECARREGAR"
 #define SAVED_TEXT "JOGO SALVO"
 #define NOT_SAVED_TEXT "NAO FOI POSSIVEL SALVAR"
 typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
-static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1184, 32}};
+static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1064, 16}};
 
 #define ITEM_MESSAGE_TICKS 180
 static const char *const item_names[MM_ITEM_COUNT] = {
@@ -463,8 +463,91 @@ static int station_near(const Game *g)
     if (!g->player.grounded || g->player.ball) return -1;
     for (i = 0; i < MM_STATION_COUNT; ++i)
         if (g->room_index == stations[i].room && x >= stations[i].x - stations[i].reach && x < stations[i].x + stations[i].reach &&
-            mm_pixel(g->player.y) > stations[i].y - 32) return i;
+            mm_pixel(g->player.y) > stations[i].y - 16 && mm_pixel(g->player.y) < stations[i].y + 16) return i;
     return -1;
+}
+
+/* The sky of the Landing Site, from the original's tables: bands by their first pixel in the room and how
+   fast each one drifts to the left. The bands of a speed share its drift, and the last ones stand still. */
+enum { DRIFT_NONE, DRIFT_EARTH, DRIFT_SLOW, DRIFT_FAST, DRIFT_FASTEST, DRIFT_COUNT };
+static const u16 sky_speeds[DRIFT_COUNT] = {0, 0x70, 0x80, 0xC0, 0x140};
+static const struct { u16 top, drift; } sky_bands[] = {
+    {0x000, DRIFT_SLOW}, {0x010, DRIFT_FAST}, {0x038, DRIFT_SLOW}, {0x0D0, DRIFT_FAST}, {0x0E0, DRIFT_SLOW},
+    {0x120, DRIFT_FAST}, {0x1A0, DRIFT_SLOW}, {0x1D8, DRIFT_FAST}, {0x238, DRIFT_FASTEST}, {0x268, DRIFT_FAST},
+    {0x2A0, DRIFT_SLOW}, {0x2E0, DRIFT_FASTEST}, {0x300, DRIFT_SLOW}, {0x320, DRIFT_FAST}, {0x350, DRIFT_SLOW},
+    {0x378, DRIFT_FAST}, {0x3C8, DRIFT_SLOW}, {0x440, DRIFT_EARTH}, {0x460, DRIFT_FAST}, {0x480, DRIFT_SLOW},
+    {0x490, DRIFT_NONE}, {0xFFFF, DRIFT_NONE}
+};
+#define SKY_FIRST_LINE (MM_HUD_ROWS * 8) /* The status bar hides the ones above. */
+#define SKY_ROWS (VIEW_HEIGHT / 8 + 1)
+static u32 sky_scroll[VIEW_HEIGHT - SKY_FIRST_LINE]; /* Plane A and plane B of each line. */
+
+/* The lightning, as the original times it: two flashes, then a shorter one, every 240 ticks, and only while
+   Samus is low in the room. It lights entries 6 and 7 of PAL1, the clouds. */
+#define LIGHTNING_LOW 896
+#define LIGHTNING_WAIT 240
+#define LIGHTNING_CYCLE (2 * LIGHTNING_WAIT + 18 + 5)
+static const u16 cloud_flash[4][2] = {{0x666, 0x888}, {0xAAA, 0xAAA}, {0xCCC, 0xEEE}, {0xEEE, 0xEEE}};
+
+static void sync_lightning(Game *g)
+{
+    static const u8 first[9] = {1, 1, 2, 3, 4, 3, 2, 1, 1}, last[5] = {4, 3, 2, 1, 1};
+    const u16 *colors = &g->room->palette_bg->data[6];
+    u16 tick = g->lightning, level = 0;
+    if (mm_pixel(g->player.y) + 24 < LIGHTNING_LOW) {
+        if (tick <= LIGHTNING_WAIT) { g->lightning = 0; return; }
+        g->lightning = 0;
+    } else {
+        if (++g->lightning >= LIGHTNING_CYCLE) g->lightning = 0;
+        if (tick < LIGHTNING_WAIT) return;
+        tick -= LIGHTNING_WAIT;
+        if (tick < 18) level = first[tick < 9 ? tick : tick - 9];
+        else if (tick > 18 + LIGHTNING_WAIT - 1) level = last[tick - 18 - LIGHTNING_WAIT];
+        else if (tick > 18) return;
+    }
+    if (level) colors = cloud_flash[level - 1];
+    PAL_setColors(16 + 6, colors, 2, DMA_QUEUE);
+}
+
+static void draw_sky_row(const Game *g, u16 row, TransferMethod method)
+{
+    const u16 *tiles = &g->room->sky->tilemap[row * 32];
+    u16 base = TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, TILE_USER_INDEX + g->room->tileset_fg->numTile);
+    VDP_setTileMapDataRowEx(BG_B, tiles, base, row & 31, 0, 32, method);
+    VDP_setTileMapDataRowEx(BG_B, tiles, base, row & 31, 32, 32, method);
+}
+
+static void render_sky(Game *g)
+{
+    s16 row = g->camera.y >> 3, moved = row - g->sky_row, y;
+    u16 i, band = 0;
+    u32 *out = sky_scroll, across = (u32)(u16)-g->camera.x << 16;
+    if (g->sky_row < 0 || moved > 4 || moved < -4) { /* A new place: the whole screen. */
+        SYS_disableInts();
+        for (i = 0; i < SKY_ROWS; ++i) draw_sky_row(g, row + i, CPU);
+        SYS_enableInts();
+    } else {
+        for (; moved > 0; --moved) draw_sky_row(g, row + SKY_ROWS - moved, DMA_QUEUE);
+        for (; moved < 0; ++moved) draw_sky_row(g, row - moved - 1, DMA_QUEUE);
+    }
+    g->sky_row = row;
+    VDP_setVerticalScrollVSync(BG_B, g->camera.y);
+    for (i = 0; i < DRIFT_COUNT; ++i) g->sky_drift[i] += sky_speeds[i];
+    y = g->camera.y + SKY_FIRST_LINE;
+    while (sky_bands[band + 1].top <= (u16)y) ++band;
+    for (i = VIEW_HEIGHT - SKY_FIRST_LINE; i; ++band) {
+        u32 line = across | (u16)(-(g->sky_drift[sky_bands[band].drift] >> 8) & 0x3FF);
+        u16 lines = sky_bands[band + 1].top - y;
+        if (lines > i) lines = i;
+        i -= lines; y += lines;
+        for (; lines >= 8; lines -= 8) {
+            *out++ = line; *out++ = line; *out++ = line; *out++ = line;
+            *out++ = line; *out++ = line; *out++ = line; *out++ = line;
+        }
+        while (lines--) *out++ = line;
+    }
+    DMA_queueDma(DMA_VRAM, sky_scroll, VDP_HSCROLL_TABLE + SKY_FIRST_LINE * 4, sizeof sky_scroll / 2, 2);
+    sync_lightning(g);
 }
 
 static void render(Game *g)
@@ -485,9 +568,8 @@ static void render(Game *g)
     SPR_setVisibility(g->sprite, g->health.invulnerable > 0 && !g->health.stun && (g->health.invulnerable & 1) ?
                                  HIDDEN : VISIBLE);
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
-    /* MAP wraps source blocks itself. Modulo here makes a one-pixel crossing
-       look like a 511-pixel teleport and queues a full plane redraw. */
-    MAP_scrollTo(g->background, 0, g->room->background_scroll_height ? g->camera.y : 0);
+    if (g->room->sky) render_sky(g);
+    else MAP_scrollTo(g->background, 0, 0);
     SPR_setPosition(g->sprite, x - g->camera.x - SAMUS_DRAW_X, y - g->camera.y - SAMUS_DRAW_Y);
     if (animation != g->animation) {
         if (g->animation != 0xFFFF && walk_row(animation) && walk_row(g->animation))
@@ -851,8 +933,13 @@ static bool load_room_maps(Game *g)
     if (g->foreground) MAP_setDataPatchCallback(g->foreground, patch_map);
     tile += g->room->tileset_fg->numTile;
     VDP_loadTileSet(g->room->tileset_bg, tile, CPU);
-    g->background = MAP_create(g->room->map_bg, BG_B, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, tile));
-    return g->foreground && g->background;
+    /* Each line of a sky scrolls on its own. */
+    VDP_setScrollingMode(g->room->sky ? HSCROLL_LINE : HSCROLL_PLANE, VSCROLL_PLANE);
+    g->sky_row = -1;
+    memset(g->sky_drift, 0, sizeof g->sky_drift);
+    g->lightning = 0;
+    if (!g->room->sky) g->background = MAP_create(g->room->map_bg, BG_B, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, tile));
+    return g->foreground && (g->room->sky || g->background);
 }
 
 static void release_room_sprites(Game *g)
@@ -936,7 +1023,7 @@ static bool create_room_sprites(Game *g)
 static bool start(Game *g, u16 room_index, const MmSave *save)
 {
     int i, x, y;
-    bool doors_ready;
+    bool doors_ready, maps_ready;
     const room_def *room = room_get(room_index);
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
     g->input.previous = 0; g->pal_phase = 0; g->frame = 0; g->over = FALSE;
@@ -973,14 +1060,14 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     VDP_loadFont(&hud_font, CPU);
     PAL_setPalette(PAL0, g->room->palette_fg->data, CPU);
     PAL_setPalette(PAL1, g->room->palette_bg->data, CPU);
-    load_room_maps(g);
+    maps_ready = load_room_maps(g);
     g->suit_colors = suit_colors(g);
     PAL_setPalette(PAL2, g->suit_colors, CPU);
     doors_ready = create_room_sprites(g);
     /* Explicit depths keep the complete door frame in front of Samus and shots. */
     g->sprite = SPR_addSprite(&player_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
     if (g->sprite) SPR_setDepth(g->sprite, SPR_MAX_DEPTH - 1);
-    if (!g->foreground || !g->background || !g->sprite || !doors_ready) {
+    if (!maps_ready || !g->sprite || !doors_ready) {
         release_room_sprites(g);
         if (g->foreground) MEM_free(g->foreground);
         if (g->background) MEM_free(g->background);
@@ -1000,7 +1087,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
             while (i > 0) SPR_releaseSprite(g->beam_sprites[--i]);
             SPR_releaseSprite(g->sprite);
             release_room_sprites(g);
-            MEM_free(g->foreground); MEM_free(g->background);
+            MEM_free(g->foreground); if (g->background) MEM_free(g->background);
             SYS_enableInts();
             return FALSE;
         }
@@ -1012,7 +1099,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
         for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_releaseSprite(g->beam_sprites[i]);
         SPR_releaseSprite(g->sprite);
         release_room_sprites(g);
-        MEM_free(g->foreground); MEM_free(g->background);
+        MEM_free(g->foreground); if (g->background) MEM_free(g->background);
         SYS_enableInts();
         return FALSE;
     }
@@ -1028,7 +1115,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
             for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_releaseSprite(g->beam_sprites[i]);
             SPR_releaseSprite(g->sprite);
             release_room_sprites(g);
-            MEM_free(g->foreground); MEM_free(g->background);
+            MEM_free(g->foreground); if (g->background) MEM_free(g->background);
             SYS_enableInts();
             return FALSE;
         }
@@ -1062,9 +1149,10 @@ void game_end(Game *g)
     XGM2_stopPCM(SOUND_PCM_CH2);
     XGM2_stopPCM(SOUND_PCM_CH3);
     MAP_release(g->foreground);
-    MAP_release(g->background);
+    if (g->background) MAP_release(g->background);
     g->foreground = g->background = NULL;
     SPR_end();
+    VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
     SYS_doVBlankProcess(); /* Sends the empty sprite list. */
 }
 
@@ -1103,7 +1191,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     SPR_setVisibility(g->charge_sprite, HIDDEN);
     release_room_sprites(g);
     MAP_release(g->foreground);
-    MAP_release(g->background);
+    if (g->background) MAP_release(g->background);
     g->foreground = g->background = NULL;
     SYS_disableInts();
     enter_room(g, room, room_index, spawn.x, spawn.y, open_door);

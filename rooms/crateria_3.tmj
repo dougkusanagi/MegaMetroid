@@ -24,11 +24,6 @@
    "value": "maps/crateria/bg-92B3.png"
   },
   {
-   "name": "background_scroll_height",
-   "type": "int",
-   "value": 0
-  },
-  {
    "name": "world_node",
    "type": "string",
    "value": "92B3"

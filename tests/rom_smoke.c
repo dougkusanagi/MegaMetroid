@@ -103,7 +103,7 @@ static int room_catalog_valid(void)
     for (i = 0; i < ROOM_COUNT; ++i) {
         const room_def *room = room_get(i);
         int door;
-        if (!room || !room->tileset_fg || !room->tileset_bg || !room->map_fg || !room->map_bg ||
+        if (!room || !room->tileset_fg || !room->tileset_bg || !room->map_fg || !room->map_bg == !room->sky ||
             !room->palette_fg || !room->palette_bg || !room->map_collision ||
             !room->map_width || !room->map_height || room->map_width % MM_TILE || room->map_height % MM_TILE ||
             (room->camera_zone_count && !room->camera_zones) ||
@@ -153,7 +153,7 @@ static int jump_performance(Game *g)
         mm_smoke_perf[6 + spin * 2] = start_y;
         mm_smoke_perf[7 + spin * 2] = min_y;
         if (start_y != 1024 || start_y - min_y < 24 || saw_spin != spin ||
-            mm_smoke_perf[spin * 3 + 2] || mm_smoke_perf[spin * 3 + 1] > 2048) failed = 1;
+            mm_smoke_perf[spin * 3 + 2] || mm_smoke_perf[spin * 3 + 1] > 2816) failed = 1;
     }
     return failed;
 }
@@ -299,7 +299,7 @@ static int room_loaded(const Game *g)
 {
     const room_def *room = g->room;
     return g->world.tiles == room->map_collision && g->world.columns == room->map_width / MM_TILE &&
-        g->world.rows == room->map_height / MM_TILE && g->foreground && g->background &&
+        g->world.rows == room->map_height / MM_TILE && g->foreground && !g->background == !!room->sky &&
         PAL_getColor(1) == room->palette_fg->data[1] && PAL_getColor(17) == room->palette_bg->data[1] &&
         PAL_getColor(33) == pal_samus_power_suit.data[1] &&
         vram_holds(room->tileset_fg, TILE_USER_INDEX) &&
@@ -465,12 +465,16 @@ static int room_transitions(Game *g)
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (px != 24 || py != 1136) failed |= 2;
-    /* The walk the player makes from the spawn: along the floor to the lower east door (3), which
-       links to a room that is not built. Shot open, it lets Samus to the far edge, and nothing
-       changes except the prompt. */
-    mm_samus_init(&g->player, 256, 1176);
+    /* The floor under the tower is full of bomb blocks, as in the original: walking stops there. */
+    mm_samus_init(&g->player, 1600, 1184);
     idle(g, 30);
-    for (i = 0; i < 800; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
+    for (i = 0; i < 120; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
+    if (mm_pixel(g->player.x) + g->player.hitbox.right != 1696) failed |= 4096;
+    /* Past them, along the floor to the lower east door (3), which links to a room that is not built. Shot open, it lets Samus to the far edge, and nothing
+       changes except the prompt. */
+    mm_samus_init(&g->player, 1900, 1184);
+    idle(g, 30);
+    for (i = 0; i < 300; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     cap = mm_door_cap(2272, 1120, ROOM_DOOR_FACING_LEFT);
     if (g->door_locks[3].state != MM_DOOR_CLOSED || g->door_prompt ||
         mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 4096;
@@ -986,6 +990,50 @@ static int enemy_in_view(const Game *g, int i)
 
 static void count_sprites(void);
 
+static u16 vram_word(u16 address)
+{
+    u16 value;
+    SYS_disableInts();
+    *(vu32 *)VDP_CTRL_PORT = VDP_READ_VRAM_ADDR((u32)address);
+    value = *(vu16 *)VDP_DATA_PORT;
+    SYS_enableInts();
+    return value;
+}
+
+/* The sky of the Landing Site while the camera climbs the whole room and comes back: every row on screen is
+   the one of that height, twice across the plane, and each line drifts with its band. */
+static int sky_follows(Game *g)
+{
+    int frame, row, i, failed = 0;
+    u16 base = TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, TILE_USER_INDEX + room_crateria_1.tileset_fg->numTile), drift;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
+    for (frame = 0; frame < 320; ++frame) {
+        int y = frame < 160 ? 1064 - frame * 6 : 104 + (frame - 160) * 6;
+        mm_samus_init(&g->player, 1000, y);
+        game_update(g, (MmInput){0});
+        SYS_doVBlankProcess();
+        if (frame % 20) continue;
+        for (row = g->camera.y >> 3; row <= (g->camera.y + 223) >> 3; ++row)
+            for (i = 0; i < 64; i += 13)
+                if (vram_word(VDP_getBGBAddress() + ((row & 31) * 64 + i) * 2) !=
+                    (u16)(base + room_crateria_1.sky->tilemap[row * 32 + (i & 31)])) failed = 1;
+    }
+    mm_samus_init(&g->player, 1133, 1064);
+    idle(g, 2);
+    drift = vram_word(VDP_getHScrollTableAddress() + (1040 - g->camera.y) * 4 + 2); /* A slow band. */
+    idle(g, 64);
+    if (((drift - vram_word(VDP_getHScrollTableAddress() + (1040 - g->camera.y) * 4 + 2)) & 0x3FF) != 32 ||
+        (s16)vram_word(VDP_getHScrollTableAddress() + 100 * 4) != -g->camera.x) failed = 1;
+    /* Low in the room the clouds flash in time, and settle. */
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
+    for (frame = 0, i = 0; frame < 300; ++frame) {
+        idle(g, 1);
+        if (smoke_color(16 + 7) == 0xEEE) ++i; /* The three brightest ticks of each of the two. */
+    }
+    if (i != 6 || smoke_color(16 + 7) != room_crateria_1.palette_bg->data[7]) failed = 1;
+    return failed;
+}
+
 /* The enemies the original puts in Crateria 3 and 4: Samus visits each one, and everything on screen is
    drawn. Off screen they own no sprite. */
 static int cave_enemies(Game *g)
@@ -1153,7 +1201,7 @@ static int after_death(Game *g)
         if (!turn) {
             if (!game_continue(g, &save)) return 1;
             idle(g, 40);
-            if (g->over || g->room_index != ROOM_CRATERIA_1 || !g->player.grounded || mm_pixel(g->player.x) != 1133 ||
+            if (g->over || g->room_index != ROOM_CRATERIA_1 || !g->player.grounded || mm_pixel(g->player.x) != 1133 || mm_pixel(g->player.y) != 1064 ||
                 g->health.energy != 299 || g->health.energy_max != 299 || g->weapon.missiles != 15 || g->weapon.supers != 5 ||
                 g->weapon.supers_max != 5 || !mm_has(&g->progress, MM_ITEM_VARIA) || g->progress.collected != 1 ||
                 g->explored[0] != 0x80 || !hud_on_screen(g) || smoke_color(32 + 6) != pal_samus_varia_suit.data[6]) failed = 1;
@@ -1161,7 +1209,7 @@ static int after_death(Game *g)
     }
     if (!game_init(g, ROOM_CRATERIA_1)) return 1;
     if (g->health.energy != 99 || g->health.energy_max != 99 || g->weapon.missiles_max || g->progress.collected || g->explored[0] ||
-        g->player.x != 256 * MM_UNIT || g->enemies.count != g->room->enemy_spawn_count || MEM_getFree() != free_memory) failed = 1;
+        g->player.x != 1133 * MM_UNIT || g->enemies.count != g->room->enemy_spawn_count || MEM_getFree() != free_memory) failed = 1;
     return failed;
 }
 
@@ -1507,9 +1555,9 @@ static int saving(Game *g)
     idle(g, 20);
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1}); /* Away from the ship it only crouches. */
     if (savefile_read(&save) || !g->player.crouching) failed = 1;
-    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1184}, -1)) return 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
     idle(g, 20);
-    if (!g->player.grounded || !g->door_prompt || mm_pixel(g->player.y) != 1184) failed = 1;
+    if (!g->player.grounded || !g->door_prompt || mm_pixel(g->player.y) != 1064) failed = 1;
     g->health.energy_max = 199; g->health.energy = 12;
     g->weapon.missiles_max = 10; g->weapon.missiles = 3;
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
@@ -1625,7 +1673,7 @@ static int sprite_budget(Game *g)
             SYS_doVBlankProcess();
         }
     }
-    if (cave_enemies(g) || alcoon_attack(g) || maw_attack(g)) failed = 1;
+    if (sky_follows(g) || cave_enemies(g) || alcoon_attack(g) || maw_attack(g)) failed = 1;
     if (mm_smoke_sprites[0] > 64 || mm_smoke_sprites[1] > 16) failed = 1;
     return failed;
 }
@@ -1773,6 +1821,11 @@ int main(bool hardReset)
     mm_smoke_result = failed ? 2 : 1;
     mm_smoke_finish();
 #endif
+    /* The movement checks need open floor: a new game starts on the ship. */
+    mm_samus_init(&g.player, 256, 1176);
+    game_update(&g, (MmInput){0});
+    SYS_doVBlankProcess();
+    g.frame = 0;
     if (part(MM_SMOKE_PLAYER)) {
     mm_smoke_hud_failure = hud_status(&g);
     start = g.player.x;

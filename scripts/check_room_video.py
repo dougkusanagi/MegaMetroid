@@ -6,6 +6,7 @@ from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'tests/out'
+HUD=32
 NAMES=['ship','west-lower-door','east-lower-door','west-upper-door','east-upper-door','blocks','east-lower-open-overlap','east-open-overlap','zoomer','east-exit-overlap','east-exit-overlap']
 
 
@@ -22,11 +23,13 @@ def tile_pixel(vram,attr,x,y):
 
 
 def plane(vram,base,width,height,hscroll,vscroll):
+    """hscroll: one value, or one for each of the 224 lines."""
+    across=np.broadcast_to(hscroll,224)
     result=np.zeros((224,256),dtype='uint8')
     priority=np.zeros((224,256),dtype=bool)
     for y in range(224):
         for x in range(256):
-            px=(x-hscroll)%(width*8);py=(y+vscroll)%(height*8)
+            px=(x-int(across[y]))%(width*8);py=(y+vscroll)%(height*8)
             attr=word(vram,base+(py//8*width+px//8)*2)
             result[y,x]=tile_pixel(vram,attr,px%8,py%8)
             priority[y,x]=bool(attr&0x8000)
@@ -67,8 +70,10 @@ def main():
     for i,name in enumerate(NAMES):
         h=struct.unpack('>76H',headers[i*152:(i+1)*152]);vram=data[i*65536:(i+1)*65536]
         colors=np.array([tuple(((c>>s)&7)*32 for s in (1,5,9)) for c in h[:64]],dtype='uint8')
-        a,ap=plane(vram,h[64],h[66],h[67],word(vram,h[72]),h[73])
-        b,bp=plane(vram,h[65],h[66],h[67],word(vram,h[72]+2),h[74])
+        # The room has a sky: one scroll value a line. The game does not write those under the status bar.
+        lines=[[word(vram,h[72]+4*max(y,HUD)+2*p) for y in range(224)] for p in (0,1)]
+        a,ap=plane(vram,h[64],h[66],h[67],lines[0],h[73])
+        b,bp=plane(vram,h[65],h[66],h[67],lines[1],h[74])
         expected=np.array(fg.crop((h[68],h[69],h[68]+256,h[69]+224)))
         # Transparent pixels have no palette identity in the VDP.
         expected[(expected&15)==0]=0
@@ -82,9 +87,8 @@ def main():
         for dx,dy in ((0,608),(0,1120),(2272,352),(2272,1120)):
             lips |= (xx>=dx)&(xx<dx+32)&((yy>=dy-8)&(yy<dy+72))
         assert np.array_equal(ap,lips),name+': terrain priority escaped door frames'
-        expected_bg=bg[(np.arange(224)+h[69])%512,:]+16
-        expected_bg[(expected_bg&15)==0]=0
-        assert np.array_equal(b,expected_bg),name+': sky scroll/palette mismatch'
+        expected_bg=np.array([np.roll(bg[y+h[69]],lines[1][y]%256) for y in range(224)])+16
+        assert np.array_equal(b[HUD:],expected_bg[HUD:]),name+': sky scroll/palette mismatch'
         # Check every CRAM entry used in the scene against the generated palette.
         source_palette=np.array(fg.getpalette()[:192],dtype='uint8').reshape(64,3)
         for pixel in np.unique(np.concatenate((a.ravel(),b.ravel()))):

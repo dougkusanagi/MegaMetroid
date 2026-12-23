@@ -38,10 +38,10 @@ typedef struct {
 typedef struct room_def {
     const TileSet *tileset_fg, *tileset_bg;
     const Image *image_fg, *image_bg;
-    const MapDefinition *map_fg, *map_bg;
+    const MapDefinition *map_fg, *map_bg; /* map_bg is fixed on screen; NULL with a sky. */
+    const TileMap *sky; /* 32 tiles wide, follows the camera and drifts in bands. */
     const Palette *palette_fg, *palette_bg;
     u16 map_width, map_height;
-    u16 background_scroll_height; /* 0: fixed; nonzero: continuous camera Y, MAP wraps its resource. */
     const u8 *map_collision;
     Vect2D_s16 player_initial_pos;
     const MmCameraZone *camera_zones;

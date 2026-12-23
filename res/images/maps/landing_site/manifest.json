@@ -38,7 +38,7 @@
   "limits": [
     "Door underlay preserved; full doors rendered by sprites. Ship is static.",
     "Per-tile palette choice approximates object colors to four CRAM banks.",
-    "Original beam colors preserved at 3-bit VDP precision; neutral sky shades kept grey.",
+    "Original beam colors preserved at 3-bit VDP precision; sky shades reduced to three greys.",
     "Existing collision grid retained; ship is decorative."
   ]
 }

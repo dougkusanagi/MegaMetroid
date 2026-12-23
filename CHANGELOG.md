@@ -10,6 +10,33 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 14:05:00 −03:00 (America/Sao_Paulo) — Landing Site fiel à ROM original
+
+### Corrigido
+
+- O céu do Landing Site não repete mais o horizonte no alto da sala: agora são as cinco telas da ROM original.
+- As pedras e o horizonte do Landing Site são verde-azulados, como no original, e não verdes.
+- A nave é sólida, e o alto do poço é fechado.
+
+### Adicionado
+
+- Faixas de nuvens que deslizam em velocidades próprias e relâmpagos quando a Samus está na parte baixa da sala.
+- Vinte blocos de bomba do original: sob a torre e na saída da caverna superior esquerda.
+
+### Melhorado
+
+- O jogo novo começa em cima da nave, e salvar é na escotilha. As bombas provisórias mudaram para a Crateria 4, porque o
+  lado leste agora só abre com elas ou com o salto de parede.
+
+### Validação
+
+- Colisão comparada com os blocos da ROM; a altura e as cores, com as capturas arquivadas do original.
+- Teste novo na ROM: a câmera sobe e desce a sala inteira, e cada linha do céu na memória de vídeo é a daquela altura.
+- Núcleo no host, smoke completo no BlastEm (GDB, acelerado, sem áudio, headless) e `--capture-scenes`: PASS. Landing Site
+  sem quadros perdidos nos seis cenários medidos.
+- Limites: falta a chuva (B25), os tetos inclinados são degraus (B24) e o céu tem quatro cinzas em vez de oito (B26).
+- Capturas em `docs/capturas/2026-12-23-landing-site-ceu.png`.
+
 ## 2026-12-23 13:44:00 −03:00 (America/Sao_Paulo) — Yapping Maws na Crateria 3
 
 ### Adicionado

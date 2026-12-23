@@ -101,7 +101,6 @@ const room_def room_crateria_3 = {
     .palette_bg = &crateria_3_bg_palette,
     .map_width = 1280,
     .map_height = 256,
-    .background_scroll_height = 0,
     .map_collision = &map_collision_crateria_3[0][0],
     .player_initial_pos = {1216, 112},
     .camera_zones = crateria_3_camera_zones,

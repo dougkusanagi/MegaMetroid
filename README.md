@@ -22,14 +22,12 @@ Pipeline de extração e importação de sprites: [`docs/SPRITES.md`](docs/SPRIT
 Histórico de correções, melhorias e adições: [`CHANGELOG.md`](CHANGELOG.md).
 
 O Landing Site usa a arte nova de Crateria: paredes e vegetação restauradas,
-céu baseado no original, quatro portas azuis fechadas, base de blocos e a nave.
-O scroll do fundo foi corrigido para evitar redraw completo e travadas nas emendas.
+quatro portas azuis fechadas e a nave. O céu é o da ROM original, com as cinco telas de altura, as faixas de nuvens que
+deslizam e os relâmpagos; falta a chuva. Blocos de bomba fecham a passagem sob a torre, como no original.
 As portas azuis abrem com um tiro e só deixam passar depois de terminar a abertura; a porta
 do outro lado já fica aberta quando Samus chega. A tampa usa os cinco quadros originais da
-abertura. A nave ainda
-não tem colisão. Embaixo do centro dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
-pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria do cartucho. O ponto inicial da Samus foi mantido; caminhe
-para a direita até o centro da sala para ver a nave. Há adaptação de cores às
+abertura. O jogo começa em cima da nave. Na escotilha dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
+pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria do cartucho. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 
 A porta leste superior do Landing Site leva à Crateria 2. A leste inferior ainda
@@ -65,7 +63,7 @@ não apaga o save, que só muda quando você salva de novo. Sem energia, o jogo 
 | C | Pular |
 | Y / Z | Mirar na diagonal acima / abaixo (6 botões) |
 | MODE ou X | Trocar de arma (6 botões) |
-| ↓ embaixo da nave | Salvar e recarregar |
+| ↓ na escotilha da nave | Salvar e recarregar |
 
 Em controles de 3 botões não há troca de arma nem mira diagonal parada.
 
@@ -94,8 +92,8 @@ Com as bombas, **A** em bola deixa uma bomba, que explode depois de um segundo e
 O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pisca enquanto está invulnerável.
 Com o **salto espacial**, aperte C de novo durante a queda do pulo giratório para subir outra vez. O **ataque giratório**
 destrói inimigos e blocos de bomba ao tocar. Com menos de 30 de energia, a Samus parada fica ofegante.
-Tanque de energia, tanque de mísseis, os três raios, os dois giros, bombas, botas de salto alto e traje Varia (metade do dano) estão na
-Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
+Tanque de energia, tanque de mísseis, os três raios, os dois giros, botas de salto alto e traje Varia (metade do dano) estão na
+Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. As bombas estão na Crateria 4, perto da porta leste: sem elas, a passagem sob a torre do Landing Site não abre. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;
 no chão, volta para agachada se houver espaço. Outro toque de ↑ levanta. Segurar ↑
@@ -133,7 +131,7 @@ Skrees e dois Rippers na Crateria 4. O Zoomer percorre chão, paredes e teto; o 
 mergulha quando a Samus passa perto e enterra no chão; o Ripper voa em altura fixa; o Waver voa em onda. A Crateria 2 é a
 sala da bomba de força do original, com três Alcoons, que saltam de dentro dos pilares e cospem fogo. O Landing Site não tem inimigos, como no original.
 A Crateria 3 tem também quatro Yapping Maws, plantas presas ao teto e ao chão: elas agarram a Samus sem ferir e a soltam depois. Presa, ela só pode atirar.
-As Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
+O Landing Site e as Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
 A bola continua bola ao atravessar uma porta.
 O sprite da Samus usa as poses originais do jogo (parada, andando, pulando, girando, agachando, em bola, mirando e atirando, cada uma com desenho próprio para a esquerda). Ver a etapa 3.2 em `docs/HISTORICO.md`.
 

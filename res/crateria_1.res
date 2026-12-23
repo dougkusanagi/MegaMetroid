@@ -9,4 +9,4 @@ TILESET	crateria_1_fg_tileset	"images/maps/landing_site/foreground.png"	NONE
 TILESET	crateria_1_bg_tileset	"images/maps/landing_site/background.png"	BEST
 
 MAP	crateria_1_fg_map	"images/maps/landing_site/foreground.png"	crateria_1_fg_tileset	BEST
-MAP	crateria_1_bg_map	"images/maps/landing_site/background.png"	crateria_1_bg_tileset	BEST
+TILEMAP	crateria_1_bg_map	"images/maps/landing_site/background.png"	crateria_1_bg_tileset	NONE

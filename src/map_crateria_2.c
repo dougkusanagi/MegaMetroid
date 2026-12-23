@@ -58,7 +58,6 @@ static const RoomEnemySpawn crateria_2_enemies[] = {
 static const MmItem crateria_2_items[] = {
     {MM_ITEM_MISSILE_TANK, 0, 464, 112},
     {MM_ITEM_ENERGY_TANK, 1, 440, 128},
-    {MM_ITEM_BOMBS, 2, 96, 176},
     {MM_ITEM_HIGH_JUMP, 3, 152, 176},
     {MM_ITEM_VARIA, 4, 200, 160},
     {MM_ITEM_CHARGE, 5, 232, 176},
@@ -79,7 +78,6 @@ const room_def room_crateria_2 = {
     .palette_bg = &crateria_2_bg_palette,
     .map_width = 512,
     .map_height = 256,
-    .background_scroll_height = 0,
     .map_collision = &map_collision_crateria_2[0][0],
     .player_initial_pos = {40, 112},
     .camera_zones = crateria_2_camera_zones,
