@@ -89,6 +89,8 @@ WAV				skree_burrow_sfx		"sound/original/skree_burrow.wav"							XGM2
 WAV				maw_bite_sfx			"sound/original/maw_bite.wav"								XGM2
 WAV				alcoon_rise_sfx			"sound/original/alcoon_rise.wav"							XGM2
 WAV				alcoon_spit_sfx			"sound/original/alcoon_spit.wav"							XGM2
+WAV				low_energy_sfx			"sound/original/low_energy.wav"								XGM2
+WAV				item_fanfare			"sound/original/item_fanfare.wav"							XGM2 6650
 WAV				bomb_sfx				"sound/Sound-Effects/explosion_cut.wav"						XGM2
 WAV				map_sfx					"sound/Sound-Effects/ui_map.wav"							XGM2
 WAV				toggle_sfx				"sound/Sound-Effects/ui_switch.wav"						XGM2

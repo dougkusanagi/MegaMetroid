@@ -40,6 +40,7 @@ typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samu
 static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1064, 16}};
 
 #define ITEM_MESSAGE_TICKS 180
+#define ITEM_NAME_TICKS 30 /* The name of an item, after the pause it makes. */
 const char *const game_item_names[MM_ITEM_COUNT] = {
     "TANQUE DE ENERGIA", "MISSEIS", "SUPER MISSEIS", "MORFOSFERA", "BOMBAS", "BOTAS DE SALTO ALTO",
     "TRAJE VARIA", "RAIO CARREGADO", "RAIO DE GELO", "RAIO DE ONDA", "SALTO ESPACIAL", "ATAQUE GIRATORIO"
@@ -1210,6 +1211,14 @@ static bool create_room_sprites(Game *g)
     return complete;
 }
 
+static void start_music(Game *g)
+{
+    XGM2_playPCMEx(music_crateria_arrival_intro, sizeof(music_crateria_arrival_intro),
+                   SOUND_PCM_CH1, 15, TRUE, FALSE); /* Half rate, like every track. */
+    g->music_looping = FALSE;
+    g->music_start = g->frame;
+}
+
 static bool start(Game *g, u16 room_index, const MmSave *save)
 {
     int i, x, y;
@@ -1220,6 +1229,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     g->door_prompt = NULL; g->door_prompt_ticks = 0;
     g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
     g->item_message = NULL; g->item_message_ticks = 0;
+    g->item_pause = 0; g->alarm = FALSE;
     mm_progress_init(&g->progress);
     memset(g->explored, 0, sizeof g->explored);
     mm_health_init(&g->health);
@@ -1321,8 +1331,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     VDP_setWindowVPos(FALSE, OVERLAY_ROWS);
     VDP_setTextPlane(WINDOW);
 #endif
-    XGM2_playPCMEx(music_crateria_arrival_intro, sizeof(music_crateria_arrival_intro),
-                   SOUND_PCM_CH1, 15, TRUE, FALSE); /* Half rate, like every track. */
+    start_music(g);
     render(g);
     SYS_doVBlankProcess();
     return TRUE;
@@ -1336,7 +1345,8 @@ void game_pause(Game *g)
 {
     XGM2_stopPCM(SOUND_PCM_CH2);
     XGM2_stopPCM(SOUND_PCM_CH3);
-    g->spin_silenced = g->player.spin_jumping; /* Its loop comes back by itself. */
+    g->spin_silenced = g->player.spin_jumping; /* Its loop comes back by itself, and so does the alarm. */
+    g->alarm = FALSE;
 }
 
 void game_resume(Game *g, u16 *colors, u16 tiles)
@@ -1644,7 +1654,8 @@ static void collect_items(Game *g, MmRect body)
         g->item_sprites[i] = NULL;
         mm_progress_apply(&g->progress, &g->player, &g->weapon);
         g->item_message = game_item_names[item->kind];
-        g->item_message_ticks = ITEM_MESSAGE_TICKS;
+        g->item_message_ticks = ITEM_NAME_TICKS;
+        g->item_pause = MM_ITEM_PAUSE_TICKS;
         g->sounds |= MM_SOUND_ITEM;
     }
 }
@@ -1654,6 +1665,22 @@ static void play_spin(const Game *g)
     if (mm_has(&g->progress, MM_ITEM_SCREW_ATTACK))
         XGM2_playPCMEx(screw_sfx, sizeof(screw_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
     else XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+}
+
+/* The low energy alarm loops on Samus's channel while nothing else is there: any other sound of hers takes the
+   channel, and the alarm comes back once it has played. */
+static void sound_alarm(Game *g, MmPose pose_before)
+{
+    MmPose pose = g->player.pose;
+    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_HURT) || g->player.spin_jumping ||
+        (pose != pose_before && (pose == MM_POSE_LAND || pose == MM_POSE_SPIN_LAND || pose_before == MM_POSE_SPIN))) g->alarm = FALSE;
+    else if (g->health.energy > MM_ALARM_ENERGY || g->health.dead) {
+        if (g->alarm) XGM2_stopPCM(SOUND_PCM_CH2);
+        g->alarm = FALSE;
+    } else if (!g->alarm && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH2_MSK)) {
+        XGM2_playPCMEx(low_energy_sfx, sizeof(low_energy_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
+        g->alarm = TRUE;
+    }
 }
 
 /* PCM sound effects from res/sound/Sound-Effects. XGM2 has three PCM channels: channel 1 stays
@@ -1715,8 +1742,6 @@ static void play_sounds(Game *g, MmPose pose_before)
         XGM2_playPCMEx(energy_sfx, sizeof(energy_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_AMMO)
         XGM2_playPCMEx(ammo_sfx, sizeof(ammo_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
-    if (g->sounds & MM_SOUND_ITEM)
-        XGM2_playPCMEx(item_sfx, sizeof(item_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_HURT)
         XGM2_playPCMEx(hurt_sfx, sizeof(hurt_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     /* A pickup in the middle of a spin silences its loop; it returns once the pickup has played. The
@@ -1727,13 +1752,18 @@ static void play_sounds(Game *g, MmPose pose_before)
         play_spin(g);
         g->spin_silenced = FALSE;
     }
+    sound_alarm(g, pose_before);
+    if (g->sounds & MM_SOUND_ITEM) { /* Alone: everything else stops. */
+        game_pause(g);
+        XGM2_playPCMEx(item_fanfare, sizeof(item_fanfare), SOUND_PCM_CH1, 15, TRUE, FALSE);
+    }
 }
 
 /* Crateria music: the intro once, then the loop body with the driver's loop on. The driver takes a
    moment to report a new sample as playing, so the intro is not polled in its first half second. */
 void game_music(Game *g)
 {
-    if (g->music_looping || g->frame < 30 || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
+    if (g->item_pause || g->music_looping || g->frame - g->music_start < 30 || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
     XGM2_playPCMEx(music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
                    SOUND_PCM_CH1, 15, TRUE, TRUE);
     g->music_looping = TRUE;
@@ -1744,6 +1774,11 @@ void game_update(Game *g, MmInput input)
     u16 steps = 1, row, i;
     /* A 60 Hz simulation also runs at the same speed on a 50 Hz console. */
     if (SYS_isPAL() && ++g->pal_phase == 5) { steps = 2; g->pal_phase = 0; }
+    if (g->item_pause) { /* The picture stays as it is, with the item's name on it. */
+        g->item_pause = g->item_pause > steps ? g->item_pause - steps : 0;
+        if (!g->item_pause) start_music(g);
+        return;
+    }
     while (steps--) {
         MmPose pose_before = g->player.pose;
         int selected_before = g->weapon.selected, station;
@@ -1831,7 +1866,7 @@ void game_frame(Game *g)
     u16 buttons = JOY_readJoypad(JOY_1);
     u16 pressed = buttons & ~g->input.previous;
     MmInput input;
-    if (pressed & BUTTON_START) { pause_screen(g); return; }
+    if ((pressed & BUTTON_START) && !g->item_pause) { pause_screen(g); return; }
     input = mm_input(&g->input, buttons, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_C);
     input.run_held = (buttons & BUTTON_B) != 0;
     input.shoot_held = (buttons & BUTTON_A) != 0;

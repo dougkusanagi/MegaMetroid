@@ -43,6 +43,7 @@
 #define ALCOON_DRAW_X 12
 #define ALCOON_DRAW_Y 4
 #define FIREBALL_FRAME_TICKS 3
+#define MM_ITEM_PAUSE_TICKS 360 /* How long an item stops the game, as in the original. */
 /* Yapping Maw: open, half open and closed pincers facing up, up and right, and right; flips do the rest. */
 #define MAW_FRAME_COUNT 9
 #define MAW_DRAW 8
@@ -114,6 +115,9 @@ typedef struct {
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */
     u16 spin_ticks; /* Render ticks in the current spin frame. */
     u16 sounds; /* MM_SOUND_* of the last tick. */
+    u16 item_pause; /* Ticks left with the game still, while the fanfare of an item plays. */
+    bool alarm; /* The low energy alarm is looping on Samus's channel. */
+    u32 music_start; /* frame at which the music last started. */
     bool spin_silenced; /* Another sound took the spin loop's channel; the loop returns after it. */
     bool music_looping; /* The music intro has ended and the loop body is playing. */
     u16 pal_phase;

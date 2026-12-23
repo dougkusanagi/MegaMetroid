@@ -24,8 +24,11 @@ SOUNDS = {
     'maw_bite': (2, 0x2F, 1, 13300, 0.6),
     'alcoon_rise': (2, 0x5E, 1, 13300, 0.8),
     'alcoon_spit': (2, 0x3F, 1, 13300, 0.8),
+    'low_energy': (3, 2, 4, 13300, 0.4),
+    'item_fanfare': (0, 2, 7, 6650, 0.9),
 }
-LOOPS = {}
+# Name: turns of the repeated part to keep, shortest period to look for (samples at RATE).
+LOOPS = {'low_energy': (4, 1600)}
 MUSIC_SETS = {}
 
 

@@ -7,6 +7,8 @@
 #define MM_HIT_INVULNERABLE_TICKS 96
 /* Below this much energy Samus stands tired (public disassembly; not measured). */
 #define MM_LOW_ENERGY 30
+/* From this much energy down the alarm sounds. */
+#define MM_ALARM_ENERGY 30
 /* Knockback: horizontal push away from the source, and the upward kick, in Q24.8 px/tick. */
 #define MM_HIT_KNOCK_VX 512
 #define MM_HIT_KNOCK_VY (-768)

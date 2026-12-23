@@ -12,6 +12,15 @@
 #include "out/sm_land_shoot.h"
 #include "out/sm_moonwalk.h"
 
+/* An item stops the game for 6 s. Only the check of the items waits for it: the others would measure a still game. */
+static bool items_wait;
+static void update(Game *g, MmInput input)
+{
+    game_update(g, input);
+    if (!items_wait) g->item_pause = 0;
+}
+#define game_update update
+
 #ifndef MM_SMOKE_ROOM
 #define MM_SMOKE_ROOM ROOM_CRATERIA_1
 #endif
@@ -1390,11 +1399,12 @@ static int contact_damage(Game *g)
    shows on the bar with its name below, and is still gone after leaving and coming back. */
 static int item_pickups(Game *g)
 {
-    int failed = 0, i;
+    int failed = 0, i, wait;
     if (!game_change_room(g, ROOM_CRATERIA_2, room_crateria_2.player_initial_pos, -1)) return 1;
     mm_health_init(&g->health);
     g->health.energy = 40;
     g->weapon.missiles = g->weapon.missiles_max = 0;
+    items_wait = TRUE;
     for (i = 0; i < g->room->item_count; ++i) {
         const MmItem *item = &g->room->items[i];
         Sprite *sprite = g->item_sprites[i];
@@ -1407,10 +1417,21 @@ static int item_pickups(Game *g)
             !(g->sounds & MM_SOUND_ITEM) || !g->item_message || g->door_prompt != g->item_message ||
             VDP_getReg(18) != MM_HUD_MESSAGE_ROW + 1) failed = 1;
         if (item->kind >= MM_ITEM_MORPH_BALL && g->progress.abilities != (abilities | 1 << item->kind)) failed = 1;
+        /* The game stands still, message included, until the fanfare ends. The first item waits it all. */
+        if (g->item_pause != MM_ITEM_PAUSE_TICKS) failed = 1;
+        {
+            u32 clock = g->frame;
+            for (wait = 0; wait <= MM_ITEM_PAUSE_TICKS && g->item_pause; ++wait) {
+                game_update(g, (MmInput){.axis = 1});
+                if (i) g->item_pause = 0; else SYS_doVBlankProcess();
+            }
+            if (g->frame != clock || (!i && (wait > MM_ITEM_PAUSE_TICKS || wait < 300 || g->music_looping))) failed = 1;
+        }
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
         if (g->sounds & MM_SOUND_ITEM) failed = 1;
     }
+    items_wait = FALSE;
     if (g->health.energy != 199 || g->weapon.missiles != MM_TANK_MISSILES || !hud_on_screen(g) ||
         window_cell(MM_HUD_TANK_COLUMN, 2) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_TANK_FULL) ||
         window_cell(MM_HUD_MISSILE_COLUMN, 1) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_MISSILE_OFF))
@@ -1566,6 +1587,10 @@ static int spin_upgrades(Game *g)
     idle(g, 40);
     g->health.energy = MM_LOW_ENERGY; idle(g, 1);
     if ((g->animation & ~1) != PLAYER_ANIM_STAND_R) failed = 1;
+    g->health.energy = MM_LOW_ENERGY - 1; idle(g, 90);
+    if (!g->alarm) failed = 1;
+    g->health.energy = MM_ALARM_ENERGY + 1; idle(g, 1);
+    if (g->alarm) failed = 1;
     g->health.energy = MM_LOW_ENERGY - 1; idle(g, 1);
     if ((g->animation & ~1) != PLAYER_ANIM_LOW_HEALTH_R) failed = 1;
     game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess(); idle(g, 20);

@@ -24,6 +24,8 @@ extern const u8 skree_burrow_sfx[5632];
 extern const u8 maw_bite_sfx[4096];
 extern const u8 alcoon_rise_sfx[5120];
 extern const u8 alcoon_spit_sfx[2816];
+extern const u8 low_energy_sfx[14848];
+extern const u8 item_fanfare[37632];
 extern const u8 bomb_sfx[3840];
 extern const u8 map_sfx[3072];
 extern const u8 toggle_sfx[5376];

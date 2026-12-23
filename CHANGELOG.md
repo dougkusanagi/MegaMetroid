@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 20:05:00 −03:00 (America/Sao_Paulo) — Fanfarra dos itens e alarme de pouca energia
+
+### Adicionado
+
+- Pegar um item para o jogo por 6 segundos, como no original, com o nome na barra e a fanfarra. Depois a música da sala recomeça.
+- Com 30 de energia ou menos, o alarme do original toca em laço. Ele se cala no giro e nos outros sons da Samus e volta em seguida.
+
+Limite: os sons foram conferidos pelo sinal gerado, não de ouvido.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, sem quadros perdidos nos
+11 cenários (folga mínima de 11 linhas). O smoke confere a duração da pausa, o jogo parado e quando o alarme começa e para.
+
 ## 2026-12-23 20:02:00 −03:00 (America/Sao_Paulo) — Sons dos inimigos e fragmentos do Skree
 
 ### Adicionado

@@ -1054,3 +1054,8 @@ vem dos dados da pausa na ROM (`$B6:8000`, mapas em `$B6:E000` e `$B6:E800`, sil
 de som do original a partir do estado salvo para o título: biblioteca 2, números `$5B`, `$5C`, `$2F`, `$5E` e `$3F`. Os
 fragmentos usam a lista de projéteis das bolas de fogo (8 lugares) e atravessam paredes, como no original. Criar os quatro
 sprites no mesmo quadro perdia um quadro sob os três Skrees; agora entra um por quadro.
+
+**Fanfarra e alarme** (2026-12-23, B30 e B14). A pausa dura 360 ticks (`$0168` no original) e não tem como pular; START é
+ignorado nela. A fanfarra é a faixa 2 do programa de som e o alarme é o som 2 da biblioteca 3, em quatro voltas do período de
+0,279 s. O alarme divide o canal 2 com os sons da Samus e só entra com o canal livre. No smoke, só o teste dos itens espera a
+pausa; os outros a cancelam, porque mediriam um jogo parado.
