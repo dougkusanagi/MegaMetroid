@@ -188,7 +188,7 @@ lados, botão segurado, teto baixo e desmorfagem sem pulo. A ROM testa retençã
 da agachada, retorno da bola para agachada e os quadros de morfar/desmorfar
 pelo BlastEm via API. As larguras e alturas foram atualizadas na 2.8.4 abaixo.
 
-## Rampas (45°)
+## Rampas e tetos inclinados (45°)
 
 - Os tiles 2 e 3 são rampas de 45°. Em `mm_rect_blocked`, o tile 2 bloqueia a
   linha de pixels abaixo da diagonal (altura `7 - coluna`), e o tile 3 faz o
@@ -196,6 +196,9 @@ pelo BlastEm via API. As larguras e alturas foram atualizadas na 2.8.4 abaixo.
   lógica separada de rampa.
 - `mm_move` sobe 1 px por passo de 1 px quando está no chão, nos dois sentidos,
   então a Samus sobe e desce rampas de 45° sem quicar.
+- Os tiles 4 e 5 são tetos que descem para a direita e para a esquerda (ADR 0007). No ar, andar contra um deles desce
+  1 px por pixel e mantém `vx`; subir contra ele zera `vy`. Regra lida no disassembly público, não medida no Mesen.
+- `ceilings()` confere o formato pixel a pixel, e `ceilings_real()` salta sob cada um dos 558 tiles das quatro salas.
 - O teste `slope_sweep()` cai sobre cada superfície de rampa de Crateria 1 que cabe
   no hitbox em pé, anda para a direita, para a esquerda e para a direita de novo.
   Resultado: 71 superfícies percorridas, 0 paradas indevidas e 0 quadros no ar com

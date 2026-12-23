@@ -121,16 +121,16 @@ static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
     e->turns = 0;
     e->grounded = 1;
     before = mm_pixel(vertical ? e->y : e->x);
-    if (e->back == MM_BACK_UP) { /* Ramps are floors: they take 3/4 of the speed and lift it a pixel at a time. */
-        int tile = mm_tile(w, (mm_pixel(e->x) + (e->hitbox.left + e->hitbox.right) / 2) / MM_TILE,
-                           (mm_pixel(e->y) + e->hitbox.bottom - 1) / MM_TILE);
-        if (tile == 2 || tile == 3) along = along * 3 / 4;
+    if (!vertical) { /* Slopes take 3/4 of the speed and move it a pixel at a time away from them. */
+        int floor = e->back == MM_BACK_UP, tile = mm_tile(w, (mm_pixel(e->x) + (e->hitbox.left + e->hitbox.right) / 2) / MM_TILE,
+            (mm_pixel(e->y) + (floor ? e->hitbox.bottom - 1 : e->hitbox.top)) / MM_TILE);
+        if (floor ? tile == 2 || tile == 3 : tile == 4 || tile == 5) along = along * 3 / 4;
     }
     if (slide(w, e, vertical ? 0 : along, vertical ? along : 0)) {
         e->grounded = 0;
-        if (e->back == MM_BACK_UP) {
+        if (!vertical) {
             int y = e->y;
-            e->y -= MM_UNIT;
+            e->y += e->back == MM_BACK_UP ? -MM_UNIT : MM_UNIT;
             if (!slide(w, e, along < 0 ? -MM_UNIT : MM_UNIT, 0)) return;
             e->y = y;
         }

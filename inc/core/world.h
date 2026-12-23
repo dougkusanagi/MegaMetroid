@@ -49,8 +49,9 @@ typedef struct {
     const unsigned char *tiles; int columns, rows; const MmRect *solids; int solid_count;
     const unsigned char *broken; /* One flag per destructible block; NULL: none is broken. */
 } MmWorld;
-/* Tile values: 0 solid, 1 open, 2/3 slopes, and from here on the cells of destructible block 0, 1... */
-#define MM_TILE_BLOCK 4
+/* Tile values: 0 solid, 1 open, 2/3 floors that rise to the right/left, 4/5 ceilings that come down to the
+   right/left, all at 45 degrees, and from here on the cells of destructible block 0, 1... */
+#define MM_TILE_BLOCK 6
 #define MM_BLOCK_MAX 32 /* Per room. */
 
 /* Falling speeds in which a spin can jump again with the Space Jump: from the public disassembly, not

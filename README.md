@@ -117,7 +117,7 @@ O Power Beam não consome munição e mantém até três projéteis. Os raios en
 inimigo, que vira um bloco onde a Samus pode pisar; o segundo golpe fatal o quebra) e **onda** (atravessa paredes).
 Sua velocidade base é 4 px/tick na horizontal/vertical e cerca de 2,668 por eixo
 diagonal, acelerando 1/16 por eixo ativo a cada tick, como nas tabelas originais.
-Há colisão com paredes e rampas, descarte ao sair da tela e o som de tiro original.
+Há colisão com paredes, rampas e tetos inclinados, descarte ao sair da tela e o som de tiro original.
 Mísseis e super mísseis entram como armas selecionáveis pelo MODE (SELECT do SNES), com a arte original de 16×16
 nas oito direções e paleta própria (a PAL3 do beam é trocada enquanto a arma está ativa). Um jogo novo
 começa sem mísseis: eles vêm dos tanques. Um míssil abre porta azul, cinco (ou um super) abrem vermelha, e verde só aceita super.

@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 15:23:00 −03:00 (America/Sao_Paulo) — Tetos inclinados como no original
+
+### Corrigido
+
+- Os tetos e beirais inclinados das quatro salas agora são diagonais de verdade, nas posições da ROM original. No ar, a
+  Samus desliza por eles em vez de bater em degraus invisíveis. Os Zoomers também os acompanham.
+- Um buraco de 8×8 px na rocha do Landing Site foi fechado.
+
+### Validação
+
+- Regra lida no disassembly público do original; formato conferido pixel a pixel nos testes do núcleo.
+- 1.314 saltos simulados sob os 558 tiles inclinados das quatro salas: nenhum entra na rocha.
+- Núcleo no host, smoke completo no BlastEm (GDB, acelerado, sem áudio, headless) e `--capture-scenes`: PASS. Landing Site
+  sem quadros perdidos nos seis cenários.
+- Limite: no fundo da Crateria 4, entre os Zoomers, os quadros perdidos subiram de 7 para até 12 em 300 (B19).
+
 ## 2026-12-23 14:42:00 −03:00 (America/Sao_Paulo) — Chuva no Landing Site
 
 ### Adicionado

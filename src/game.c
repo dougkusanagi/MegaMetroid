@@ -51,7 +51,7 @@ static void fix_text(char *out, int value)
     sprintf(out, "%c%4d.%02d", value < 0 ? '-' : '+', a / MM_UNIT, a % MM_UNIT * 100 / MM_UNIT);
 }
 
-/* Foot tiles are the tiles just below the hitbox corners: 0 solid, 1 air, 2/3 slopes. */
+/* Foot tiles are the tiles just below the hitbox corners: 0 solid, 1 air, 2/3 slopes, 4/5 ceilings. */
 static void draw_debug_overlay(const Game *g)
 {
     char x[12], y[12], vx[12], vy[12], line[40];

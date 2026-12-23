@@ -4,12 +4,12 @@
  "tiledversion": "1.10.2",
  "name": "collision",
  "image": "collision.png",
- "imagewidth": 32,
+ "imagewidth": 48,
  "imageheight": 8,
  "tilewidth": 8,
  "tileheight": 8,
- "tilecount": 4,
- "columns": 4,
+ "tilecount": 6,
+ "columns": 6,
  "margin": 0,
  "spacing": 0,
  "tiles": [
@@ -28,6 +28,14 @@
   {
    "id": 3,
    "type": "slope_rise_left"
+  },
+  {
+   "id": 4,
+   "type": "ceiling_fall_right"
+  },
+  {
+   "id": 5,
+   "type": "ceiling_fall_left"
   }
  ]
 }

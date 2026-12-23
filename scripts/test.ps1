@@ -19,6 +19,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Crateria 3 and 4 art/collision validation failed.' }
     python scripts/build_original_rooms.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Crateria 2 art/collision validation failed.' }
+    python scripts/ceilings.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Landing Site ceiling validation failed.' }
     python tests/check_rooms.py
     if ($LASTEXITCODE -ne 0) { throw 'Room exporter validation failed.' }
     python tests/check_world.py

@@ -997,6 +997,80 @@ static void ball_stands_on_slope(void) {
     for (t = 0; t < 30; ++t) { mm_tick(&world, &b, idle_in); assert(b.grounded); }
     puts("PASS ball on a 45 degree slope stands up and stays on the surface");
 }
+/* Sloped ceilings: the shape pixel by pixel, a jump straight up stops against it, and a jump toward it slides
+   down along it with its speed, as the original does. */
+static void ceilings(void) {
+    int side, x, y, t, x0, y0, w, h;
+    for (side = 0; side < 2; ++side) {
+        reset(); tiles[10 * 64 + 10] = (unsigned char)(4 + side);
+        for (y0 = 76; y0 < 90; ++y0) for (x0 = 76; x0 < 90; ++x0) for (h = 1; h < 12; h += 2) for (w = 1; w < 12; w += 2) {
+            int expected = 0;
+            for (y = y0; y < y0 + h; ++y) for (x = x0; x < x0 + w; ++x)
+                if (x >= 80 && x < 88 && y >= 80 && y < 88 && y - 80 <= (side ? 87 - x : x - 80)) expected = 1;
+            assert(mm_rect_blocked(&world, (MmRect){x0, y0, x0 + w, y0 + h}) == expected);
+        }
+    }
+    for (side = 0; side < 2; ++side) {
+        MmBody b;
+        int slid = 0, start, direction = side ? -1 : 1, stopped = 0;
+        reset(); floor_at(30);
+        for (y = 0; y < 26; ++y) for (x = 0; x < 64; ++x) { /* Comes down from row 14 to row 23 over ten columns. */
+            int column = (side ? 63 - x : x) - 26, edge = column < 0 ? 14 : column > 9 ? 24 : 14 + column;
+            if (y < edge) tiles[y * 64 + x] = 0;
+            else if (y == edge && column >= 0 && column <= 9) tiles[y * 64 + x] = (unsigned char)(4 + side);
+        }
+        start = side ? 512 - 40 - 200 : 200;
+        mm_samus_init(&b, start, 192);
+        for (t = 0; t < 4; ++t) mm_tick(&world, &b, idle);
+        assert(b.grounded);
+        for (t = 0; t < 120; ++t) {
+            int before = b.y, vx;
+            mm_tick(&world, &b, (MmInput){.axis = t ? direction : 0, .jump_pressed = t == 0, .jump_held = t < 40});
+            assert(!mm_blocked(&world, &b, mm_pixel(b.x), mm_pixel(b.y)));
+            vx = b.vx * direction;
+            if (!b.grounded && b.y > before && mm_blocked(&world, &b, mm_pixel(b.x), mm_pixel(b.y) - 1) && vx > 0) ++slid;
+        }
+        assert(slid >= 8);
+        mm_samus_init(&b, side ? 512 - 40 - 216 : 216, 192);
+        for (t = 0; t < 4; ++t) mm_tick(&world, &b, idle);
+        for (t = 0; t < 60; ++t) {
+            int rising = b.vy < 0;
+            mm_tick(&world, &b, (MmInput){.jump_pressed = t == 0, .jump_held = 1});
+            if (rising && b.vy >= 0) { assert(mm_blocked(&world, &b, mm_pixel(b.x), mm_pixel(b.y) - 1)); stopped = 1; }
+        }
+        assert(stopped && b.grounded);
+    }
+    puts("PASS sloped ceilings: shape by pixel, stop a rise and slide a jump down along them, both sides");
+}
+/* Under every sloped ceiling of the four rooms Samus jumps left, right and spinning, and is never inside the
+   rock; the tile above a diagonal is rock, so nothing gets through. */
+static void ceilings_real(void) {
+    MmWorld rooms[4] = {{&real_map_1[0][0], 288, 156}, {&real_map_2[0][0], 64, 32}, {&real_map_3[0][0], 160, 32}, {&real_map_4[0][0], 160, 162}};
+    int room, c, r, t, mode, total = 0, jumps = 0, slides = 0;
+    for (room = 0; room < 4; ++room) for (r = 1; r < rooms[room].rows - 1; ++r) for (c = 1; c < rooms[room].columns - 1; ++c) {
+        const MmWorld *w = &rooms[room];
+        int tile = mm_tile(w, c, r);
+        if (tile != 4 && tile != 5) continue;
+        ++total;
+        assert(mm_tile(w, c, r - 1) != 1);
+        for (mode = 0; mode < 4; ++mode) {
+            MmBody b;
+            int axis = mode & 1 ? 1 : -1, x = c * 8 - 16 - axis * 12, y = r * 8 + 6;
+            mm_samus_init(&b, x, y);
+            if (mm_blocked(w, &b, x, y)) continue;
+            b.vy = -MM_JUMP; b.spin_jumping = mode >> 1; b.pose = mode >> 1 ? MM_POSE_SPIN : MM_POSE_JUMP_UP;
+            ++jumps;
+            for (t = 0; t < 40; ++t) {
+                int before = mm_pixel(b.y), rising = b.vy < 0;
+                mm_tick(w, &b, (MmInput){.axis = axis, .jump_held = 1});
+                assert(!mm_blocked(w, &b, mm_pixel(b.x), mm_pixel(b.y)));
+                if (rising && mm_pixel(b.y) > before) ++slides;
+            }
+        }
+    }
+    assert(total > 500 && jumps > 400 && slides > 20);
+    printf("PASS sloped ceilings of the four rooms: %d tiles, %d jumps, none inside the rock\n", total, jumps);
+}
 /* Morphs in the air over every reachable landing of Crateria 1 and presses up. The standing box
    can be blocked by a wall a few pixels away or by a ceiling, so a few spots keep the ball. */
 static void ball_stand_real(void) {
@@ -1312,14 +1386,14 @@ static int reference_trace(const MmWorld *w, int bx, int by, int ex, int ey, int
     return 0;
 }
 static void cannon_trace_matches_formula(void) {
-    static const int kinds[4] = {0, 2, 3, -1}; /* solid tile, the two slopes, then a door cap */
+    static const int kinds[6] = {0, 2, 3, 4, 5, -1}; /* solid tile, the slopes, then a door cap */
     MmBody b;
     MmCamera camera = {0, 0};
     MmInput shoot = {.shoot_held = 1, .shoot_pressed = 1};
     MmRect cap = {0, 0, 8, 24};
     int checked = 0, hits = 0, kind, tx, ty, ex, ey;
     mm_samus_init(&b, 240, 100);
-    for (kind = 0; kind < 4; ++kind)
+    for (kind = 0; kind < 6; ++kind)
         for (ty = 10; ty < 20; ++ty)
             for (tx = 28; tx < 38; ++tx) {
                 reset();
@@ -1346,7 +1420,7 @@ static void cannon_trace_matches_formula(void) {
 /* A shot in flight moves with one test on the box around its whole path; it must stop on the same
    pixel as the walk that tests every crossed pixel. */
 static void beam_flight_matches_pixel_walk(void) {
-    static const int kinds[4] = {0, 2, 3, -1};
+    static const int kinds[6] = {0, 2, 3, 4, 5, -1};
     static const int speeds[][2] = {{1040, 0}, {-1040, 0}, {0, 1040}, {0, -1040}, {699, 699}, {-699, 699},
                                     {699, -699}, {-699, -699}, {1520, 0}, {-1520, -16}, {0, 1536}};
     MmBody b;
@@ -1354,7 +1428,7 @@ static void beam_flight_matches_pixel_walk(void) {
     MmRect cap = {0, 0, 8, 24};
     int checked = 0, hits = 0, kind, tx, ty, v, bx, by;
     mm_samus_init(&b, 0, 0);
-    for (kind = 0; kind < 4; ++kind)
+    for (kind = 0; kind < 6; ++kind)
         for (ty = 12; ty < 16; ++ty)
             for (tx = 30; tx < 36; ++tx) {
                 reset();
@@ -2252,6 +2326,22 @@ static void enemy_crawler(void) {
         assert(e->back == MM_BACK_UP && !mm_rect_blocked(&world, mm_enemy_rect(e)));
     }
     assert(mm_pixel(e->x) == 240 && mm_pixel(e->y) == 176);
+    /* So is a sloped ceiling, upside down: down along it to the right and back up to the left. */
+    reset(); floor_at(31);
+    for (i = 0; i < 64; ++i) for (j = 0; j < 20; ++j) {
+        int edge = i < 20 ? 8 : i > 25 ? 14 : 8 + i - 20;
+        if (j < edge) tiles[j * 64 + i] = 0; else if (j == edge && i >= 20 && i <= 25) tiles[j * 64 + i] = 4;
+    }
+    for (j = 0; j < 2; ++j) {
+        mm_enemy_pool_init(&pool);
+        mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, j ? 240 : 100, j ? 112 : 64, MM_CRAWL_FLOOR_RIGHT);
+        e->back = MM_BACK_DOWN; e->vy = -e->vy; if (j) e->vx = -e->vx;
+        for (i = 0; i < 900 && (j ? mm_pixel(e->x) > 100 : mm_pixel(e->x) < 240); ++i) {
+            mm_enemy_tick(&world, &player, &pool, NULL);
+            assert(e->back == MM_BACK_DOWN && !mm_rect_blocked(&world, mm_enemy_rect(e)));
+        }
+        assert(mm_pixel(e->x) == (j ? 100 : 240) && mm_pixel(e->y) == (j ? 64 : 112));
+    }
     puts("PASS Zoomer: goes around rooms and blocks, climbs ramps and falls when nothing holds it");
 }
 /* Etapa 5.2: Skree hangs until Samus is within 48 px of its column, winds up, dives and burrows. */
@@ -2540,7 +2630,7 @@ int main(void) {
     measured_missiles();
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
-    slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
+    slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
     ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -4,7 +4,7 @@ Art: the original pixels in PAL0, each color at the nearest level of the VDP unl
 a neighbor. The footprint of a door stays transparent: the door sprites draw it.
 Collision (the "collision" layer of rooms/crateria_N.tmj): an 8x8 tile is solid when more than 60% of its
 pixels are, so the half filled tiles of a 45 degree floor are open and become the ramps of mm_rect_blocked.
-The slope of a ceiling has no ramp: its half filled tiles are open.
+The slopes of the ceilings come from scripts/ceilings.py.
 
   python scripts/build_original_rooms.py          write the PNGs and the collision layers
   python scripts/build_original_rooms.py --check  fail if any of them is out of date
@@ -16,6 +16,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+import ceilings
 from build_crateria_west import (ART, COLLISION_PATTERN, OPEN, ROOT, SOLID, TILE, add_ramps, collision_text, door_rects,
                                  floor_steps)
 from hud_palette import HUD_COLORS
@@ -53,6 +54,7 @@ def build(name):
     filled = (solid & ~clear).reshape(rows, TILE, cols, TILE).mean(axis=(1, 3))
     values = np.where(filled > 0.6, SOLID, OPEN)
     add_ramps(values)
+    ceilings.apply(values, node)
     return image, values
 
 
@@ -75,7 +77,7 @@ def main(name):
     else:
         image.save(out, transparency=0)
         path.write_text(source[:match.start(2)] + text + source[match.end(2):], encoding='utf-8', newline='\n')
-        print(f'wrote {out.name} and {path.name}: collision values', np.bincount(values.flatten(), minlength=4).tolist())
+        print(f'wrote {out.name} and {path.name}: collision values', np.bincount(values.flatten(), minlength=6).tolist())
 
 
 if __name__ == '__main__':

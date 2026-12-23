@@ -149,7 +149,7 @@ L e R chegam ao jogo como Z e Y do controle de 6 botões (ainda sem uso).
 
 As salas não são mais editadas em C. Cada `rooms/<id>.tmj` é um mapa do
 [Tiled](https://www.mapeditor.org/) (JSON, tiles 8×8) com a camada de colisão
-(`collision.tsj`: sólido, aberto e duas rampas), o ponto de partida (`spawn`),
+(`collision.tsj`: sólido, aberto, duas rampas e dois tetos inclinados), o ponto de partida (`spawn`),
 zonas de câmera (`camera`), portas (`doors`) e inimigos (`enemies`); as
 propriedades do mapa dão as imagens de cenário, a rolagem do fundo e `world_node`, a sala
 do Super Metroid (`rooms/world.json`) que o mapa é ou representa. Cada porta tem `color`,
@@ -196,6 +196,10 @@ os fundos `bg-<sala>.png` e as folhas de inimigos nessas cores (`--check` roda e
 A Crateria 2 (`93AA`) vem da ROM original ([ADR 0005](adr/0005-salas-lidas-da-rom-original.md)):
 `python scripts/build_original_rooms.py` gera a arte e a camada de colisão do mapa (`--check` roda em `scripts/test.ps1`).
 Para outra sala, acrescente o endereço em `ROOMS` do extrator e a paleta em `ROOMS` do gerador.
+
+Os tetos inclinados das quatro salas vêm da ROM ([ADR 0007](adr/0007-tetos-inclinados-na-colisao.md)). Os geradores acima
+já os aplicam; no Landing Site, cuja colisão é editada à mão, rode `python scripts/ceilings.py` (`--check` roda em
+`scripts/test.ps1`).
 
 As fontes são versionadas. Só para acrescentar arte é preciso a ROM original:
 `python scripts/extract_original_art.py [caminho do .zip ou .sfc]` monta os quadros dos inimigos, os fundos e as

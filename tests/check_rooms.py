@@ -92,7 +92,7 @@ try:
     save(tmp, 'crateria_4', good)
     values = rooms[3]['values']
     assert len(rooms[2]['blocks']) == 27 and len(rooms[3]['blocks']) == 10
-    assert values[14 * 160 + 30] == 4 and values[17 * 160 + 33] == 7 and values[22 * 160 + 133] == 13
+    assert values[14 * 160 + 30] == 6 and values[17 * 160 + 33] == 9 and values[22 * 160 + 133] == 15
     base = ex.generate(tmp)
     assert base == ex.generate(ROOT)
 

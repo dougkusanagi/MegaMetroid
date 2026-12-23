@@ -16,7 +16,7 @@ for index, rows, cols, image in [(1,156,288,'landing_site/foreground.png'), (2,3
     data_rows = re.findall(r'\{([^{}]+)\}', match[1])
     assert len(data_rows) == rows
     assert all(len(re.findall(r'\d+', row)) == cols for row in data_rows)
-    assert all(int(n) in range(4 + 32) for n in re.findall(r'\d+', match[1]))  # 4 on: destructible blocks
+    assert all(int(n) in range(6 + 32) for n in re.findall(r'\d+', match[1]))  # 6 on: destructible blocks
     png = (root / 'res/images/maps' / image).read_bytes()
     assert struct.unpack('>II', png[16:24]) == (cols * 8, rows * 8)
     fixtures.append(f'static const unsigned char real_map_{index}[{rows}][{cols}] = {match[1]};')

@@ -13,6 +13,7 @@ import sys
 import numpy as np
 from PIL import Image
 
+from ceilings import FALL_LEFT, FALL_RIGHT
 from extract_world import DEFAULT_ROM, load_rom
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,8 @@ SHEETS = {
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]])}
 ROOMS = [0x93AA]
+# Rooms whose sloped ceilings are read, with the address of their first state.
+CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
@@ -232,21 +235,43 @@ def solid_block(rom, kind, bts):
     return flip(mask, (bts & 0xC0) << 8)
 
 
-def room(rom, header):
-    """The art of the level layer and its solid mask, for a room with a single state."""
+def level(rom, header, state):
+    """The blocks of a room and their BTS, a number of 8 bits whose meaning depends on the type of the block."""
     head = rom.at(0x8F, header)
-    width, height, state = rom.data[head + 4] * 16, rom.data[head + 5] * 16, header + 13
-    assert rom.word(0x8F, header + 11) == 0xE5E6, 'only rooms without conditional states'
+    width, height = rom.data[head + 4] * 16, rom.data[head + 5] * 16
     data = rom.decompress(*rom.pointer(0x8F, state))
     size = width * height
     assert data[0] | data[1] << 8 == size * 2
-    level = np.frombuffer(data[2:2 + size * 2], '<u2').reshape(height, width)
-    bts = np.frombuffer(data[2 + size * 2:2 + size * 3], np.uint8).reshape(height, width)
+    return (np.frombuffer(data[2:2 + size * 2], '<u2').reshape(height, width),
+            np.frombuffer(data[2 + size * 2:2 + size * 3], np.uint8).reshape(height, width))
+
+
+def ceilings(rom, header, state):
+    """The 8x8 tiles of the sloped ceilings, as the collision values of the port (scripts/ceilings.py)."""
+    blocks, bts = level(rom, header, state)
+    out = np.zeros((len(blocks) * 2, len(blocks[0]) * 2), np.uint8)
+    x, y = np.meshgrid(range(8), range(8))
+    for by, bx in zip(*np.where((blocks >> 12 == 1) & (bts >= 0x80))):
+        mask = solid_block(rom, 1, int(bts[by, bx]))
+        for v, u in np.ndindex(2, 2):
+            tile = mask[v * 8:v * 8 + 8, u * 8:u * 8 + 8]
+            if np.array_equal(tile, y < x): out[by * 2 + v, bx * 2 + u] = FALL_RIGHT
+            elif np.array_equal(tile, y < 7 - x): out[by * 2 + v, bx * 2 + u] = FALL_LEFT
+            else: assert tile.all() or not tile.any(), 'only 45 degree ceilings are decoded'
+    return Image.fromarray(out)
+
+
+def room(rom, header):
+    """The art of the level layer and its solid mask, for a room with a single state."""
+    state = header + 13
+    assert rom.word(0x8F, header + 11) == 0xE5E6, 'only rooms without conditional states'
+    blocks_of, bts = level(rom, header, state)
+    height, width = blocks_of.shape
     art, palette, blocks = tileset(rom, rom.data[rom.at(0x8F, state) + 3])
     image, solid = np.zeros((height * 16, width * 16), np.uint8), np.zeros((height * 16, width * 16), bool)
     for y in range(height):
         for x in range(width):
-            word, kind = int(level[y, x]), int(level[y, x]) >> 12
+            word, kind = int(blocks_of[y, x]), int(blocks_of[y, x]) >> 12
             quarters = [draw_tile(art, int(w)) for w in blocks[word & 0x3FF]]
             block = flip(np.block([quarters[:2], quarters[2:]]), (word & 0xC00) << 4)
             image[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = block
@@ -270,4 +295,6 @@ if __name__ == '__main__':
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)
         solid.save(MAPS / f'original-{header:04X}-solid.png')
-    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds, the rain and {len(ROOMS)} rooms')
+    for header, state in CEILINGS.items():
+        ceilings(rom, header, state).save(MAPS / f'original-ceilings-{header:04X}.png')
+    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds, the rain, {len(ROOMS)} rooms and the ceilings of {len(CEILINGS)}')

@@ -19,6 +19,23 @@ int mm_tile(const MmWorld *w, int x, int y)
     return w->tiles[(short)y * (short)w->columns + x]; /* A 16-bit multiply is one 68000 instruction. */
 }
 
+#ifdef __GNUC__
+#define KEEP_OUT __attribute__((noinline))
+#else
+#define KEEP_OUT
+#endif
+/* The tiles few rectangles touch, out of the loop below so that they do not take its registers. column counts
+   from the first tile of the rectangle, and rows_left are the ones after this. */
+static KEEP_OUT int rare_tile(const MmWorld *w, const MmRect *r, int tile, short column, short rows_left)
+{
+    short top = (short)r->top, x = (short)(((short)r->left >> 3) + column) << 3, reach;
+    if (tile >= MM_TILE_BLOCK) return !w->broken || !w->broken[tile - MM_TILE_BLOCK];
+    /* A ceiling: below the first row, the rectangle covers the top of the tile. */
+    if (rows_left != ((short)(r->bottom - 1) >> 3) - (top >> 3)) return 1;
+    reach = tile == 4 ? (short)r->right - 1 - x : 7 - (short)r->left + x;
+    return (top & 7) <= (reach > 7 ? 7 : reach);
+}
+
 /* The hottest function of the game: 16-bit arithmetic (no room reaches 32768 px) and pointers instead of
    indices, because every 32-bit operation takes the 68000 twice as long. */
 int mm_rect_blocked(const MmWorld *w, MmRect r)
@@ -53,7 +70,7 @@ int mm_rect_blocked(const MmWorld *w, MmRect r)
             } else if (tile == 3) {
                 short reach = left - (i << 3);
                 if (bottom >= (reach < 0 ? 0 : reach)) return 1;
-            } else if (!w->broken || !w->broken[tile - MM_TILE_BLOCK]) return 1;
+            } else if (rare_tile(w, &r, tile, i, rows)) return 1;
         }
         if (--rows < 0) return 0;
     }
@@ -197,11 +214,28 @@ static int wall_behind(const MmWorld *w, const MmBody *b, int direction)
     return 0;
 }
 
+/* Whether the upper corner on the side of step is inside a sloped ceiling: much cheaper than mm_blocked. */
+static int in_ceiling(const MmWorld *w, const MmBody *b, int x, int y, int step)
+{
+    short column = (short)(x + (step < 0 ? b->hitbox.left : b->hitbox.right - 1)), row = (short)(y + b->hitbox.top);
+    int tile = mm_tile(w, column >> 3, row >> 3);
+    return (tile == 4 || tile == 5) && (row & 7) <= (tile == 4 ? column & 7 : 7 - (column & 7));
+}
+
+/* Whether something stops the body one pixel away, up or down. Once a step was free, so is the place
+   it led to, and only the row it adds has to be tested. */
+static int row_blocked(const MmWorld *w, const MmBody *b, int x, int y, int step, int free)
+{
+    MmRect r = {x + b->hitbox.left, y + step + b->hitbox.top, x + b->hitbox.right, y + step + b->hitbox.bottom};
+    if (free) { if (step < 0) r.bottom = r.top + 1; else r.top = r.bottom - 1; }
+    return mm_rect_blocked(w, r);
+}
+
 void mm_move(const MmWorld *w, MmBody *b)
 {
     int target, p, step, lift, x = mm_pixel(b->x), y = mm_pixel(b->y);
     int was_grounded = b->grounded;
-    int hit_x = 0, hit_y = 0;
+    int hit_x = 0, hit_y = 0, free = 0;
     /* Rise before testing horizontal motion. At takeoff the feet still touch the
        slope: testing X there first mistakes its rising surface for a wall. */
     int rising = b->vy < 0;
@@ -209,8 +243,8 @@ void mm_move(const MmWorld *w, MmBody *b)
         target = mm_pixel(b->y + b->vy);
         /* The whole way at once when it is free; pixel by pixel only to find what stops it. */
         for (p = y != target && clear_down(w, b, x, y, target) ? target : y; p != target;) {
-            if (mm_blocked(w, b, x, p - 1)) { b->vy = 0; hit_y = 1; break; }
-            --p;
+            if (row_blocked(w, b, x, p, -1, free)) { b->vy = 0; hit_y = 1; break; }
+            --p; free = 1;
         }
         b->y = hit_y ? p * MM_UNIT : b->y + b->vy;
         y = p;
@@ -218,7 +252,10 @@ void mm_move(const MmWorld *w, MmBody *b)
     target = mm_pixel(b->x + b->vx);
     step = b->vx < 0 ? -1 : 1;
     for (p = x != target && clear_across(w, b, x, target, y) ? target : x; p != target;) {
-        if (mm_blocked(w, b, p + step, y)) {
+        /* In the air a sloped ceiling pushes the body down instead of stopping it, as in the original. */
+        if (!was_grounded && in_ceiling(w, b, p + step, y, step) && !mm_blocked(w, b, p + step, y + 1)) {
+            ++y; b->y = y * MM_UNIT;
+        } else if (mm_blocked(w, b, p + step, y)) {
             /* One pixel steps follow 45 degree slopes in both directions. */
             for (lift = 1; lift <= (was_grounded ? 1 : 0); ++lift)
                 if (!mm_blocked(w, b, p + step, y - lift)) break;
@@ -231,13 +268,13 @@ void mm_move(const MmWorld *w, MmBody *b)
     x = p;
     target = rising ? y : mm_pixel(b->y + b->vy);
     step = b->vy < 0 ? -1 : 1;
-    b->grounded = 0;
+    b->grounded = free = 0;
     for (p = y != target && clear_down(w, b, x, y, target) ? target : y; p != target;) {
-        if (mm_blocked(w, b, x, p + step)) {
+        if (row_blocked(w, b, x, p, step, free)) {
             if (step > 0) b->grounded = 1;
             b->vy = 0; hit_y = 1; break;
         }
-        p += step;
+        p += step; free = 1;
     }
     /* Keeps the fraction when nothing was hit, also at speed 0 (the apex of a jump). */
     if (!rising) b->y = hit_y ? p * MM_UNIT : b->y + b->vy;

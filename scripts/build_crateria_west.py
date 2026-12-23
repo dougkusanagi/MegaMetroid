@@ -16,6 +16,7 @@ Collision (the "collision" layer of rooms/crateria_N.tmj), from the same pixels:
   ramp           the open tile at the foot of every 1-tile floor step: the 45 degree triangle
                  of mm_rect_blocked, so Samus walks up (walking climbs 1 px per px; any 8 px
                  step would stop her). Steps of 2+ tiles stay walls
+  ceiling        the diagonals of the original ROM (scripts/ceilings.py)
   open           everything else, and every tile inside a door's footprint
 
   python scripts/build_crateria_west.py          write the PNGs and the collision layers
@@ -29,13 +30,15 @@ import sys
 import numpy as np
 from PIL import Image
 
+import ceilings
+
 ROOT = Path(__file__).resolve().parents[1]
 MAP = ROOT / 'res/images/referencias-spriters-resource/139029-crateria-map.png'
 ART = ROOT / 'res/images/maps/crateria'
 GRID = 6, 1  # Where the map's block grid starts.
-# Room: map corner in whole screens (before GRID), size, art file.
-ROOMS = {'crateria_3': ((3328, 512), (1280, 256), 'crateria_west_foreground.png'),
-         'crateria_4': ((3328, 1024), (1280, 1296), 'crateria_west_lower_foreground.png')}
+# Room: map corner in whole screens (before GRID), size, art file, node.
+ROOMS = {'crateria_3': ((3328, 512), (1280, 256), 'crateria_west_foreground.png', '92B3'),
+         'crateria_4': ((3328, 1024), (1280, 1296), 'crateria_west_lower_foreground.png', '92FD')}
 # PAL0 of both rooms. 1, 2, 3, 4, 8 and 13 belong to the HUD (scripts/hud_palette.py).
 PALETTE = [(0, 0, 0), (0, 0, 0), (32, 32, 128), (224, 224, 224), (224, 32, 160), (96, 96, 96), (0, 32, 32),
            (32, 32, 32), (96, 64, 96), (32, 32, 64), (32, 64, 0), (96, 64, 64), (64, 64, 64), (160, 128, 160),
@@ -118,7 +121,7 @@ def door_rects(room):
 
 def build(name):
     """Returns (art image, collision values as a rows x columns array)."""
-    (left, top), (width, height), _ = ROOMS[name]
+    (left, top), (width, height), *_ = ROOMS[name]
     room = json.loads((ROOT / f'rooms/{name}.tmj').read_text(encoding='utf-8'))
     slot = {color: i for i, color in reversed(list(enumerate(PALETTE))) if i}  # lowest slot wins
     left, top = left + GRID[0], top + GRID[1]
@@ -153,6 +156,7 @@ def build(name):
     for x, y, w, h in door_rects(room):
         values[y // TILE:(y + h) // TILE, x // TILE:(x + w) // TILE] = OPEN
     add_ramps(values)
+    ceilings.apply(values, ROOMS[name][3])
     return image, values
 
 
@@ -180,7 +184,7 @@ def main(name):
     else:
         image.save(out, transparency=0)
         path.write_text(source[:match.start(2)] + text + source[match.end(2):], encoding='utf-8', newline='\n')
-        print(f'wrote {out.name} and {path.name}: collision values', np.bincount(values.flatten(), minlength=4).tolist())
+        print(f'wrote {out.name} and {path.name}: collision values', np.bincount(values.flatten(), minlength=6).tolist())
 
 
 if __name__ == '__main__':

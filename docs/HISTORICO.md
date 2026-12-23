@@ -996,3 +996,8 @@ de cores da paleta (sem entradas livres) e pontos desenhados nos tiles do céu (
 céu). Ficaram sprites de 32×32 escritos depois dos do SGDK: custam 280 bytes de DMA e cobrem o terreno. A primeira versão
 reescrevia os quatro campos de cada sprite, e a menor folga caiu de 20 para 2 linhas de varredura; agora só a posição muda
 por quadro, e a folga é de 9. Um travamento do smoke durante o trabalho era do teste novo, que estourava a pilha.
+
+**B24 Tetos inclinados** ✅ (2026-12-23). Tipos 4 e 5 na grade de colisão, com as posições da ROM (ADR 0007). A primeira versão
+fazia uma conta a mais por linha de tiles em `mm_rect_blocked` e perdia quadros no Landing Site: os tipos raros saíram do
+laço para `rare_tile`. A subida e a queda pixel a pixel passaram a testar só a linha nova da caixa depois do primeiro passo
+livre. O mesmo corte nas colunas não rendeu nada e foi desfeito.
