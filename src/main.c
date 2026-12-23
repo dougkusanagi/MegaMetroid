@@ -1,19 +1,28 @@
 #include "game.h"
 #include "savefile.h"
+#include "title.h"
 
+/* Title, game, end of the game: each one releases what it loaded before the next. */
 int main(bool hardReset)
 {
     static Game game;
     static MmSave save;
+    bool saved, go_on, titled = FALSE;
     (void)hardReset;
-    if (!(savefile_read(&save) ? game_continue(&game, &save) : game_init(&game, ROOM_CRATERIA_1))) {
-        VDP_drawText("Unable to initialize room", 1, 1);
-        while (1) SYS_doVBlankProcess();
-    }
-    /* Single loop: simulate and draw, then wait for VBlank to flush DMA and sprites. */
     while (1) {
-        game_frame(&game);
-        SYS_doVBlankProcess();
+        saved = savefile_read(&save);
+        go_on = titled ? saved : title_screen(saved);
+        if (!(go_on ? game_continue(&game, &save) : game_init(&game, ROOM_CRATERIA_1))) {
+            VDP_drawText("NAO FOI POSSIVEL ABRIR A SALA", 1, 1);
+            while (1) SYS_doVBlankProcess();
+        }
+        /* Single loop: simulate and draw, then wait for VBlank to flush DMA and sprites. */
+        while (!game.over) {
+            game_frame(&game);
+            SYS_doVBlankProcess();
+        }
+        game_end(&game);
+        titled = game_over_screen(savefile_read(&save));
     }
     return 0;
 }

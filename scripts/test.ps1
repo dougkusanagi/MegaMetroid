@@ -11,6 +11,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Item art validation failed.' }
     python scripts/build_bomb_sprite.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Bomb art validation failed.' }
+    python scripts/build_title.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Title art validation failed.' }
     python scripts/build_crateria_bg.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Crateria background palette validation failed.' }
     python scripts/build_crateria_west.py --check

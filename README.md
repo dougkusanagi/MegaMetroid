@@ -28,7 +28,7 @@ As portas azuis abrem com um tiro e só deixam passar depois de terminar a abert
 do outro lado já fica aberta quando Samus chega. A tampa usa os cinco quadros originais da
 abertura. A nave ainda
 não tem colisão. Embaixo do centro dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
-ao ligar o console. Há um só jogo salvo, na memória de bateria do cartucho. O ponto inicial da Samus foi mantido; caminhe
+pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria do cartucho. O ponto inicial da Samus foi mantido; caminhe
 para a direita até o centro da sala para ver a nave. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 
@@ -52,6 +52,10 @@ o giro, com tempos visuais baseados na referência original arquivada.
 Small project with the intention of porting Super Metroid for Mega Drive / Sega Genesis.
 
 Update: simple tile collision system implemented. 
+
+No título, **↑/↓** escolhem e **START**, **A** ou **C** confirmam. CONTINUAR só aparece quando há um jogo salvo; NOVO JOGO
+não apaga o save, que só muda quando você salva de novo. Sem energia, o jogo acaba e oferece continuar do último save
+(ou recomeçar, se não houver) ou voltar ao título.
 
 Controles da build atual (Mega Drive): direcional para andar, **B segurado**
 para correr, **C** para pular (soltar C na subida para a subida na hora, como no Super Metroid; não dá para pular depois de sair de uma borda), **C** durante o pulo

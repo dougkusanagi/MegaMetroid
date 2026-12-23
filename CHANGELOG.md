@@ -10,6 +10,24 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 12:13:00 −03:00 (America/Sao_Paulo) — Título e fim de jogo
+
+### Adicionado
+
+- Tela de título com o laboratório do jogo original, letreiro próprio e as opções CONTINUAR e NOVO JOGO.
+- Tela de fim de jogo: continuar do último save ou voltar ao título.
+
+### Melhorado
+
+- Ficar sem energia encerra o jogo, como no original, em vez de recomeçar a sala com tudo o que foi coletado.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido, memória devolvida a cada volta).
+- `src/main.c` real com controle simulado no BlastEm: título, jogo novo, caminhada até a nave, save, fim de jogo,
+  continuar e título com CONTINUAR.
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-titulo-e-fim-de-jogo.png`.
+
 ## 2026-12-23 12:08:00 −03:00 (America/Sao_Paulo) — Save na nave
 
 ### Adicionado

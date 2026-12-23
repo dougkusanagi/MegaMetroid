@@ -70,5 +70,7 @@ extern const SpriteDefinition geemer_sprite;
 extern const SpriteDefinition geemer_wall_sprite;
 extern const TileSet hud_tiles;
 extern const TileSet hud_font;
+extern const Image title_background;
+extern const Image title_lettering;
 
 #endif // _RES_RESOURCES_H_

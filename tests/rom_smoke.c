@@ -2,6 +2,7 @@
    timing-sensitive desktop key injection. Not linked into the release ROM. */
 #include "game.h"
 #include "savefile.h"
+#include "title.h"
 #include "player_anim.h"
 #include "resources.h"
 #include "world_map.h"
@@ -1135,9 +1136,61 @@ static int enemy_walker(Game *g)
     return failed;
 }
 
+static void put_save_byte(u16 at, u8 value)
+{
+    SRAM_enable();
+    SRAM_writeByte(at, value);
+    SRAM_disable();
+}
+
+static bool plane_black(void)
+{
+    u16 i;
+    for (i = 0; i < 64; ++i) if (smoke_color(i) & 0xEEE) return FALSE;
+    return TRUE;
+}
+
+/* Etapa 8.3: the end of the game, its menu, the title and a game from the save, then a new one. Every
+   turn gives back all the memory it took. */
+static int after_death(Game *g)
+{
+    static MmSave save;
+    Menu menu;
+    int failed = 0, turn;
+    u16 free_memory = MEM_getFree();
+    save.progress.collected = 1; save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA;
+    save.energy_max = 299; save.missiles_max = 15; save.supers_max = 5; save.station = MM_STATION_SHIP;
+    save.explored[0] = 0x80;
+    for (turn = 0; turn < 2; ++turn) {
+        game_end(g);
+        if (SPR_isInitialized() || !plane_black()) failed = 1;
+        game_over_open(&menu, TRUE);
+        if (menu.count != 2 || smoke_color(48 + 3) != RGB24_TO_VDPCOLOR(0xFCD824) || menu_step(&menu, BUTTON_DOWN) != -1 ||
+            menu_step(&menu, BUTTON_B) != -1 || menu_step(&menu, BUTTON_START) != 1) failed = 1;
+        screen_close();
+        title_open(&menu, turn);
+        if (menu.count != turn + 1 || smoke_color(16 + 1) != title_lettering.palette->data[1] ||
+            menu_step(&menu, BUTTON_UP) != -1 || menu_step(&menu, BUTTON_A) != turn) failed = 1;
+        screen_close();
+        if (!plane_black()) failed = 1;
+        if (!turn) {
+            if (!game_continue(g, &save)) return 1;
+            idle(g, 40);
+            if (g->over || g->room_index != ROOM_CRATERIA_1 || !g->player.grounded || mm_pixel(g->player.x) != 1133 ||
+                g->health.energy != 299 || g->health.energy_max != 299 || g->weapon.missiles != 15 || g->weapon.supers != 5 ||
+                g->weapon.supers_max != 5 || !mm_has(&g->progress, MM_ITEM_VARIA) || g->progress.collected != 1 ||
+                g->explored[0] != 0x80 || !hud_on_screen(g) || smoke_color(32 + 6) != pal_samus_varia_suit.data[6]) failed = 1;
+        }
+    }
+    if (!game_init(g, ROOM_CRATERIA_1)) return 1;
+    if (g->health.energy != 99 || g->health.energy_max != 99 || g->weapon.missiles_max || g->progress.collected || g->explored[0] ||
+        g->player.x != 256 * MM_UNIT || g->enemies.count != g->room->enemy_spawn_count || MEM_getFree() != free_memory) failed = 1;
+    return failed;
+}
+
 /* Etapa 5.3: contact damage on the real room. A touch removes Zoomer damage, throws Samus with
    the knockback velocity and invulnerability; the throw survives the stun even holding the way
-   back, the same touch during invulnerability costs nothing, and a lethal touch restarts the
+   back, the same touch during invulnerability costs nothing, and a lethal touch ends the
    room at the entrance with full energy. */
 static int contact_damage(Game *g)
 {
@@ -1203,7 +1256,7 @@ static int contact_damage(Game *g)
         SYS_doVBlankProcess();
     }
     if (g->player.x >= x_hit || g->health.energy != 89) failed |= 64;
-    /* Almost dead, the same enemy touches Samus and the room restarts at its entrance.
+    /* Almost dead, the same enemy touches Samus and the game is over.
        Park the enemy while settling, or it walks into the teleport spot and the lethal hit
        happens early, inside the idle. */
     g->health.energy = 4; g->health.invulnerable = 0; g->health.stun = 0;
@@ -1216,10 +1269,8 @@ static int contact_damage(Game *g)
     e->vx = e->vy = 0; e->grounded = 1; e->facing_left = 0;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
-    if (g->health.energy != 99 || g->health.dead) failed |= 128;
-    if (g->room_index != ROOM_CRATERIA_1 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 256;
-    if (g->player.x != 256 * MM_UNIT || g->player.y != 1176 * MM_UNIT) failed |= 512;
-    if (g->enemies.count != g->room->enemy_spawn_count) failed |= 1024;
+    if (!g->over || !g->health.dead || g->health.energy) failed |= 128;
+    if (after_death(g)) failed |= 256;
     idle(g, 40);
     if (!g->player.grounded) failed |= 16;
     return failed;
@@ -1466,13 +1517,6 @@ static int map_follows(Game *g)
     if (!hud_on_screen(g) || g->map_column != 22 || g->map_row != 2 || blinks != 16) failed = 1;
     if (g->hud_cells[MM_HUD_MAP_ROW + 1][MM_HUD_MAP_COLUMN + 3] != MM_HUD_MAP_ROOM + world_map_walls[2][23]) failed = 1;
     return failed;
-}
-
-static void put_save_byte(u16 at, u8 value)
-{
-    SRAM_enable();
-    SRAM_writeByte(at, value);
-    SRAM_disable();
 }
 
 /* Etapa 7.4: down at the ship refills and saves; the other copy answers when the newest is damaged. */

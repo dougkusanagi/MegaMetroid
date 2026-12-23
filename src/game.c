@@ -861,7 +861,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     bool doors_ready;
     const room_def *room = room_get(room_index);
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
-    g->input.previous = 0; g->pal_phase = 0; g->frame = 0;
+    g->input.previous = 0; g->pal_phase = 0; g->frame = 0; g->over = FALSE;
     g->door_prompt = NULL; g->door_prompt_ticks = 0;
     g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
     g->item_message = NULL; g->item_message_ticks = 0;
@@ -976,6 +976,19 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
 bool game_init(Game *g, u16 room_index) { return start(g, room_index, NULL); }
 
 bool game_continue(Game *g, const MmSave *save) { return start(g, stations[save->station].room, save); }
+
+void game_end(Game *g)
+{
+    PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
+    XGM2_stopPCM(SOUND_PCM_CH1);
+    XGM2_stopPCM(SOUND_PCM_CH2);
+    XGM2_stopPCM(SOUND_PCM_CH3);
+    MAP_release(g->foreground);
+    MAP_release(g->background);
+    g->foreground = g->background = NULL;
+    SPR_end();
+    SYS_doVBlankProcess(); /* Sends the empty sprite list. */
+}
 
 /* The door of the destination room paired with from_door of the room being left: the original
    leaves the door behind Samus open, so she can walk straight back. */
@@ -1201,19 +1214,6 @@ static void collect_items(Game *g, MmRect body)
     }
 }
 
-/* Energy reached 0: the room restarts at its entrance with full energy. */
-static void restart_after_death(Game *g)
-{
-    const room_def *room = g->room;
-    u16 index = g->room_index;
-    g->health.energy = g->health.energy_max;
-    g->health.dead = g->health.invulnerable = g->health.stun = 0;
-    if (!game_change_room(g, index, room->player_initial_pos, -1)) {
-        VDP_drawText("Unable to load room", 1, 1);
-        while (1) SYS_doVBlankProcess();
-    }
-}
-
 static void play_spin(const Game *g)
 {
     if (mm_has(&g->progress, MM_ITEM_SCREW_ATTACK))
@@ -1357,7 +1357,7 @@ void game_update(Game *g, MmInput input)
         input.weapon_pressed = 0;
     }
     update_music(g);
-    if (g->health.dead) { restart_after_death(g); return; }
+    if (g->health.dead) { g->over = TRUE; return; }
     {
         int door = door_touched(g);
         if (door >= 0) {

@@ -99,11 +99,14 @@ typedef struct {
     bool spin_silenced; /* Another sound took the spin loop's channel; the loop returns after it. */
     bool music_looping; /* The music intro has ended and the loop body is playing. */
     u16 pal_phase;
+    bool over; /* Samus died: the caller ends the game. */
     u32 frame; /* 60 Hz simulation ticks since game_init, same on NTSC and PAL. */
 } Game;
 
 bool game_init(Game *game, u16 room_index); /* A new game, at the room's entrance. */
 bool game_continue(Game *game, const MmSave *save); /* A saved game, at the station it was saved at. */
+/* Fades out and gives back the maps, the sprites and the sound, so another screen can open. */
+void game_end(Game *game);
 /* The room's two tilesets fit in the user VRAM, below the status bar, sprite tiles and font. */
 bool game_room_fits_vram(const room_def *room);
 /* Fades out, swaps the room's tiles, maps, palettes and collision, puts Samus at spawn (the

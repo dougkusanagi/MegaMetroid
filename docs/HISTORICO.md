@@ -952,3 +952,10 @@ acesso à SRAM, em `src/savefile.c`. Diferenças do original: um jogo salvo em v
 nave (32 px para cada lado do centro) em vez de embarcar, sem a animação da escotilha e sem a pergunta. O smoke
 salva, relê, danifica a cópia mais nova e confere que a outra responde. O BlastEm reconhece a SRAM e a grava em disco
 ao fechar; em cartucho real, não foi testado.
+
+
+**8.3 Título e fim de jogo** ✅ (2026-12-23). `src/title.c` desenha as duas telas e o menu; `src/main.c` alterna título,
+jogo e fim de jogo; `game_end` devolve mapas, sprites e som. `scripts/build_title.py` gera a arte (303 tiles do fundo e
+184 do letreiro) da prancha 148611, sem o logotipo original, a marca registrada nem a linha de copyright: o que eles
+cobriam é refeito com a cópia apagada da cena, a simetria e os canos. O fundo foi reduzido a 16 cores. Em relação ao original faltam a
+música do título, a animação de abertura, os três jogos salvos e a animação da morte (B15).

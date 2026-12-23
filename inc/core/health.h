@@ -17,7 +17,7 @@ typedef struct {
     int energy, energy_max; /* energy_max = 99 + 100 per tank. */
     int invulnerable;       /* Ticks left in which hits are ignored. */
     int stun;               /* Ticks left of knockback; the game ignores the d-pad meanwhile. */
-    int dead;               /* Energy reached 0; the game restarts the room. */
+    int dead;               /* Energy reached 0; the game ends. */
 } MmHealth;
 
 void mm_health_init(MmHealth *health);

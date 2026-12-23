@@ -96,3 +96,6 @@ WAV				music_crateria_arrival_loop		"sound/music/music_crateria_arrival_loop.wav
 # background, built by scripts/build_hud.py. NONE keeps every tile in order (inc/core/hud.h).
 TILESET hud_tiles "images/hud/hud_tiles.png" NONE NONE
 TILESET hud_font "images/hud/hud_font.png" NONE NONE
+# Title screen (scripts/build_title.py): the original laboratory and the port's own lettering.
+IMAGE title_background "images/title/background.png" NONE ALL
+IMAGE title_lettering "images/title/lettering.png" NONE ALL
