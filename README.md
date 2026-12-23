@@ -138,6 +138,7 @@ sala da bomba de força do original, com três Alcoons, que saltam de dentro dos
 A Crateria 3 tem também quatro Yapping Maws, plantas presas ao teto e ao chão: elas agarram a Samus sem ferir e a soltam depois. Presa, ela só pode atirar.
 O Landing Site e as Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
 A bola continua bola ao atravessar uma porta.
+Quando a energia acaba, a sala escurece, a Samus pisca e a armadura se parte antes da tela de fim de jogo.
 O sprite da Samus usa as poses originais do jogo (parada, andando, pulando, girando, agachando, em bola, mirando e atirando, cada uma com desenho próprio para a esquerda). Ver a etapa 3.2 em `docs/HISTORICO.md`.
 
 O salto giratório só começa quando C é pressionado enquanto Samus já estava em

@@ -10,6 +10,19 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 20:10:00 −03:00 (America/Sao_Paulo) — Animação da morte da Samus
+
+### Adicionado
+
+- Ao morrer, a sala escurece e a Samus fica sozinha, pisca em amarelo, e a armadura se parte enquanto a tela clareia, com os
+  tempos, os desenhos, as cores e a música do original. Só depois vem a tela de fim de jogo.
+
+Limite: no lugar dos desenhos da Samus sem a armadura, o porte mostra a silhueta dela em branco. A música foi conferida pelo
+sinal gerado, não de ouvido. Comparação: `docs/capturas/2026-12-23-morte.png`.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, sem quadros perdidos. O
+smoke confere a duração, os 15 clarões, os cinco desenhos dos fragmentos, a tela branca e a memória devolvida.
+
 ## 2026-12-23 20:05:00 −03:00 (America/Sao_Paulo) — Fanfarra dos itens e alarme de pouca energia
 
 ### Adicionado

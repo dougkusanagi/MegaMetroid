@@ -1369,6 +1369,11 @@ void game_end(Game *g)
 {
     PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
     XGM2_stopPCM(SOUND_PCM_CH1);
+    game_close(g);
+}
+
+void game_close(Game *g)
+{
     XGM2_stopPCM(SOUND_PCM_CH2);
     XGM2_stopPCM(SOUND_PCM_CH3);
     MAP_release(g->foreground);

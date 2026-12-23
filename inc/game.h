@@ -129,6 +129,7 @@ bool game_init(Game *game, u16 room_index); /* A new game, at the room's entranc
 bool game_continue(Game *game, const MmSave *save); /* A saved game, at the station it was saved at. */
 /* Fades out and gives back the maps, the sprites and the sound, so another screen can open. */
 void game_end(Game *game);
+void game_close(Game *game); /* The same, without the fade and with the music still on. */
 /* The room's two tilesets fit in the user VRAM, below the status bar, sprite tiles and font. */
 /* Tiles a room can have, up to the ones of the status bar. */
 u16 game_room_tiles(void);

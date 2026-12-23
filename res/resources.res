@@ -56,6 +56,8 @@ SPRITE alcoon_sprite "images/enemies/alcoon.png" 5 7 NONE 0 NONE
 SPRITE maw_sprite "images/enemies/maw.png" 6 6 NONE 0 NONE
 SPRITE maw_body_sprite "images/enemies/maw_body.png" 2 2 NONE 0 NONE
 SPRITE skree_chip_sprite "images/enemies/skree_chip.png" 1 1 NONE 0 NONE
+SPRITE death_body_sprite "images/death/body.png" 3 7 NONE 0 NONE
+SPRITE death_pieces_sprite "images/death/pieces.png" 9 11 NONE 0 NONE
 SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE
 # Rain of the Landing Site (scripts/extract_original_art.py): five frames of four 32x32 sprites, tiles in the
 # order of a sprite.
@@ -90,6 +92,7 @@ WAV				maw_bite_sfx			"sound/original/maw_bite.wav"								XGM2
 WAV				alcoon_rise_sfx			"sound/original/alcoon_rise.wav"							XGM2
 WAV				alcoon_spit_sfx			"sound/original/alcoon_spit.wav"							XGM2
 WAV				low_energy_sfx			"sound/original/low_energy.wav"								XGM2
+WAV				death_music				"sound/original/death_music.wav"							XGM2 6650
 WAV				item_fanfare			"sound/original/item_fanfare.wav"							XGM2 6650
 WAV				bomb_sfx				"sound/Sound-Effects/explosion_cut.wav"						XGM2
 WAV				map_sfx					"sound/Sound-Effects/ui_map.wav"							XGM2

@@ -11,7 +11,6 @@ Impressões de playtest do usuário também entram aqui.
 | B6 | baixa | Portas do Landing Site sem sala de destino e a porta no chão da Crateria 4 abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
 | B12 | baixa | Com o raio de gelo e o míssil selecionado, um inimigo congelado volta à cor normal (continua parado e sólido): o azul vem da PAL3, que o míssil ocupa | 4.4 | Escolha registrada em `HISTORICO.md`, 4.4 |
 | B13 | baixa | Cores do gelo e da onda, desenho do tiro carregado, largura da onda e escolha dos sons são do porte; falta referência do original | 4.4 | `HISTORICO.md`, 4.4 |
-| B15 | baixa | O fim de jogo não tem a animação da morte da Samus | 8.3 | `HISTORICO.md`, 8.3 |
 | B18 | baixa | O Ripper sai marrom-rosado em vez de laranja: a PAL1 da `92FD` não tem entrada livre | 5.2 | ADR 0004 |
 | B20 | média | A sala `93AA` guarda a bomba de força no original. A arma não existe no porte; no pedestal há um tanque de mísseis, e a sala reúne as melhorias provisórias | B | ROM original, itens da `93AA` |
 | B21 | baixa | As garras presas ao teto da `93AA` são sólidas, mas não ferem a Samus (no original são blocos de espinho) | B | ROM original, blocos da `93AA` |

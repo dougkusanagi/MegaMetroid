@@ -26,10 +26,12 @@ SOUNDS = {
     'alcoon_spit': (2, 0x3F, 1, 13300, 0.8),
     'low_energy': (3, 2, 4, 13300, 0.4),
     'item_fanfare': (0, 2, 7, 6650, 0.9),
+    'death_music': (0, 5, 5.3, 6650, 0.9),
 }
 # Name: turns of the repeated part to keep, shortest period to look for (samples at RATE).
 LOOPS = {'low_energy': (4, 1600)}
-MUSIC_SETS = {}
+# Tracks that are not among the common ones: their music set, for the table at $8F:E7E1.
+MUSIC_SETS = {'death_music': 0x39}
 
 
 def play(library, number, seconds, music_set=None):

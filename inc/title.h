@@ -17,6 +17,8 @@ void game_over_open(Menu *menu, bool can_continue);
 /* One frame of the menu, given the buttons just pressed: up and down choose, START, A or C confirm.
    Returns the item confirmed, or -1. */
 int menu_step(Menu *menu, u16 pressed);
+/* Leaves the planes and the window empty. Call it with the interrupts off. */
+void screen_clear(void);
 /* Fades out and leaves the planes empty. */
 void screen_close(void);
 

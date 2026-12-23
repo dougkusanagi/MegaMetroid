@@ -51,7 +51,7 @@ static void draw_menu(const Menu *m)
     SYS_enableInts();
 }
 
-static void clear_planes(void)
+void screen_clear(void)
 {
     VDP_setWindowVPos(FALSE, 0);
     VDP_clearPlane(BG_A, TRUE);
@@ -68,7 +68,7 @@ static void prepare(void)
     SYS_disableInts();
     VDP_setScreenWidth256();
     VDP_setScreenHeight224();
-    clear_planes();
+    screen_clear();
     VDP_setTextPlane(BG_A);
     VDP_setTextPriority(TRUE);
     VDP_loadFont(&hud_font, CPU);
@@ -181,7 +181,7 @@ void screen_close(void)
     PAL_fadeOutAll(FADE_FRAMES, FALSE);
     XGM2_stopPCM(SOUND_PCM_CH1);
     SYS_disableInts();
-    clear_planes();
+    screen_clear();
     SYS_enableInts();
 }
 

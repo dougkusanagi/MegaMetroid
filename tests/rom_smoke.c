@@ -3,6 +3,7 @@
 #include "game.h"
 #include "savefile.h"
 #include "title.h"
+#include "death.h"
 #include "pause.h"
 #include "title_art.h"
 #include "player_anim.h"
@@ -1267,6 +1268,25 @@ static void idle_title(const Menu *menu)
 
 /* Etapa 8.3: the end of the game, its menu, the title and a game from the save, then a new one. Every
    turn gives back all the memory it took. */
+static int dying(Game *g)
+{
+    static Death death;
+    int frame, yellow = 0, pieces = 0, failed = 0;
+    bool right = !g->player.facing_left;
+    death_open(&death, g);
+    if (!death.body || !death.pieces || !SPR_isInitialized() || smoke_color(0) || smoke_color(16 + 5) ||
+        smoke_color(32 + 6) != pal_samus_power_suit.data[6] ||
+        ((death.body->attribut & TILE_ATTR_HFLIP_MASK) != 0) != right) failed = 1;
+    for (frame = 0; !death_step(&death) && frame < 400; ++frame) {
+        SYS_doVBlankProcess();
+        if (smoke_color(32 + 6) == RGB3_3_3_TO_VDPCOLOR(7, 7, 0)) ++yellow;
+        if (death.pieces->visibility) pieces |= 1 << death.pieces->frameInd;
+    }
+    if (frame != 16 + 60 + 135 || yellow != 15 || pieces != 31 || smoke_color(0) != 0xEEE) failed = 1;
+    death_close(&death);
+    return failed || SPR_isInitialized() || !plane_black();
+}
+
 static int after_death(Game *g)
 {
     static MmSave save;
@@ -1277,7 +1297,8 @@ static int after_death(Game *g)
     save.energy_max = 299; save.missiles_max = 15; save.supers_max = 5; save.station = MM_STATION_SHIP;
     save.explored[0] = 0x80;
     for (turn = 0; turn < 2; ++turn) {
-        game_end(g);
+        if (turn) game_end(g);
+        else if (dying(g)) failed = 1;
         if (SPR_isInitialized() || !plane_black()) failed = 1;
         game_over_open(&menu, TRUE);
         if (menu.count != 2 || smoke_color(48 + 3) != RGB24_TO_VDPCOLOR(0xFCD824) || menu_step(&menu, BUTTON_DOWN) != -1 ||

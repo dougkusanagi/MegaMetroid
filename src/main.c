@@ -1,8 +1,9 @@
 #include "game.h"
 #include "savefile.h"
 #include "title.h"
+#include "death.h"
 
-/* Title, game, end of the game: each one releases what it loaded before the next. */
+/* Title, game, death, end of the game: each one releases what it loaded before the next. */
 int main(bool hardReset)
 {
     static Game game;
@@ -21,7 +22,7 @@ int main(bool hardReset)
             game_frame(&game);
             SYS_doVBlankProcess();
         }
-        game_end(&game);
+        death_screen(&game);
         titled = game_over_screen(savefile_read(&save));
     }
     return 0;

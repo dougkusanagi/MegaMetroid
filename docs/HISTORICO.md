@@ -1059,3 +1059,9 @@ sprites no mesmo quadro perdia um quadro sob os três Skrees; agora entra um por
 ignorado nela. A fanfarra é a faixa 2 do programa de som e o alarme é o som 2 da biblioteca 3, em quatro voltas do período de
 0,279 s. O alarme divide o canal 2 com os sons da Samus e só entra com o canal livre. No smoke, só o teste dos itens espera a
 pausa; os outros a cancelam, porque mediriam um jogo parado.
+
+**Morte da Samus** (2026-12-23, B15). `src/death.c` segue os estados `$13` a `$19` do original: 8 quadros para escurecer, 16
+parada, 60 piscando (um amarelo a cada quatro) e nove passos de explosão (21, 6, 3, 4, 5, 5, 6, 6 e 80 quadros), com o fundo
+subindo um nível a cada três. Os desenhos vêm de `scripts/build_death.py`; eles olham para a esquerda. A música é a faixa 5 do
+conjunto `$39`. Os desenhos da Samus sem a armadura ficaram de fora por escolha; o corpo branco reaproveita a pose com a
+armadura em uma paleta toda branca.
