@@ -2208,6 +2208,10 @@ static void effects(void) {
     for (i = 0; i < 16; ++i) mm_effects_tick(&pool);
     for (i = 1; i < MM_EFFECT_MAX; ++i) assert(pool.effects[i].kind == MM_EFFECT_NONE);
     assert(pool.effects[0].kind == MM_EFFECT_EXPLOSION && mm_effect_frame(&pool.effects[0]) == 5);
+    mm_effects_init(&pool);
+    mm_effect_add(&pool, MM_EFFECT_SUPER_EXPLOSION, 0, 0, 0);
+    for (i = 0; pool.live; ++i) { assert(mm_effect_frame(&pool.effects[0]) == i / 5); assert(!mm_effects_tick(&pool)); }
+    assert(i == 30);
     puts("PASS effects: timing of the drawings, end of a death, smoke gives way");
 }
 

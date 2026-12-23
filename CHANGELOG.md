@@ -10,6 +10,17 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 20:12:00 −03:00 (America/Sao_Paulo) — Explosão do super míssil
+
+### Corrigido
+
+- O super míssil tem a explosão dele, maior que a do míssil (até 48×48), com os seis desenhos e os tempos do original.
+
+Comparação: `docs/capturas/2026-12-23-super-missil.png`.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, sem quadros perdidos. O
+smoke confere que os seis desenhos aparecem.
+
 ## 2026-12-23 20:10:00 −03:00 (America/Sao_Paulo) — Animação da morte da Samus
 
 ### Adicionado

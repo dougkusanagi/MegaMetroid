@@ -50,6 +50,9 @@ BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
 # Effects and drops: drawings in the common sprite tiles ($9A:D200), as (tile, x, y, flips) from their centre, one row
 # of a sheet for each kind. The slots are the ones of the port's palettes closest to the original's colors.
 def ring(tile, size): return [(tile, x, y, flips) for x, y, flips in ((-size, -size, 0), (0, -size, 1), (-size, 0, 2), (0, 0, 3))]
+# Four copies of a tile, mirrored around the centre; (x, y) is the place of the one at the bottom right.
+def quad(t, x, y, size): return [(t, -x - size, -y - size, 0), (t, x, -y - size, 1), (t, -x - size, y, 2), (t, x, y, 3)]
+SMALL_TILES = {0xB2, 0xB7, 0xBB, 0xC2}  # 8x8 in spite of their numbers.
 SAMUS_SLOTS = [0, 6, 2, 10, 14, 9, 15, 15, 4, 4, 13, 7, 8, 5, 3, 3]        # PAL2
 ROOM_SLOTS = [0, 3, 3, 13, 8, 4, 8, 1, 13, 13, 8, 13, 8, 8, 1, 1]         # PAL0, the entries of the status bar
 ORB_SLOTS = [0, 3, 3, 13, 8, 4, 4, 8, 13, 13, 8, 13, 8, 8, 1, 1]          # PAL0 too: a small drop with the pinks lighter
@@ -58,6 +61,11 @@ EFFECTS = ROOT / 'res/images/objects'
 EFFECT_SHEETS = {
     'explosion': (32, [[(ring(t, 16) if t >= 0x90 else ring(t, 8) if t == 0x8A else [(t, -4, -4, 0)], SAMUS_SLOTS)
                         for t in (0x5F, 0x8A, 0x90, 0x92, 0x94, 0x96)]]),
+    'super_explosion': (48, [[(parts, SAMUS_SLOTS) for parts in (
+        quad(0x8A, 0, 0, 8), quad(0x90, 0, 0, 16), quad(0x92, 0, 0, 16),
+        quad(0xB0, 0, 0, 16) + quad(0xB2, 0, 16, 8) + quad(0xC2, 16, 0, 8),
+        quad(0xB3, 0, 8, 16) + quad(0xB5, 8, 0, 16),
+        quad(0xB8, 8, 8, 16) + quad(0xB7, 16, 0, 8) + quad(0xBB, 0, 16, 8))]]),
     'smoke': (8, [[([(t, -4, -4, 0)], SAMUS_SLOTS) for t in (0x48, 0x49, 0x4A, 0x4B)]]),
     'drops': (16, [
         [([(t, -4, -4, 0)], ORB_SLOTS) for t in (0x3E, 0x3D, 0x41, 0x42)],
@@ -245,7 +253,7 @@ def rain(rom, tile_map, frames, first):
 
 
 def effect_sheet(rom, size, rows):
-    """A sheet of cells of size x size. Tiles from 0x90 on are 16x16 and the rest 8x8, as the drawings use them."""
+    """A sheet of cells of size x size. Tiles from 0x90 on are 16x16, but for SMALL_TILES, and the rest 8x8, as the drawings use them."""
     def tile(n):
         planes = np.frombuffer(rom.data[rom.at(0x9A, 0xD200) + 32 * n:][:32], np.uint8).reshape(2, 8, 2)
         bits = np.unpackbits(planes, axis=2).reshape(2, 8, 2, 8)
@@ -254,7 +262,7 @@ def effect_sheet(rom, size, rows):
     for v, row in enumerate(rows):
         for u, (parts, slots) in enumerate(row):
             for n, x, y, flips in parts:
-                art = tile(n) if n < 0x90 else np.block([[tile(n), tile(n + 1)], [tile(n + 16), tile(n + 17)]])
+                art = tile(n) if n < 0x90 or n in SMALL_TILES else np.block([[tile(n), tile(n + 1)], [tile(n + 16), tile(n + 17)]])
                 art = flip(np.array(slots, np.uint8)[art], flips << 14)
                 top, left = v * size + size // 2 + y, u * size + size // 2 + x
                 clip = max(0, v * size - top)  # The nose of the missile is a pixel taller than its cell.

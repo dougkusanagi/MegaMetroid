@@ -66,6 +66,7 @@ TILESET rain_tiles "images/maps/crateria/original-rain.png" NONE NONE COLUMN
 # energy, big energy, missiles and supers; which palette each drawing uses is in render_drops().
 SPRITE drop_sprite "images/objects/drops.png" 2 2 NONE 0 NONE
 SPRITE explosion_sprite "images/objects/explosion.png" 4 4 NONE 0 NONE
+SPRITE super_explosion_sprite "images/objects/super_explosion.png" 6 6 NONE 0 NONE
 SPRITE smoke_sprite "images/objects/smoke.png" 1 1 NONE 0 NONE
 # Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
 SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE

@@ -2,11 +2,13 @@
 
 /* Last tick of each drawing, as in the instruction lists of the original. */
 static const unsigned char smoke[4] = {4, 8, 12, 16}, blast[MM_EFFECT_FRAMES] = {3, 6, 9, 12, 15, 18},
+    super[MM_EFFECT_FRAMES] = {5, 10, 15, 20, 25, 30},
     death[MM_EFFECT_FRAMES] = {4, 10, 15, 20, 25, 31};
 
 static int life(int kind)
 {
     return kind == MM_EFFECT_SMOKE ? smoke[3] : kind == MM_EFFECT_EXPLOSION ? blast[5] :
+           kind == MM_EFFECT_SUPER_EXPLOSION ? super[5] :
            kind == MM_EFFECT_DEATH ? death[5] : MM_BIG_DEATH_TICKS;
 }
 
@@ -49,7 +51,8 @@ int mm_effects_tick(MmEffects *pool)
 
 int mm_effect_frame(const MmEffect *e)
 {
-    const unsigned char *last = e->kind == MM_EFFECT_SMOKE ? smoke : e->kind == MM_EFFECT_DEATH ? death : blast;
+    const unsigned char *last = e->kind == MM_EFFECT_SMOKE ? smoke : e->kind == MM_EFFECT_DEATH ? death :
+                                e->kind == MM_EFFECT_SUPER_EXPLOSION ? super : blast;
     int frame = 0;
     while (e->age >= last[frame]) ++frame;
     return frame;

@@ -86,6 +86,7 @@ extern const SpriteDefinition fireball_sprite;
 extern const TileSet rain_tiles;
 extern const SpriteDefinition drop_sprite;
 extern const SpriteDefinition explosion_sprite;
+extern const SpriteDefinition super_explosion_sprite;
 extern const SpriteDefinition smoke_sprite;
 extern const SpriteDefinition items_sprite;
 extern const TileSet hud_tiles;

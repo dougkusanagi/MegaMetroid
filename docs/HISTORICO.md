@@ -1065,3 +1065,6 @@ parada, 60 piscando (um amarelo a cada quatro) e nove passos de explosão (21, 6
 subindo um nível a cada três. Os desenhos vêm de `scripts/build_death.py`; eles olham para a esquerda. A música é a faixa 5 do
 conjunto `$39`. Os desenhos da Samus sem a armadura ficaram de fora por escolha; o corpo branco reaproveita a pose com a
 armadura em uma paleta toda branca.
+
+**Explosão do super míssil** (2026-12-23, B31). Desenhos de `$93:A0C1`, cinco quadros cada, montados por
+`scripts/extract_original_art.py`. Os tiles `$B2`, `$B7`, `$BB` e `$C2` são 8×8, apesar do número alto.

@@ -510,15 +510,16 @@ static void render_effects(Game *g)
     g->effects_shown = g->effects.live;
     for (i = 0; i < MM_EFFECT_MAX; ++i) {
         const MmEffect *effect = &g->effects.effects[i];
-        bool smoke = effect->kind == MM_EFFECT_SMOKE;
+        bool smoke = effect->kind == MM_EFFECT_SMOKE, super = effect->kind == MM_EFFECT_SUPER_EXPLOSION;
+        s16 half = smoke ? 4 : super ? 24 : 16;
         Sprite *sprite;
         if (effect->kind == MM_EFFECT_NONE && !g->effect_sprites[i]) continue;
-        sprite = passing_sprite(&g->effect_sprites[i], smoke ? &smoke_sprite : &explosion_sprite,
+        sprite = passing_sprite(&g->effect_sprites[i], smoke ? &smoke_sprite : super ? &super_explosion_sprite : &explosion_sprite,
                                 effect->kind != MM_EFFECT_NONE && effect->kind != MM_EFFECT_BIG_DEATH &&
                                 on_screen(g, effect->x, effect->y), SPR_MAX_DEPTH - 3);
         if (!sprite) continue;
         SPR_setFrame(sprite, mm_effect_frame(effect));
-        SPR_setPosition(sprite, effect->x - g->camera.x - (smoke ? 4 : 16), effect->y - g->camera.y - (smoke ? 4 : 16));
+        SPR_setPosition(sprite, effect->x - g->camera.x - half, effect->y - g->camera.y - half);
     }
 }
 
@@ -1514,7 +1515,7 @@ static void tick_effects(Game *g)
         if (shot->active && (shot->age & 3) == 3)
             mm_effect_add(&g->effects, MM_EFFECT_SMOKE, mm_pixel(shot->x), mm_pixel(shot->y), 0);
         if (!shot->active && shot->impact_ticks == MM_IMPACT_TICKS - 1) { /* Door hits and enemy hits have it by now. */
-            mm_effect_add(&g->effects, MM_EFFECT_EXPLOSION, shot->impact_x, shot->impact_y, 0);
+            mm_effect_add(&g->effects, shot->kind == MM_SHOT_SUPER ? MM_EFFECT_SUPER_EXPLOSION : MM_EFFECT_EXPLOSION, shot->impact_x, shot->impact_y, 0);
             g->sounds |= MM_SOUND_BLAST;
         }
     }
