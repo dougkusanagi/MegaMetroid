@@ -58,6 +58,7 @@ DOOR_DEPTH, DOOR_LENGTH = 32, 64
 # MM_ROOM_MAX_DOORS in inc/game.h: the Game tables keep one lock, cap and solid per door.
 MAX_DOORS = 8
 # MM_ROOM_MAX_ITEMS in inc/game.h, MM_ITEM_FLAGS and the MM_ITEM_* order in inc/core/item.h.
+MAX_ENEMIES = 16  # MM_ENEMY_MAX in inc/core/enemy.h.
 MAX_ITEMS, ITEM_FLAGS, ITEM_SIZE = 12, 32, 16
 ITEM_KINDS = ['energy_tank', 'missile_tank', 'super_tank', 'morph_ball', 'bombs', 'high_jump', 'varia',
               'charge', 'ice', 'wave', 'space_jump', 'screw_attack']
@@ -194,6 +195,7 @@ def load_room(path, root=ROOT, world=None):
                 need((x // BLOCK, y // BLOCK) == shell, rid,
                      f'door {link} of {node["id"]} belongs at block {shell}, the map has it at ({x // BLOCK},{y // BLOCK})')
         doors.append(dict(x=x, y=y, link=link, color=q['color'], facing=q['facing']))
+    need(len(layers['enemies']['objects']) <= MAX_ENEMIES, rid, f'a room holds at most {MAX_ENEMIES} enemies')
     need(len(doors) <= MAX_DOORS, rid, f'{len(doors)} doors; the game tables hold at most {MAX_DOORS}')
     if node:
         linked = sorted(d['link'] for d in doors if d['link'] is not None)
@@ -206,7 +208,10 @@ def load_room(path, root=ROOT, world=None):
         q = props(obj)
         x, y = round(obj['x']), round(obj['y'])
         need(0 <= x < width_px and 0 <= y < height_px, rid, f'enemy at ({x},{y}) outside the map')
-        enemies.append((int_prop(q, 'kind', rid, lo=0, hi=0xFFFF), x, y))
+        # Two optional numbers of the original's room data: back and direction of a crawler (MM_CRAWL in
+        # inc/core/enemy.h); for a flyer, any direction but 0 starts to the right.
+        param = int_prop(q, 'back', rid, lo=0, hi=3, default=0) | int_prop(q, 'direction', rid, lo=0, hi=3, default=0) << 2
+        enemies.append((int_prop(q, 'kind', rid, lo=0, hi=0xFFFF), x, y, param))
 
     items = []
     for obj in layers.get('items', {}).get('objects', []):
@@ -311,7 +316,7 @@ def render_c(r):
         out += [',\n'.join(entries), '};', '']
     if r['enemies']:
         out.append(f'static const RoomEnemySpawn {rid}_enemies[] = {{')
-        out += [',\n'.join('    {%d, {%d, %d}}' % e for e in r['enemies']), '};', '']
+        out += [',\n'.join('    {%d, {%d, %d}, %d}' % e for e in r['enemies']), '};', '']
 
     if r['items']:
         out.append(f'static const MmItem {rid}_items[] = {{')

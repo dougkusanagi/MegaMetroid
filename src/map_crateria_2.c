@@ -174,7 +174,7 @@ static const RoomDoorDef crateria_2_doors[] = {
 };
 
 static const RoomEnemySpawn crateria_2_enemies[] = {
-    {4, {160, 128}}
+    {4, {160, 128}, 7}
 };
 
 static const MmItem crateria_2_items[] = {

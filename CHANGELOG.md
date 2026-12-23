@@ -10,6 +10,34 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 12:58:00 −03:00 (America/Sao_Paulo) — Inimigos e fundos das cavernas como no original
+
+### Adicionado
+
+- Waver, o inimigo voador da Crateria 3, com três posições da ROM original.
+- População original das cavernas: onze Zoomers, três Skrees e dois Rippers na Crateria 4.
+
+### Melhorado
+
+- Zoomer e Geemer percorrem chão, paredes e teto com o algoritmo do original, com quadros próprios de parede.
+- A colisão com a sala custa menos por quadro, e só os inimigos na tela são simulados e têm sprite.
+
+### Corrigido
+
+- O Skree usava os quadros de outro inimigo. Agora tem o desenho, o preparo, o mergulho e a caixa de colisão dele.
+- O fundo das Crateria 3 e 4 era cinza por uma conversão de paleta; agora é o da ROM, em azul-petróleo.
+
+### Removido
+
+- Zoomer, Skree e Ripper do Landing Site, que não existem no original.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`). A colisão nova deu o mesmo resultado da anterior em 1,6 milhão de
+  retângulos e 1,2 milhão de passos.
+- Nenhum quadro perdido em nove cenários; 1 em 300 sob os Skrees e 3 em 300 entre os Zoomers do fundo (B19).
+- Comportamento tirado do disassembly público, sem medição quadro a quadro no original.
+
 ## 2026-12-23 12:14:00 −03:00 (America/Sao_Paulo) — Cabeçalho da ROM e controles
 
 ### Melhorado

@@ -22,10 +22,10 @@ assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
 assert rooms[0]['scroll'] == 512 and rooms[1]['scroll'] == 0 and rooms[2]['scroll'] == 0 and rooms[3]['scroll'] == 0
 assert len(rooms[0]['doors']) == 4 and len(rooms[0]['zones']) == 2
 assert rooms[2]['node'] == '92B3' and len(rooms[2]['doors']) == 2 and len(rooms[2]['zones']) == 1
-assert [e[0] for e in rooms[2]['enemies']] == [2, 2, 2, 2]
+assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5]  # Wavers; the original's population
+assert sorted(e[0] for e in rooms[3]['enemies']) == [1] * 11 + [2] * 3 + [3] * 2
 assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 1
-assert [e[0] for e in rooms[3]['enemies']] == [2, 2, 2, 2]
-assert [e[1] for e in rooms[0]['enemies']] == [128, 440]
+assert not rooms[0]['enemies']  # Only the ship, in the original.
 
 
 def scratch():
@@ -137,7 +137,7 @@ try:
     save(tmp, 'crateria_2', doc)
     source = ex.generate(tmp)['src/map_crateria_2.c']
     assert '{{64, 128}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_RED, ROOM_DOOR_FACING_UP, ROOM_NO_LINK}' in source
-    assert '{2, {200, 300}}' in source
+    assert '{2, {200, 300}, 0}' in source
     assert '{{0, 0, 256, 128}, {0, 0, 512, 256}}' in source
     assert '.door_count = sizeof(crateria_2_doors)' in source and '.enemy_spawn_count = sizeof(crateria_2_enemies)' in source
 
@@ -178,7 +178,7 @@ try:
         assert 'is also used by a' in str(error)
     broken(lambda d: layer(d, 'doors')['objects'][0]['properties'][0].update(value='pink'), 'door color')
     broken(lambda d: layer(d, 'doors')['objects'][0].update(x=1270), 'outside the map')
-    broken(lambda d: layer(d, 'enemies')['objects'][0]['properties'][0].update(value=70000), 'above 65535')
+    broken(lambda d: layer(d, 'enemies')['objects'][0]['properties'][-1].update(value=70000), 'above 65535')
     broken(lambda d: layer(d, 'camera')['objects'][0].update(width=0), 'trigger is empty')
     broken(lambda d: d.update(properties=[p for p in d['properties'] if p['name'] != 'bg_image']), 'bg_image')
     broken(lambda d: d.update(width=159), 'does not cover the whole map')

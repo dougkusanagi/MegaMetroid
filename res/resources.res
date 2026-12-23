@@ -45,21 +45,19 @@ SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 FAST 0 NONE
 # from doors_door_r00 frames 0-4, columns 16..31, in the Landing Site PAL1 door colors.
 SPRITE door_cap "images/doors/door_cap.png" 4 8 FAST 0 NONE
 SPRITE door_cap_vertical "images/doors/door_cap_vertical.png" 8 4 FAST 0 NONE
-# Zoomer: original strip remapped to the Landing Site PAL1 background palette by
-# scripts/build_zoomer_sprite.py; entry 15 is the reserved enemy highlight.
-SPRITE zoomer_sprite "images/enemies/zoomer.png" 3 3 FAST 8 NONE
-# Skree: original strip remapped to the same PAL1 background palette by
-# scripts/build_skree_sprite.py; frames 0-3 hang, 4-7 dive.
-SPRITE skree_sprite "images/enemies/skree.png" 4 4 FAST 8 NONE
+# Enemies of the Crateria caves, from the original's frames, in the PAL1 of their rooms
+# (scripts/build_cave_art.py). The Zoomer has one strip for floors and one for walls.
+SPRITE zoomer_sprite "images/enemies/zoomer.png" 3 3 NONE 0 NONE
+SPRITE zoomer_wall_sprite "images/enemies/zoomer_wall.png" 3 3 NONE 0 NONE
+SPRITE skree_sprite "images/enemies/skree.png" 3 4 NONE 0 NONE
+SPRITE ripper_sprite "images/enemies/ripper.png" 3 2 NONE 0 NONE
+SPRITE waver_sprite "images/enemies/waver.png" 4 3 NONE 0 NONE
 # Drops (scripts/build_drop_sprite.py): the energy orb is the original purple small health pickup
 # animated through its four frames in the room PAL0; the missile orb (frame 0) is still provisional.
 SPRITE drop_energy_sprite "images/objects/drops_energy.png" 1 1 FAST 0 NONE
 SPRITE drop_sprite "images/objects/drops.png" 1 1 FAST 0 NONE
 # Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
 SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE
-# Ripper: original strip remapped to the same PAL1 background palette by
-# scripts/build_ripper_sprite.py; its three frames loop as A, B, A, C.
-SPRITE ripper_sprite "images/enemies/ripper.png" 3 2 FAST 8 NONE
 # Geemer: purple Geemer/Zoomer variant remapped to the same PAL1 background palette
 # by scripts/build_geemer_sprite.py; its three frames loop as a walk cycle.
 SPRITE geemer_sprite "images/enemies/geemer.png" 3 4 FAST 8 NONE

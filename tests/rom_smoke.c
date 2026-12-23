@@ -39,29 +39,29 @@ volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
    MM_PROFILE_TIGHT lines left, VInts missed, largest DMA queue in bytes. */
-#define MM_PROFILE_SCENARIOS 8
+#define MM_PROFILE_SCENARIOS 11
 #define MM_PROFILE_TIGHT 16
 volatile u16 mm_smoke_profile[MM_PROFILE_SCENARIOS][4];
 
 static int enemy_geemer_art(Game *g);
 
-/* The Landing Site no longer spawns the test Zoomer; these smoke checks create one
-   when they need it and return its pool index, or -1 when the sprite cannot be made. */
+/* The Landing Site has no enemies; these checks create a Zoomer when they need it and return its
+   pool index. */
 static int ensure_zoomer(Game *g)
 {
     int i;
-    Sprite *sprite;
     for (i = 0; i < g->enemies.count; ++i)
         if (g->enemies.enemies[i].kind == MM_ENEMY_ZOOMER) return i;
-    if (g->enemies.count >= MM_ENEMY_MAX) return -1;
-    i = g->enemies.count;
-    if (mm_enemy_spawn(&g->enemies, MM_ENEMY_ZOOMER, 400, 1216) < 0) return -1;
-    sprite = SPR_addSprite(&zoomer_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
-    if (!sprite) return -1;
-    SPR_setDepth(sprite, SPR_MAX_DEPTH - 3);
-    SPR_setVisibility(sprite, HIDDEN);
-    g->enemy_sprites[i] = sprite;
-    return i;
+    return mm_enemy_spawn(&g->enemies, MM_ENEMY_ZOOMER, 400, 1216, MM_CRAWL_FLOOR_RIGHT);
+}
+
+/* Empties the room of enemies and leaves one, inactive until the check places it. */
+static MmEnemy *only_enemy(Game *g, int kind)
+{
+    mm_enemy_pool_init(&g->enemies);
+    mm_enemy_spawn(&g->enemies, kind, 0, 0, 0);
+    g->enemies.enemies[0].active = 0;
+    return &g->enemies.enemies[0];
 }
 
 /* Samus placed at pos stands in the open, inside the room. */
@@ -227,6 +227,9 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {1493, 1176, 1, 1, 0, ROOM_CRATERIA_1}, /* spin jumps over the sky seam */
     {1168, 80, 0, 1, 0, ROOM_CRATERIA_2},   /* standing jumps in the second room */
     {1168, 80, 1, 1, 1, ROOM_CRATERIA_2},   /* spin jumps shooting in the second room */
+    {500, 100, 1, 1, 1, ROOM_CRATERIA_3},   /* the same among the Wavers */
+    {640, 120, 1, 1, 1, ROOM_CRATERIA_4},   /* under the three Skrees */
+    {380, 1040, 1, 1, 1, ROOM_CRATERIA_4},  /* among the Zoomers at the bottom */
 };
 
 /* Measures the scenarios from first up to (not including) end. */
@@ -244,6 +247,7 @@ static void frame_profile(Game *g, int first, int end)
         if (g->room_index != sc->room) game_change_room(g, sc->room, (Vect2D_s16){sc->x, sc->y}, -1);
         mm_samus_init(&g->player, sc->x, sc->y);
         mm_weapon_init(&g->weapon);
+        mm_health_init(&g->health);
         for (frame = 0; frame < 40; ++frame) {
             game_update(g, (MmInput){0});
             SYS_doVBlankProcess();
@@ -395,9 +399,7 @@ static int room_transitions(Game *g)
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 1216 || py != 112 || g->door_locks[1].state != MM_DOOR_OPEN ||
         g->world.solid_count != 1 || !door_art(g, 1) ||
-        g->enemies.count != 4) failed |= 2;
-    for (i = 0; i < g->enemies.count; ++i)
-        if (g->enemies.enemies[i].kind != MM_ENEMY_SKREE) failed |= 2;
+        g->enemies.count != 3) failed |= 2;
     /* Back east through the paired door, arriving in the Landing Site's upper west strip. */
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
@@ -459,9 +461,7 @@ static int room_transitions(Game *g)
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 1216 || py != 112 || g->door_locks[1].state != MM_DOOR_OPEN ||
         g->world.solid_count != 6 || !door_art(g, 1) ||
-        g->enemies.count != 4) failed |= 2;
-    for (i = 0; i < g->enemies.count; ++i)
-        if (g->enemies.enemies[i].kind != MM_ENEMY_SKREE) failed |= 2;
+        g->enemies.count != 16) failed |= 2;
     /* Back through the lower route to the Landing Site.
        The final walk below starts from the spawn, so return to Crateria 1 first. */
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
@@ -553,7 +553,7 @@ static void room_video(Game *g)
         }
         if (scene == 8) {
             mm_enemy_pool_init(&g->enemies);
-            mm_enemy_spawn(&g->enemies, MM_ENEMY_ZOOMER, 400, 1216);
+            mm_enemy_spawn(&g->enemies, MM_ENEMY_ZOOMER, 400, 1216, MM_CRAWL_FLOOR_RIGHT);
         }
         mm_weapon_init(&g->weapon);
         /* Load all newly visible rows/columns, then finish sprite DMA. */
@@ -956,147 +956,78 @@ static int missile_weapon(Game *g)
     return failed;
 }
 
-/* Etapa 5.2: the Zoomer spawned by the room is drawn with the Zoomer sheet in PAL1,
-   follows its simulated position and advances its six-frame animation. */
-static int enemy_zoomer_art(Game *g)
+/* Etapa 5.2: an enemy on screen owns a sprite with its art, in PAL1, at its simulated position. */
+static int enemy_drawn(const Game *g, int i)
 {
-    const MmEnemy *enemy = NULL;
-    Sprite *sprite = NULL;
-    int i, failed = 0;
-    if (ensure_zoomer(g) < 0) return 1;
-    for (i = 0; i < g->enemies.count; ++i)
-        if (g->enemies.enemies[i].kind == MM_ENEMY_ZOOMER) {
-            enemy = &g->enemies.enemies[i];
-            sprite = g->enemy_sprites[i];
-            break;
-        }
-    if (!enemy || !sprite || sprite->definition != &zoomer_sprite) return 1;
-    idle(g, 2);
-    if (SPR_getVisibility(sprite) != AUTO_FAST ||
-        sprite->x != mm_pixel(enemy->x) - g->camera.x - ENEMY_DRAW_X + 0x80 ||
-        sprite->y != mm_pixel(enemy->y) - g->camera.y - ENEMY_DRAW_Y + 0x80) failed = 1;
-    for (i = 0; i < ZOOMER_FRAME_TICKS; ++i) {
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
-    }
-    if (sprite->frameInd != (enemy->age / ZOOMER_FRAME_TICKS) % ZOOMER_FRAME_COUNT) failed = 1;
-    if (smoke_color(16 + 15) != g->room->palette_bg->data[15] || !smoke_color(16 + 15)) failed = 1;
-    return failed;
+    static const struct { const SpriteDefinition *art, *wall; s16 x, y, wall_x, wall_y; } kinds[MM_ENEMY_KIND_COUNT] = {
+        {NULL, NULL, 0, 0, 0, 0},
+        {&zoomer_sprite, &zoomer_wall_sprite, ZOOMER_DRAW_X, ZOOMER_DRAW_Y, ZOOMER_DRAW_X, ZOOMER_DRAW_Y},
+        {&skree_sprite, NULL, SKREE_DRAW_X, SKREE_DRAW_Y, 0, 0},
+        {&ripper_sprite, NULL, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
+        {&geemer_sprite, &geemer_wall_sprite, GEEMER_DRAW_X, GEEMER_DRAW_Y, GEEMER_WALL_DRAW_X, GEEMER_WALL_DRAW_Y},
+        {&waver_sprite, NULL, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0}
+    };
+    const MmEnemy *e = &g->enemies.enemies[i];
+    const Sprite *s = g->enemy_sprites[i];
+    int crawls = kinds[e->kind].wall != NULL, wall = crawls && e->back < MM_BACK_DOWN;
+    return s && s->definition == (wall ? kinds[e->kind].wall : kinds[e->kind].art) && s->visibility &&
+        s->x == mm_pixel(e->x) - g->camera.x - (wall ? kinds[e->kind].wall_x : kinds[e->kind].x) + 0x80 &&
+        s->y == mm_pixel(e->y) - g->camera.y - (wall ? kinds[e->kind].wall_y : kinds[e->kind].y) + 0x80 &&
+        (s->attribut >> 13 & 3) == PAL1 && !(s->attribut & TILE_ATTR_VFLIP_MASK) == !(crawls && e->back == MM_BACK_DOWN);
 }
 
-/* Etapa 5.2: the Skree spawned by the room is drawn with the Skree sheet in PAL1,
-   follows its simulated position and loops the four hanging frames. */
-static int enemy_skree_art(Game *g)
+static int enemy_in_view(const Game *g, int i)
 {
-    const MmEnemy *enemy = NULL;
-    Sprite *sprite = NULL;
-    int i, failed = 0;
-    for (i = 0; i < g->enemies.count; ++i)
-        if (g->enemies.enemies[i].kind == MM_ENEMY_SKREE) {
-            enemy = &g->enemies.enemies[i];
-            sprite = g->enemy_sprites[i];
-            break;
-        }
-    if (!enemy || !sprite || sprite->definition != &skree_sprite) return 1;
-    /* Enemies stand still off screen: bring Samus close, but not close enough to set it off. */
-    mm_samus_init(&g->player, mm_pixel(enemy->x) + 90, mm_pixel(enemy->y) - 28);
-    idle(g, 2);
-    if (SPR_getVisibility(sprite) != AUTO_FAST ||
-        sprite->x != mm_pixel(enemy->x) - g->camera.x - SKREE_DRAW_X + 0x80 ||
-        sprite->y != mm_pixel(enemy->y) - g->camera.y - SKREE_DRAW_Y + 0x80) failed = 1;
-    for (i = 0; i < SKREE_FRAME_TICKS; ++i) {
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
-    }
-    if (sprite->frameInd != (enemy->age / SKREE_FRAME_TICKS) % 4) failed = 1;
-    return failed;
+    MmRect r = mm_enemy_rect(&g->enemies.enemies[i]);
+    return g->enemies.enemies[i].active && r.right > g->camera.x && r.left < g->camera.x + 256 &&
+        r.bottom > g->camera.y && r.top < g->camera.y + 224;
 }
 
-/* Etapa 5.2: the Ripper spawned by the room is drawn with its own sheet in PAL1, follows its
-   simulated position and loops the original A, B, A, C frames. */
-static int enemy_ripper_art(Game *g)
+static void count_sprites(void);
+
+/* The enemies the original puts in Crateria 3 and 4: Samus visits each one, and everything on screen is
+   drawn. Off screen they own no sprite. */
+static int cave_enemies(Game *g)
 {
-    const MmEnemy *enemy = NULL;
-    Sprite *sprite = NULL;
-    int i, failed = 0;
-    for (i = 0; i < g->enemies.count; ++i)
-        if (g->enemies.enemies[i].kind == MM_ENEMY_RIPPER) {
-            enemy = &g->enemies.enemies[i];
-            sprite = g->enemy_sprites[i];
-            break;
+    static const u8 rooms[2] = {ROOM_CRATERIA_3, ROOM_CRATERIA_4}, counts[2] = {3, 16};
+    int r, i, j, frame, failed = 0, kinds = 0;
+    for (r = 0; r < 2; ++r) {
+        if (!game_change_room(g, rooms[r], room_get(rooms[r])->player_initial_pos, -1)) return 1;
+        if (g->enemies.count != counts[r]) return 1;
+        for (i = 0; i < g->enemies.count; ++i) {
+            const MmEnemy *e = &g->enemies.enemies[i];
+            mm_health_init(&g->health);
+            mm_samus_init(&g->player, mm_pixel(e->x) + (e->x > 1000 * MM_UNIT ? -80 : 60), mm_pixel(e->y) - 20);
+            for (frame = 0; frame < 6; ++frame) { game_update(g, (MmInput){0}); count_sprites(); SYS_doVBlankProcess(); }
+            if (!enemy_in_view(g, i)) failed = 1;
+            for (j = 0; j < g->enemies.count; ++j) {
+                if (enemy_in_view(g, j)) { if (!enemy_drawn(g, j)) failed = 1; else kinds |= 1 << g->enemies.enemies[j].kind; }
+                else if (g->enemies.enemies[j].x > (g->camera.x + 300) * MM_UNIT && g->enemy_sprites[j]) failed = 1;
+            }
+            if (smoke_color(16 + 15) != (g->room->palette_bg->data[15] & 0xEEE)) failed = 1;
         }
-    if (!enemy || !sprite || sprite->definition != &ripper_sprite) return 1;
-    /* Enemies stand still off screen: bring Samus close, but not close enough to set it off. */
-    mm_samus_init(&g->player, mm_pixel(enemy->x) + 90, mm_pixel(enemy->y) - 28);
-    idle(g, 2);
-    if (SPR_getVisibility(sprite) != AUTO_FAST ||
-        sprite->x != mm_pixel(enemy->x) - g->camera.x - RIPPER_DRAW_X + 0x80 ||
-        sprite->y != mm_pixel(enemy->y) - g->camera.y - RIPPER_DRAW_Y + 0x80) failed = 1;
-    for (i = 0; i < RIPPER_FRAME_TICKS; ++i) {
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
     }
-    {
-        static const u8 loop[4] = {0, 1, 0, 2};
-        if (sprite->frameInd != loop[(enemy->age / RIPPER_FRAME_TICKS) % 4]) failed = 1;
-    }
-    return failed;
+    mm_health_init(&g->health);
+    return failed || kinds != (1 << MM_ENEMY_ZOOMER | 1 << MM_ENEMY_SKREE | 1 << MM_ENEMY_RIPPER | 1 << MM_ENEMY_WAVER);
 }
 
-/* Etapa 5.2 + B3: the Geemer spawned by the room is drawn with its purple sheet in PAL1,
-   follows its simulated position and advances its three-frame walk cycle; on a wall it uses
-   the rotated strip, and on the ceiling the floor strip upside down. */
+/* Etapa 5.2 + B3: the Geemer of Crateria 2 uses the floor strip, the rotated one on walls and the floor
+   strip upside down on ceilings. */
 static int enemy_geemer_art(Game *g)
 {
-    MmEnemy *enemy = NULL;
-    Sprite *sprite = NULL;
-    int i, failed = 0;
-    for (i = 0; i < g->enemies.count; ++i)
-        if (g->enemies.enemies[i].kind == MM_ENEMY_GEEMER) {
-            enemy = &g->enemies.enemies[i];
-            sprite = g->enemy_sprites[i];
-            break;
-        }
-    if (!enemy || !sprite || sprite->definition != &geemer_sprite) return 1;
+    MmEnemy *e = &g->enemies.enemies[0];
+    MmEnemy saved;
+    int back, failed = 0;
+    if (!g->enemies.count || e->kind != MM_ENEMY_GEEMER) return 1;
     idle(g, 2);
-    if (mm_rect_blocked(&g->world, mm_enemy_rect(enemy))) failed = 1;
-    if (SPR_getVisibility(sprite) != AUTO_FAST ||
-        sprite->x != mm_pixel(enemy->x) - g->camera.x - GEEMER_DRAW_X + 0x80 ||
-        sprite->y != mm_pixel(enemy->y) - g->camera.y - GEEMER_DRAW_Y + 0x80) failed = 1;
-    for (i = 0; i < GEEMER_FRAME_TICKS; ++i) {
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
+    if (mm_rect_blocked(&g->world, mm_enemy_rect(e)) || e->back != MM_BACK_UP || !enemy_drawn(g, 0)) failed = 1;
+    saved = *e;
+    for (back = 0; back < 4; ++back) {
+        e->back = back; e->frozen = 2; /* Holds it still for the frame. */
+        game_update(g, (MmInput){0}); SYS_doVBlankProcess();
+        if (!enemy_drawn(g, 0)) failed = 1;
     }
-    if (sprite->frameInd != (enemy->age / GEEMER_FRAME_TICKS) % GEEMER_FRAME_COUNT) failed = 1;
-    /* Surface art without disturbing the room: one tick per surface, then restore the crawl.
-       The direction is pinned so the forced tick cannot turn back onto another surface. */
-    {
-        int x = enemy->x, y = enemy->y, vx = enemy->vx, vy = enemy->vy;
-        int surf = enemy->surf, surf_dir = enemy->surf_dir, left = enemy->facing_left;
-        int grounded = enemy->grounded;
-        enemy->grounded = 1;
-        enemy->surf = MM_SURF_WALL;
-        enemy->surf_dir = -1;
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
-        enemy->grounded = 1;
-        if (sprite->definition != &geemer_wall_sprite ||
-            sprite->x != mm_pixel(enemy->x) - g->camera.x - GEEMER_WALL_DRAW_X + 0x80 ||
-            sprite->y != mm_pixel(enemy->y) - g->camera.y - GEEMER_WALL_DRAW_Y + 0x80) failed = 1;
-        enemy->surf = MM_SURF_CEILING;
-        enemy->surf_dir = 1;
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
-        enemy->grounded = 1;
-        if (sprite->definition != &geemer_sprite ||
-            !(sprite->attribut & TILE_ATTR_VFLIP_MASK)) failed = 1;
-        enemy->x = x; enemy->y = y; enemy->vx = vx; enemy->vy = vy;
-        enemy->surf = surf; enemy->surf_dir = surf_dir; enemy->facing_left = left;
-        enemy->grounded = grounded;
-        game_update(g, (MmInput){0});
-        SYS_doVBlankProcess();
-        if (sprite->definition != &geemer_sprite || (sprite->attribut & TILE_ATTR_VFLIP_MASK)) failed = 1;
-    }
+    *e = saved;
     return failed;
 }
 
@@ -1107,20 +1038,18 @@ static int enemy_walker(Game *g)
     static unsigned char tiles[32 * 16];
     MmWorld saved_world = g->world;
     MmBody saved_player = g->player;
-    Sprite *saved_sprites[MM_ENEMY_MAX];
     MmEnemy *e;
     int i, failed = 0;
-    memcpy(saved_sprites, g->enemy_sprites, sizeof saved_sprites);
-    memset(g->enemy_sprites, 0, sizeof g->enemy_sprites);
     memset(tiles, 1, sizeof tiles);
     for (i = 0; i < 32; ++i) tiles[12 * 32 + i] = 0;
     for (i = 9; i < 12; ++i) tiles[i * 32 + 24] = 0;
     g->world = (MmWorld){tiles, 32, 16, 0, 0, NULL};
-    mm_samus_init(&g->player, 200, 48);
+    mm_samus_init(&g->player, 100, 48);
     mm_weapon_init(&g->weapon);
     mm_enemy_pool_init(&g->enemies);
     idle(g, 1); /* The camera reaches the fixture, so the walker is on screen from its first tick. */
-    if (mm_enemy_spawn(&g->enemies, MM_ENEMY_WALKER, 40, 60) != 0) failed = 1;
+    if (mm_enemy_spawn(&g->enemies, MM_ENEMY_WALKER, 40, 60, 0) != 0) failed = 1;
+    g->enemies.enemies[0].damage = 0; /* It walks past Samus. */
     for (i = 0; i < 320; ++i) {
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
@@ -1130,7 +1059,6 @@ static int enemy_walker(Game *g)
         !e->facing_left || mm_pixel(e->x) >= 176 || e->age < 320) failed = 1;
     g->world = saved_world;
     g->player = saved_player;
-    memcpy(g->enemy_sprites, saved_sprites, sizeof saved_sprites);
     mm_enemy_pool_init(&g->enemies);
     mm_weapon_init(&g->weapon);
     return failed;
@@ -1196,7 +1124,7 @@ static int contact_damage(Game *g)
 {
     int failed = 0, i, x_hit, y_hit;
     MmEnemy *e;
-    if (g->room_index != ROOM_CRATERIA_1 || g->enemies.count == 0) {
+    if (g->room_index != ROOM_CRATERIA_1) {
         if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 16;
         SYS_doVBlankProcess();
     }
@@ -1318,10 +1246,10 @@ static int item_pickups(Game *g)
    hurts an enemy beside it and throws the ball. The Varia halves the damage of a touch. */
 static int upgrades(Game *g)
 {
-    MmEnemy *e = &g->enemies.enemies[0];
+    MmEnemy *e;
     int frame, failed = 0, y, top, blast = 0;
     if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
-    for (frame = 0; frame < g->enemies.count; ++frame) g->enemies.enemies[frame].active = 0;
+    e = only_enemy(g, MM_ENEMY_RIPPER);
     idle(g, 40);
     game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess();
     idle(g, 5);
@@ -1334,7 +1262,7 @@ static int upgrades(Game *g)
     game_update(g, (MmInput){.shoot_pressed = 1, .shoot_held = 1}); SYS_doVBlankProcess();
     if (!g->bombs.laid || !(g->sounds & MM_SOUND_BOMB_LAID)) failed = 1;
     y = top = g->player.y;
-    e->active = 1; e->kind = MM_ENEMY_RIPPER; e->health = 200; e->damage = 0; e->vx = e->vy = 0;
+    e->active = 1; e->health = 200; e->damage = 0; e->vx = e->vy = 0;
     for (frame = 0; frame < 160; ++frame) {
         int i, shown = 0;
         if (frame < MM_BOMB_FUSE_TICKS) {
@@ -1419,14 +1347,13 @@ static int beam_upgrades(Game *g)
     idle(g, 90);
     if (g->charge_sprite->visibility || g->suit_colors != pal_samus_power_suit.data) failed |= 2;
     /* A frozen Ripper under her feet carries Samus, harmless and blue; thawed, it lets her fall. */
-    if (!g->enemies.count) return failed | 8;
-    e = &g->enemies.enemies[0];
+    e = only_enemy(g, MM_ENEMY_RIPPER);
     e->active = 1; e->hitbox = (MmRect){0, 0, 16, 8}; e->damage = 5; e->health = 200; e->vx = e->vy = 0;
     mm_samus_init(&g->player, 288, 80);
     e->x = 300 * MM_UNIT; e->y = 132 * MM_UNIT; e->frozen = 90;
     idle(g, 20);
     if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 132 || g->health.energy != 99) failed |= 8;
-    if (g->enemy_sprites[0] && (g->enemy_sprites[0]->attribut >> 13 & 3) != PAL3) failed |= 16;
+    if (!g->enemy_sprites[0] || (g->enemy_sprites[0]->attribut >> 13 & 3) != PAL3) failed |= 16;
     e->damage = 0;
     idle(g, 90);
     if (e->frozen || mm_pixel(g->player.y) + g->player.hitbox.bottom <= 132) failed |= 8;
@@ -1470,11 +1397,10 @@ static int spin_upgrades(Game *g)
         u16 row = i ? PLAYER_ANIM_SCREW_ATTACK_R : PLAYER_ANIM_SPACE_JUMP_R;
         g->progress.abilities |= 1 << (i ? MM_ITEM_SCREW_ATTACK : MM_ITEM_SPACE_JUMP);
         if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
-        for (frame = 0; frame < g->enemies.count; ++frame) g->enemies.enemies[frame].active = 0;
+        e = only_enemy(g, MM_ENEMY_SKREE);
         mm_health_init(&g->health);
         idle(g, 30);
         for (frame = 0; frame < 6; ++frame) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
-        e = &g->enemies.enemies[0];
         for (frame = 0; frame < 24; ++frame) {
             if (frame == 12) {
                 e->active = 1; e->frozen = 0; e->health = 200; e->damage = 5; e->hitbox = (MmRect){0, 0, 16, 16};
@@ -1642,14 +1568,15 @@ static int sprite_budget(Game *g)
     mm_smoke_sprites[2] = 0xFFFF;
     for (room = 0; room < ROOM_COUNT; ++room) {
         if (!game_change_room(g, room, room_get(room)->player_initial_pos, -1)) return 1;
-        for (i = 0; i < g->enemies.count; ++i) if (!g->enemy_sprites[i]) failed = 1;
         for (i = 0; i < MM_DROP_MAX; ++i) if (!g->drop_sprites[i]) failed = 1;
         for (frame = 0; frame < 120; ++frame) {
             game_update(g, (MmInput){.axis = frame < 60 ? -1 : 1, .shoot_held = 1, .shoot_pressed = frame % 10 == 0});
             count_sprites();
+            for (i = 0; i < g->enemies.count; ++i) if (enemy_in_view(g, i) && !g->enemy_sprites[i]) failed = 1;
             SYS_doVBlankProcess();
         }
     }
+    if (cave_enemies(g)) failed = 1;
     if (mm_smoke_sprites[0] > 64 || mm_smoke_sprites[1] > 16) failed = 1;
     return failed;
 }
@@ -1662,7 +1589,7 @@ static int drops_on_screen(Game *g)
 {
     int failed = 0, kill, frame, slot, dx, dy;
     MmEnemy *e;
-    if (g->room_index != ROOM_CRATERIA_1 || g->enemies.count == 0) {
+    if (g->room_index != ROOM_CRATERIA_1) {
         if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 2048;
         SYS_doVBlankProcess();
     }
@@ -1877,12 +1804,6 @@ int main(bool hardReset)
         !rows_seen[PLAYER_ANIM_WALK_AIM_UP_R] || !rows_seen[PLAYER_ANIM_JUMP_AIM_DIAG_UP_R]) failed |= 512;
     /* PAL adds one tick in every five game_update calls: 760 calls become 912 ticks. */
     if (g.frame != 760 + (SYS_isPAL() ? 152 : 0)) failed |= 1024;
-    if (enemy_zoomer_art(&g)) failed |= 1UL << 26;
-    saved_player = g.player;
-    if (enemy_skree_art(&g)) mm_smoke_enemy_failure |= 2;
-    if (enemy_ripper_art(&g)) mm_smoke_enemy_failure |= 4;
-    g.player = saved_player;
-    mm_health_init(&g.health);
     /* Both facings keep the normal-jump strip throughout descent, with no frame loop. */
     {
         int side;
@@ -1958,8 +1879,8 @@ int main(bool hardReset)
     if (jump_performance(&g)) failed |= 65536;
     if (spin_alternate(&g)) failed |= 1UL << 25;
     }
-    if (part(MM_SMOKE_PROFILE_A)) frame_profile(&g, 0, 4);
-    if (part(MM_SMOKE_PROFILE_B)) frame_profile(&g, 4, MM_PROFILE_SCENARIOS);
+    if (part(MM_SMOKE_PROFILE_A)) frame_profile(&g, 0, 5);
+    if (part(MM_SMOKE_PROFILE_B)) frame_profile(&g, 5, MM_PROFILE_SCENARIOS);
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;

@@ -1938,7 +1938,7 @@ static void beam_upgrades(void) {
         assert((k & 2) ? i == 24 && low == -12 && high == 12 : i < 24 && !low && !high);
     }
     /* Ice: the deadly blow freezes, a frozen enemy stands still, and the next deadly blow kills. */
-    mm_enemy_pool_init(&pool); mm_enemy_spawn(&pool, MM_ENEMY_RIPPER, 80, 40); e = &pool.enemies[0];
+    mm_enemy_pool_init(&pool); mm_enemy_spawn(&pool, MM_ENEMY_RIPPER, 80, 40, 0); e = &pool.enemies[0];
     assert(!mm_enemy_hurt(e, 30, 1) && e->health == 170 && e->frozen == MM_FREEZE_TICKS);
     i = e->x; mm_enemy_tick(&flat, &b, &pool, 0); assert(e->x == i && e->frozen == MM_FREEZE_TICKS - 1);
     e->frozen = 0; e->health = 10;
@@ -2157,7 +2157,7 @@ static void enemy_walker(void) {
     mm_samus_init(&player, 0, 0);
     for (i = 27; i < 30; ++i) tiles[i * 64 + 24] = 0;
     mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 40, 200) == 0);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 40, 200, 0) == 0);
     e = &pool.enemies[0];
     assert(mm_enemy_rect(e).left == 40 && mm_enemy_rect(e).right == 56 &&
            mm_enemy_rect(e).top == 200 && mm_enemy_rect(e).bottom == 216);
@@ -2169,7 +2169,7 @@ static void enemy_walker(void) {
     reset(); floor_at(30);
     for (i = 10; i <= 12; ++i) { tiles[30 * 64 + i] = 1; tiles[31 * 64 + i] = 1; }
     mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 48, 224) == 0);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 48, 224, 0) == 0);
     e = &pool.enemies[0];
     for (i = 0; i < 40; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->grounded && mm_pixel(e->y) == 224 && e->facing_left && mm_pixel(e->x) <= 64);
@@ -2177,165 +2177,174 @@ static void enemy_walker(void) {
     reset(); floor_at(30);
     mm_enemy_pool_init(&pool);
     for (i = 0; i < MM_ENEMY_MAX; ++i)
-        assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 8 + i * 24, 224) == i);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 8, 224) == -1);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_KIND_COUNT, 8, 224) == -1);
+        assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 8 + i * 24, 224, 0) == i);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_WALKER, 8, 224, 0) == -1);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_KIND_COUNT, 8, 224, 0) == -1);
     mm_enemy_tick(&world, &player, &pool, NULL);
     assert(pool.count == MM_ENEMY_MAX && pool.enemies[MM_ENEMY_MAX - 1].age == 1);
     puts("PASS enemy walker: falls, walks, turns at wall and ledge; full pool rejects spawns");
 }
-/* Etapa 5.2: Zoomer uses the measured 15 HP / 5 damage and the 16x16 body inside its sprite;
-   the shared ground behavior falls, crawls and turns at a wall. */
-static void enemy_zoomer(void) {
-    MmEnemyPool pool;
-    MmEnemy *e;
-    MmBody player;
-    int i;
-    assert(mm_enemy_defs[MM_ENEMY_ZOOMER].health == 15);
-    assert(mm_enemy_defs[MM_ENEMY_ZOOMER].damage == 5);
-    assert(mm_enemy_defs[MM_ENEMY_ZOOMER].hitbox.left == 0 &&
-           mm_enemy_defs[MM_ENEMY_ZOOMER].hitbox.top == 0 &&
-           mm_enemy_defs[MM_ENEMY_ZOOMER].hitbox.right == 16 &&
-           mm_enemy_defs[MM_ENEMY_ZOOMER].hitbox.bottom == 16);
-    assert(mm_enemy_defs[MM_ENEMY_ZOOMER].speed == MM_ENEMY_ZOOMER_SPEED);
-    reset(); floor_at(30);
-    mm_samus_init(&player, 0, 0);
-    for (i = 27; i < 30; ++i) tiles[i * 64 + 24] = 0;
-    mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 40, 200) == 0);
-    e = &pool.enemies[0];
-    assert(e->kind == MM_ENEMY_ZOOMER && e->health == 15 && e->damage == 5);
-    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->grounded && mm_pixel(e->y) == 224);
-    for (i = 0; i < 320; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->grounded && mm_pixel(e->y) == 224 && e->facing_left && mm_pixel(e->x) < 176);
-    puts("PASS Zoomer: 15 HP, 5 damage, 16x16 body; falls, crawls and turns at a wall");
+static void enemy_values(int kind, int health, int damage, int width, int height) {
+    const MmEnemyDef *d = &mm_enemy_defs[kind];
+    assert(d->health == health && d->damage == damage && !d->hitbox.left && !d->hitbox.top);
+    assert(d->hitbox.right == width && d->hitbox.bottom == height);
 }
-/* Etapa 5.2 + B3: Geemer keeps the 15 HP, 5 damage and 16x16 body, but does not turn at a wall
-   like the Zoomer: it crawls up it, across the ceiling, down the other side and back along the
-   floor, turning only at a convex ledge. */
-static void enemy_geemer(void) {
+/* Etapa 5.2: the crawlers go all the way around. Inside a room: floor, wall, ceiling, wall, floor. Around
+   a block: its top, both sides and its underside, without letting go. Halves of the original's radii. */
+static void enemy_crawler(void) {
+    static const int inside[4] = {MM_BACK_LEFT, MM_BACK_DOWN, MM_BACK_RIGHT, MM_BACK_UP};
+    static const int outside[4] = {MM_BACK_RIGHT, MM_BACK_DOWN, MM_BACK_LEFT, MM_BACK_UP};
     MmEnemyPool pool;
-    MmEnemy *e;
+    MmEnemy *e = &pool.enemies[0];
     MmBody player;
-    int i, phase = 0;
-    assert(mm_enemy_defs[MM_ENEMY_GEEMER].health == 15);
-    assert(mm_enemy_defs[MM_ENEMY_GEEMER].damage == 5);
-    assert(mm_enemy_defs[MM_ENEMY_GEEMER].hitbox.left == 0 &&
-           mm_enemy_defs[MM_ENEMY_GEEMER].hitbox.top == 0 &&
-           mm_enemy_defs[MM_ENEMY_GEEMER].hitbox.right == 16 &&
-           mm_enemy_defs[MM_ENEMY_GEEMER].hitbox.bottom == 16);
-    assert(mm_enemy_defs[MM_ENEMY_GEEMER].speed == MM_ENEMY_GEEMER_SPEED);
-    reset(); floor_at(30);
+    int i, j, phase = 0, last = MM_BACK_UP;
+    enemy_values(MM_ENEMY_ZOOMER, 15, 5, 16, 16);
+    enemy_values(MM_ENEMY_GEEMER, 15, 5, 16, 16);
     mm_samus_init(&player, 0, 0);
+    reset(); floor_at(30);
     for (i = 0; i < 30; ++i) tiles[i * 64 + 24] = 0;
     mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_GEEMER, 40, 200) == 0);
-    e = &pool.enemies[0];
-    assert(e->kind == MM_ENEMY_GEEMER && e->health == 15 && e->damage == 5);
-    assert(e->surf == MM_SURF_FLOOR && e->surf_dir == 1);
-    for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->grounded && mm_pixel(e->y) == 224 && e->surf == MM_SURF_FLOOR);
-    /* The full circuit in order: floor, wall up, ceiling, wall down, floor again. */
-    for (i = 0; i < 4000 && phase < 4; ++i) {
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 40, 224, MM_CRAWL_FLOOR_RIGHT) == 0);
+    for (i = 0; i < 8; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->x == 44 * MM_UNIT && mm_pixel(e->y) == 224); /* 0.5 px/tick */
+    for (i = 0; i < 3000 && phase < 4; ++i) {
         mm_enemy_tick(&world, &player, &pool, NULL);
-        if (phase == 0 && e->surf == MM_SURF_WALL) {
-            assert(e->surf_dir == -1 && mm_pixel(e->x) == 176);
-            ++phase;
-        } else if (phase == 1 && e->surf == MM_SURF_CEILING) {
-            assert(mm_pixel(e->y) == 0 && e->surf_dir == -1);
-            ++phase;
-        } else if (phase == 2 && e->surf == MM_SURF_WALL) {
-            assert(e->surf_dir == 1 && mm_pixel(e->x) == 0);
-            ++phase;
-        } else if (phase == 3 && e->surf == MM_SURF_FLOOR) {
-            assert(e->surf_dir == 1 && mm_pixel(e->y) == 224);
-            ++phase;
-        }
+        assert(!mm_rect_blocked(&world, mm_enemy_rect(e)) && e->state == MM_ENEMY_STATE_IDLE);
+        if (e->back != last) { assert(e->back == inside[phase]); last = e->back; ++phase; }
     }
     assert(phase == 4);
-    /* A gap in the floor turns it around before the front foot leaves the ground. */
-    reset(); floor_at(30);
-    for (i = 30; i < 32; ++i) { tiles[i * 64 + 14] = 1; tiles[i * 64 + 15] = 1; tiles[i * 64 + 16] = 1; }
+    /* A 4x4 tile block in the air. */
+    reset();
+    for (i = 12; i < 16; ++i) for (j = 20; j < 24; ++j) tiles[i * 64 + j] = 0;
     mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_GEEMER, 40, 224) == 0);
-    e = &pool.enemies[0];
-    for (i = 0; i < 300; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->grounded && mm_pixel(e->y) == 224 && e->surf == MM_SURF_FLOOR);
-    assert(e->surf_dir == -1 && mm_pixel(e->x) <= 112);
-    puts("PASS Geemer: 15 HP, 5 damage, 16x16 body; floor, wall, ceiling and floor again");
+    mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 164, 80, MM_CRAWL_FLOOR_RIGHT);
+    for (i = phase = 0, last = MM_BACK_UP; i < 2000 && phase < 8; ++i) {
+        MmRect r;
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        r = mm_enemy_rect(e);
+        assert(!mm_rect_blocked(&world, r) && e->state == MM_ENEMY_STATE_IDLE);
+        r.left -= 2; r.top -= 2; r.right += 2; r.bottom += 2;
+        assert(mm_rect_blocked(&world, r)); /* Always on the block. */
+        if (e->back != last) {
+            /* Clockwise: the back points right on the block's right side. */
+            assert(e->back == outside[phase & 3]); last = e->back; ++phase;
+        }
+    }
+    assert(phase == 8);
+    /* With nothing around it falls, faster and faster up to 4 px/tick, and crawls where it lands. */
+    reset(); floor_at(30);
+    mm_enemy_pool_init(&pool);
+    mm_enemy_spawn(&pool, MM_ENEMY_GEEMER, 100, 40, MM_CRAWL_FLOOR_RIGHT);
+    for (i = 0; i < MM_CRAWL_TURNS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_ENEMY_STATE_ATTACK);
+    for (i = 0; i < 100; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_ENEMY_STATE_IDLE && e->back == MM_BACK_UP && mm_pixel(e->y) == 224);
+    /* A ramp is a floor: it climbs without turning, at 3/4 of the speed. */
+    reset(); floor_at(30);
+    for (i = 0; i < 6; ++i) {
+        tiles[(29 - i) * 64 + 20 + i] = 2;
+        for (j = 21 + i; j < 64; ++j) tiles[(29 - i) * 64 + j] = 0;
+    }
+    mm_enemy_pool_init(&pool);
+    mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 100, 224, MM_CRAWL_FLOOR_RIGHT);
+    for (i = 0; i < 600 && mm_pixel(e->x) < 240; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        assert(e->back == MM_BACK_UP && !mm_rect_blocked(&world, mm_enemy_rect(e)));
+    }
+    assert(mm_pixel(e->x) == 240 && mm_pixel(e->y) == 176);
+    puts("PASS Zoomer and Geemer: go around rooms and blocks, climb ramps and fall when nothing holds them");
 }
-/* Etapa 5.2: Skree hangs until Samus is under it, prepares, dives diagonally toward her and
-   burrows into the floor. The 15 HP, 10 damage and 8x12 body are the original header values. */
+/* Etapa 5.2: Skree hangs until Samus is within 48 px of its column, winds up, dives and burrows. */
 static void enemy_skree(void) {
     MmEnemyPool pool;
-    MmEnemy *e;
+    MmEnemy *e = &pool.enemies[0];
     MmBody player;
-    int i;
-    assert(mm_enemy_defs[MM_ENEMY_SKREE].health == 15);
-    assert(mm_enemy_defs[MM_ENEMY_SKREE].damage == 10);
-    assert(mm_enemy_defs[MM_ENEMY_SKREE].hitbox.left == 0 &&
-           mm_enemy_defs[MM_ENEMY_SKREE].hitbox.top == 0 &&
-           mm_enemy_defs[MM_ENEMY_SKREE].hitbox.right == 8 &&
-           mm_enemy_defs[MM_ENEMY_SKREE].hitbox.bottom == 12);
-    /* Samus above the Skree does not trigger it. */
+    int i, y;
+    enemy_values(MM_ENEMY_SKREE, 15, 10, 16, 24);
     reset(); floor_at(30);
-    mm_samus_init(&player, 128, 0);
     mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_SKREE, 128, 64) == 0);
-    e = &pool.enemies[0];
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_SKREE, 128, 64, 0) == 0); /* Center at x 136. */
+    mm_samus_init(&player, 136 + MM_SKREE_SIGHT - 20, 160);
     for (i = 0; i < 60; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->state == MM_ENEMY_STATE_IDLE && mm_pixel(e->y) == 64);
-    /* Samus below and to the right makes it prepare, then dive right. */
-    mm_samus_init(&player, 170, 100);
+    assert(e->state == MM_ENEMY_STATE_IDLE && mm_pixel(e->y) == 64 && e->age == 60);
+    player.x -= MM_UNIT;
     mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->state == MM_ENEMY_STATE_PREPARE);
-    for (i = 0; i < MM_ENEMY_SKREE_PREPARE_TICKS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->state == MM_ENEMY_STATE_ATTACK && e->vx > 0 && e->vy > 0 && !e->facing_left);
-    /* The dive reaches the floor, burrows and disappears. */
-    for (i = 0; i < 400 && e->active; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(!e->active && e->state == MM_ENEMY_STATE_BURROW);
-    puts("PASS Skree: 15 HP, 10 damage, 8x12 body; hangs, dives toward Samus and burrows");
+    for (i = 0; i < MM_SKREE_PREPARE_TICKS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_ENEMY_STATE_ATTACK && mm_pixel(e->y) == 64 && e->age == 0);
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(mm_pixel(e->x) == 129 && mm_pixel(e->y) == 70);
+    player.x = 0; /* She crossed: the dive steers back. */
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(mm_pixel(e->x) == 128 && mm_pixel(e->y) == 76);
+    for (i = 0; i < 400 && e->state == MM_ENEMY_STATE_ATTACK; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    y = mm_pixel(e->y);
+    assert(e->state == MM_ENEMY_STATE_BURROW && y + 24 <= 240 && y + 24 > 240 - MM_SKREE_DIVE_Y);
+    for (i = 0; i < MM_SKREE_BURROW_TICKS; ++i) { assert(e->active); mm_enemy_tick(&world, &player, &pool, NULL); }
+    assert(!e->active && mm_pixel(e->y) == y + MM_SKREE_BURROW_TICKS - 1);
+    puts("PASS Skree: hangs, winds up for 24 ticks, dives 6 px/tick steering toward Samus and burrows");
 }
-
-/* Etapa 5.2: Ripper flies at a fixed height and reverses at walls. The 200 HP, 5 damage and
-   8x4 body are the original header values; its initial direction is left. */
+/* Etapa 5.2: Ripper flies at a fixed height and reverses at walls; it starts to the left. */
 static void enemy_ripper(void) {
     MmEnemyPool pool;
-    MmEnemy *e;
+    MmEnemy *e = &pool.enemies[0];
     MmBody player;
     int i;
-    assert(mm_enemy_defs[MM_ENEMY_RIPPER].health == 200);
-    assert(mm_enemy_defs[MM_ENEMY_RIPPER].damage == 5);
-    assert(mm_enemy_defs[MM_ENEMY_RIPPER].hitbox.left == 0 &&
-           mm_enemy_defs[MM_ENEMY_RIPPER].hitbox.top == 0 &&
-           mm_enemy_defs[MM_ENEMY_RIPPER].hitbox.right == 8 &&
-           mm_enemy_defs[MM_ENEMY_RIPPER].hitbox.bottom == 4);
-    assert(mm_enemy_defs[MM_ENEMY_RIPPER].speed == MM_ENEMY_RIPPER_SPEED);
+    enemy_values(MM_ENEMY_RIPPER, 200, 5, 16, 8);
     reset();
     tiles[20 * 64 + 24] = 0;
     mm_samus_init(&player, 0, 0);
     mm_enemy_pool_init(&pool);
-    assert(mm_enemy_spawn(&pool, MM_ENEMY_RIPPER, 40, 160) == 0);
-    e = &pool.enemies[0];
-    assert(e->facing_left && !e->grounded && e->health == 200 && e->damage == 5);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_RIPPER, 40, 160, 0) == 0);
     for (i = 0; i < 40; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->facing_left && mm_pixel(e->x) == 0 && mm_pixel(e->y) == 160);
     mm_enemy_tick(&world, &player, &pool, NULL);
     assert(!e->facing_left && mm_pixel(e->x) == 0);
     for (i = 0; i < 400 && !e->facing_left; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->facing_left && mm_pixel(e->x) >= 184 && mm_pixel(e->x) <= 185);
-    assert(mm_pixel(e->y) == 160);
-    /* Off screen it stands still; within the margin it flies. */
+    assert(e->facing_left && mm_pixel(e->x) == 176 && mm_pixel(e->y) == 160);
+    /* Off screen it stands still; with a pixel in view it flies. */
     {
         int x = e->x;
-        MmRect far = {600, 0, 856, 224}, near = {200, 0, 456, 224};
+        MmRect far = {192, 0, 448, 224}, near = {191, 0, 447, 224};
         for (i = 0; i < 30; ++i) mm_enemy_tick(&world, &player, &pool, &far);
         assert(e->x == x);
         mm_enemy_tick(&world, &player, &pool, &near);
         assert(e->x != x);
     }
-    puts("PASS Ripper: 200 HP, 5 damage, 8x4 body; flies at fixed height and turns at walls");
+    puts("PASS Ripper: 200 HP, 5 damage, 16x8 body; flies at fixed height and turns at walls");
+}
+/* Etapa 5.2: Waver crosses the room at 1.5 px/tick on a wave of 128 ticks, spins near each end of the
+   wave, turns at walls and bounces off floors. */
+static void enemy_waver(void) {
+    MmEnemyPool pool;
+    MmEnemy *e = &pool.enemies[0];
+    MmBody player;
+    int i, top = 140, bottom = 140, spins = 0;
+    enemy_values(MM_ENEMY_WAVER, 30, 10, 16, 16);
+    mm_samus_init(&player, 0, 0);
+    reset();
+    mm_enemy_pool_init(&pool);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_WAVER, 100, 140, 1) == 0 && !e->facing_left);
+    for (i = 0; i < 128; ++i) {
+        int y;
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        y = mm_pixel(e->y);
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        spins += e->timer == MM_WAVER_SPIN_TICKS;
+    }
+    assert(mm_pixel(e->x) == 292 && mm_pixel(e->y) == 140 && bottom == 140 && top == 15 && spins == 2 && !e->angle);
+    for (i = 0; i < 200 && !e->facing_left; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->facing_left && mm_pixel(e->x) == 496);
+    reset(); floor_at(24); /* It meets the floor on its way down, and the wave turns over. */
+    mm_enemy_pool_init(&pool);
+    mm_enemy_spawn(&pool, MM_ENEMY_WAVER, 100, 175, 1);
+    e->angle = 0xA8;
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(mm_pixel(e->y) == 176 && e->angle == 0x28);
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(mm_pixel(e->y) == 173);
+    puts("PASS Waver: 1.5 px/tick on a wave, spins at its ends, turns at walls and bounces off floors");
 }
 
 static void saves(void)
@@ -2384,6 +2393,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

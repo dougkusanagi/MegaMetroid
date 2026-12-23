@@ -14,8 +14,7 @@ static int ledge_ahead(const MmWorld *w, const MmEnemy *e, int dir)
     return !mm_rect_blocked(w, probe);
 }
 
-/* Placeholder ground enemy for 5.1: gravity, walls, slopes and ledges through mm_move. Its
-   speed and hitbox are generic; 5.2 replaces it with the measured Crateria behaviors. */
+/* Generic ground enemy: gravity, walls, slopes and ledges through mm_move. No room uses it. */
 static void walker(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
     (void)player;
@@ -44,180 +43,135 @@ static void walker(const MmWorld *w, const MmBody *player, MmEnemy *e)
     if (!body.vx) e->facing_left = !e->facing_left;
 }
 
-/* Skree hangs still until Samus is under it, prepares, then dives diagonally toward her
-   current position. It burrows into the floor and disappears. */
+/* Moves up to (dx, dy), one axis at a time in use, stopping flush against the first wall. Only the
+   advancing edge is tested, so an enemy that starts inside a wall can still leave it. */
+static int slide(const MmWorld *w, MmEnemy *e, int dx, int dy)
+{
+    int x = mm_pixel(e->x), y = mm_pixel(e->y);
+    int step = dx + dy < 0 ? -1 : 1, n = dx ? mm_pixel(e->x + dx) - x : mm_pixel(e->y + dy) - y, k;
+    MmRect r = {x + e->hitbox.left, y + e->hitbox.top, x + e->hitbox.right, y + e->hitbox.bottom};
+    if (n < 0) n = -n;
+    if (dx > 0) { r.left = r.right; r.right += n; } else if (dx < 0) { r.right = r.left; r.left -= n; }
+    if (dy > 0) { r.top = r.bottom; r.bottom += n; } else if (dy < 0) { r.bottom = r.top; r.top -= n; }
+    /* A crawler moves a pixel or two and is against its surface most of the time: straight to the pixels. */
+    if (!n || (n > 2 && !mm_rect_blocked(w, r))) { e->x += dx; e->y += dy; return 0; }
+    for (k = 0; k < n; ++k) {
+        if (dx > 0) { r.left = x + e->hitbox.right + k; r.right = r.left + 1; }
+        else if (dx < 0) { r.right = x + e->hitbox.left - k; r.left = r.right - 1; }
+        else if (dy > 0) { r.top = y + e->hitbox.bottom + k; r.bottom = r.top + 1; }
+        else { r.bottom = y + e->hitbox.top - k; r.top = r.bottom - 1; }
+        if (mm_rect_blocked(w, r)) break;
+    }
+    if (k == n) { e->x += dx; e->y += dy; return 0; }
+    if (step < 0) k = -k;
+    if (dx) e->x = (x + k) * MM_UNIT; else e->y = (y + k) * MM_UNIT;
+    return 1;
+}
+
+/* Skree hangs until Samus passes near its column, prepares, then dives fast, steering slowly toward
+   her. It burrows where it meets the floor and disappears. Walls do not stop the steering. */
 static void skree(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
-    int cx = mm_pixel(e->x) + (e->hitbox.left + e->hitbox.right) / 2;
-    int px = mm_pixel(player->x) + (player->hitbox.left + player->hitbox.right) / 2;
-    switch (e->state) {
-    case MM_ENEMY_STATE_IDLE: {
-        int py = mm_pixel(player->y);
-        int below = py - (mm_pixel(e->y) + e->hitbox.bottom);
-        if (below >= 0 && below <= MM_ENEMY_SKREE_SIGHT_Y &&
-            px >= cx - MM_ENEMY_SKREE_SIGHT_X && px <= cx + MM_ENEMY_SKREE_SIGHT_X) {
+    int distance = mm_pixel(player->x) + (player->hitbox.left + player->hitbox.right) / 2
+                 - mm_pixel(e->x) - (e->hitbox.left + e->hitbox.right) / 2;
+    if (e->state == MM_ENEMY_STATE_IDLE) {
+        if (distance > -MM_SKREE_SIGHT && distance < MM_SKREE_SIGHT) {
             e->state = MM_ENEMY_STATE_PREPARE;
-            e->timer = MM_ENEMY_SKREE_PREPARE_TICKS;
+            e->timer = MM_SKREE_PREPARE_TICKS;
         }
-        break;
-    }
-    case MM_ENEMY_STATE_PREPARE:
-        if (--e->timer <= 0) {
-            e->state = MM_ENEMY_STATE_ATTACK;
-            e->facing_left = px < cx;
-            e->vx = px < cx ? -MM_ENEMY_SKREE_DIVE_X :
-                    px > cx ? MM_ENEMY_SKREE_DIVE_X : 0;
-            e->vy = MM_ENEMY_SKREE_DIVE_Y;
-        }
-        break;
-    case MM_ENEMY_STATE_ATTACK: {
-        MmRect probe;
-        int nx = e->x + e->vx;
-        probe.left = mm_pixel(nx) + e->hitbox.left;
-        probe.right = mm_pixel(nx) + e->hitbox.right;
-        probe.top = mm_pixel(e->y) + e->hitbox.top;
-        probe.bottom = mm_pixel(e->y) + e->hitbox.bottom;
-        if (mm_rect_blocked(w, probe)) e->vx = 0;
-        else e->x = nx;
-        e->y += e->vy;
-        probe.left = mm_pixel(e->x) + e->hitbox.left;
-        probe.right = mm_pixel(e->x) + e->hitbox.right;
-        probe.top = mm_pixel(e->y) + e->hitbox.bottom;
-        probe.bottom = probe.top + 1;
-        if (mm_rect_blocked(w, probe)) {
+    } else if (e->state == MM_ENEMY_STATE_PREPARE) {
+        if (--e->timer <= 0) { e->state = MM_ENEMY_STATE_ATTACK; e->age = -1; } /* The dive animation starts over. */
+    } else if (e->state == MM_ENEMY_STATE_ATTACK) {
+        int y = mm_pixel(e->y) + e->hitbox.bottom;
+        MmRect ahead = {mm_pixel(e->x) + e->hitbox.left, y, mm_pixel(e->x) + e->hitbox.right, y + MM_SKREE_DIVE_Y};
+        if (mm_rect_blocked(w, ahead)) {
             e->state = MM_ENEMY_STATE_BURROW;
-            e->timer = MM_ENEMY_SKREE_BURROW_TICKS;
-            e->vx = e->vy = 0;
+            e->timer = MM_SKREE_BURROW_TICKS;
+        } else {
+            e->y += MM_SKREE_DIVE_Y * MM_UNIT;
+            e->x += distance > 0 ? MM_UNIT : -MM_UNIT;
         }
-        break;
-    }
-    case MM_ENEMY_STATE_BURROW:
-        e->y += MM_UNIT;
-        if (--e->timer <= 0) e->active = 0;
-        break;
-    }
+    } else if (--e->timer <= 0) e->active = 0;
+    else e->y += MM_UNIT;
 }
 
-/* Hitbox at a Q24.8 position, for the geemer surface probes. */
-static int geemer_blocked(const MmWorld *w, const MmEnemy *e, int x, int y)
+/* Zoomer and Geemer go around whatever they are on. One speed pushes them against the surface and the
+   other one moves them along it; an inside corner reverses the push, an outside corner reverses the
+   travel, and the two axes swap roles. After four corners in a row without a surface they fall. */
+static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
-    MmRect r = { mm_pixel(x) + e->hitbox.left, mm_pixel(y) + e->hitbox.top,
-                 mm_pixel(x) + e->hitbox.right, mm_pixel(y) + e->hitbox.bottom };
-    return mm_rect_blocked(w, r);
-}
-
-/* Geemer crawls along the room's surfaces: floor, then up the wall, then the ceiling, then
-   down the other side, always in the same rotational sense. A blocked cell ahead is a concave
-   corner and turns it onto the next surface; a missing surface at the front foot is a convex
-   ledge and it turns around on the current one. Vertical and horizontal runs are straight;
-   slopes are not followed (only the initial fall uses the full physics). */
-static void geemer(const MmWorld *w, const MmBody *player, MmEnemy *e)
-{
-    int speed = mm_enemy_defs[e->kind].speed, dir;
-    int x = mm_pixel(e->x), y = mm_pixel(e->y);
-    int height = e->hitbox.bottom - e->hitbox.top;
+    int vertical = e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT; /* On a wall, moving up or down. */
+    int push = vertical ? e->vx : e->vy, along = vertical ? e->vy : e->vx, before;
     (void)player;
-    if (!e->grounded) {
-        MmBody body = {0};
-        e->vy += MM_GRAVITY;
-        if (e->vy > MM_MAX_FALL) e->vy = MM_MAX_FALL;
-        body.x = e->x; body.y = e->y; body.vy = e->vy;
-        body.hitbox = e->hitbox;
-        mm_move(w, &body);
-        e->x = body.x; e->y = body.y; e->vx = body.vx; e->vy = body.vy;
-        e->grounded = body.grounded;
-        if (e->grounded) {
-            e->surf = MM_SURF_FLOOR;
-            e->surf_dir = e->facing_left ? -1 : 1;
-            e->vx = e->vy = 0;
-        }
+    if (e->state == MM_ENEMY_STATE_ATTACK) { /* Falling; timer is its speed. */
+        if (slide(w, e, 0, e->timer ? e->timer : 1)) { e->state = MM_ENEMY_STATE_IDLE; e->timer = e->turns = 0; }
+        else if (e->timer < MM_CRAWL_MAX_FALL) e->timer += MM_CRAWL_GRAVITY;
         return;
     }
-    if (e->surf == MM_SURF_FLOOR || e->surf == MM_SURF_CEILING) {
-        int is_ceiling = e->surf == MM_SURF_CEILING;
-        int nx = e->x + e->surf_dir * speed;
-        MmRect probe;
-        if (geemer_blocked(w, e, nx, e->y)) {
-            e->surf = MM_SURF_WALL;
-            e->surf_dir = is_ceiling ? 1 : -1;
-            e->vx = e->vy = 0;
-            return;
-        }
-        dir = e->surf_dir;
-        probe.left = dir > 0 ? x + e->hitbox.right : x + e->hitbox.left - 1;
-        probe.right = probe.left + 1;
-        probe.top = is_ceiling ? y + e->hitbox.top - 1 : y + e->hitbox.bottom;
-        probe.bottom = probe.top + 1;
-        if (!mm_rect_blocked(w, probe)) {
-            e->surf_dir = -dir;
-            e->facing_left = e->surf_dir < 0;
-            return;
-        }
-        e->x = nx; e->vx = e->surf_dir * speed; e->vy = 0;
-        e->facing_left = e->surf_dir < 0;
+    push += push < 0 ? -MM_UNIT : MM_UNIT;
+    if (!e->grounded && !slide(w, e, vertical ? push : 0, vertical ? 0 : push)) {
+        if (++e->turns >= MM_CRAWL_TURNS) { e->state = MM_ENEMY_STATE_ATTACK; e->timer = 0; return; }
+        along = -along;
+        if (vertical) e->vy = along; else e->vx = along;
+        /* The surface is now behind the way it was going. */
+        if (vertical) e->back = along < 0 ? MM_BACK_DOWN : MM_BACK_UP;
+        else e->back = along < 0 ? MM_BACK_RIGHT : MM_BACK_LEFT;
         return;
     }
-    {
-        int side, dy, ny;
-        int right = mm_rect_blocked(w, (MmRect){x + e->hitbox.right, y, x + e->hitbox.right + 1, y + height});
-        int left = mm_rect_blocked(w, (MmRect){x + e->hitbox.left - 1, y, x + e->hitbox.left, y + height});
-        side = right && !left ? 1 : left && !right ? -1 : (e->facing_left ? 1 : -1);
-        dy = e->surf_dir * speed;
-        ny = e->y + dy;
-        if (geemer_blocked(w, e, e->x, ny)) {
-            if (dy < 0) {
-                e->surf = MM_SURF_CEILING;
-                e->surf_dir = side > 0 ? -1 : 1;
-            } else {
-                e->surf = MM_SURF_FLOOR;
-                e->surf_dir = side > 0 ? -1 : 1;
-            }
-            e->facing_left = e->surf_dir < 0;
-            e->vx = e->vy = 0;
-            return;
-        }
-        {
-            MmRect probe;
-            int front = dy < 0 ? y + e->hitbox.top : y + e->hitbox.bottom - 1;
-            probe.left = side > 0 ? x + e->hitbox.right : x + e->hitbox.left - 1;
-            probe.right = probe.left + 1;
-            probe.top = front; probe.bottom = front + 1;
-            if (!mm_rect_blocked(w, probe)) {
-                e->surf_dir = -e->surf_dir;
-                return;
-            }
-        }
-        e->y = ny; e->vx = 0; e->vy = dy;
-        /* facing_left encodes the wall side for the mirrored wall sprite. */
-        e->facing_left = side > 0;
+    e->turns = 0;
+    e->grounded = 1;
+    before = mm_pixel(vertical ? e->y : e->x);
+    if (e->back == MM_BACK_UP) { /* Ramps are floors: they take 3/4 of the speed and lift it a pixel at a time. */
+        int tile = mm_tile(w, (mm_pixel(e->x) + (e->hitbox.left + e->hitbox.right) / 2) / MM_TILE,
+                           (mm_pixel(e->y) + e->hitbox.bottom - 1) / MM_TILE);
+        if (tile == 2 || tile == 3) along = along * 3 / 4;
     }
+    if (slide(w, e, vertical ? 0 : along, vertical ? along : 0)) {
+        e->grounded = 0;
+        if (e->back == MM_BACK_UP) {
+            int y = e->y;
+            e->y -= MM_UNIT;
+            if (!slide(w, e, along < 0 ? -MM_UNIT : MM_UNIT, 0)) return;
+            e->y = y;
+        }
+        if (vertical) { e->vx = -e->vx; e->back = along < 0 ? MM_BACK_DOWN : MM_BACK_UP; }
+        else { e->vy = -e->vy; e->back = along < 0 ? MM_BACK_RIGHT : MM_BACK_LEFT; }
+    } else if (mm_pixel(vertical ? e->y : e->x) != before) e->grounded = 0;
 }
 
-/* Ripper flies horizontally at a fixed height and reverses when its body would enter a wall. */
+/* Ripper flies horizontally at a fixed height and reverses at walls. */
 static void ripper(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
-    MmRect probe;
     int speed = mm_enemy_defs[e->kind].speed;
-    int nx = e->x + (e->facing_left ? -speed : speed);
     (void)player;
-    probe.left = mm_pixel(nx) + e->hitbox.left;
-    probe.right = mm_pixel(nx) + e->hitbox.right;
-    probe.top = mm_pixel(e->y) + e->hitbox.top;
-    probe.bottom = mm_pixel(e->y) + e->hitbox.bottom;
-    if (mm_rect_blocked(w, probe)) e->facing_left = !e->facing_left;
-    else e->x = nx;
+    if (slide(w, e, e->facing_left ? -speed : speed, 0)) e->facing_left = !e->facing_left;
 }
 
+/* Waver flies on a wave, turns at walls and mirrors the wave at floors and ceilings. It spins just
+   before each end of the wave. */
+static void waver(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int speed = mm_enemy_defs[e->kind].speed, phase = e->angle & 0x7F, dy;
+    (void)player;
+    if (slide(w, e, e->facing_left ? -speed : speed, 0)) e->facing_left = !e->facing_left;
+    else {
+        /* Whole pixels of 4 * sine, as the original's 8-bit product gives them; up in the first half. */
+        dy = phase < 11 || phase > 117 ? 0 : phase < 22 || phase > 106 ? 1 : phase < 35 || phase > 93 ? 2 : 3;
+        if (dy && slide(w, e, 0, (e->angle < 0x80 ? -dy : dy) * MM_UNIT)) e->angle = (e->angle + 0x80) & 0xFF;
+        else e->angle = (e->angle + 2) & 0xFF;
+    }
+    if (e->timer) --e->timer;
+    if ((e->angle & 0x7F) == 0x38) e->timer = MM_WAVER_SPIN_TICKS;
+}
+
+/* The original header gives radii, so its 8x12 Skree is 16x24 pixels. */
 const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
-    {walker, 10, 10, {0, 0, 16, 16}, MM_ENEMY_WALK_SPEED, 0},
-    /* Zoomer keeps the shared ground behavior; 5.2 adds its sprite and animation. */
-    {walker, 15, 5, {0, 0, 16, 16}, MM_ENEMY_ZOOMER_SPEED, 0},
-    /* Skree does not walk; the speed field belongs to the ground behaviors. */
-    {skree, 15, 10, {0, 0, 8, 12}, 0, 0},
-    /* Ripper starts left, as the original Crateria mainstreet placement does. */
-    {ripper, 200, 5, {0, 0, 8, 4}, MM_ENEMY_RIPPER_SPEED, 1},
-    /* Geemer is the purple variant. Unlike the Zoomer it does not turn at a wall: it crawls up it. */
-    {geemer, 15, 5, {0, 0, 16, 16}, MM_ENEMY_GEEMER_SPEED, 0}
+    {walker, 10, 10, {0, 0, 16, 16}, MM_ENEMY_WALK_SPEED},
+    {crawler, 15, 5, {0, 0, 16, 16}, MM_CRAWL_SPEED},
+    {skree, 15, 10, {0, 0, 16, 24}, 0},
+    {ripper, 200, 5, {0, 0, 16, 8}, MM_RIPPER_SPEED},
+    {crawler, 15, 5, {0, 0, 16, 16}, MM_CRAWL_SPEED},
+    {waver, 30, 10, {0, 0, 16, 16}, MM_WAVER_SPEED}
 };
 
 void mm_enemy_pool_init(MmEnemyPool *pool)
@@ -225,7 +179,7 @@ void mm_enemy_pool_init(MmEnemyPool *pool)
     pool->count = 0;
 }
 
-int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y)
+int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
 {
     MmEnemy *e;
     const MmEnemyDef *def;
@@ -240,29 +194,43 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y)
     e->health = def->health;
     e->damage = def->damage;
     e->grounded = 0;
-    e->facing_left = def->facing_left;
-    e->state = e->timer = 0;
-    e->surf = MM_SURF_FLOOR;
-    e->surf_dir = def->facing_left ? -1 : 1;
+    e->facing_left = (kind == MM_ENEMY_RIPPER || kind == MM_ENEMY_WAVER) && !param;
+    e->state = e->timer = e->turns = e->angle = 0;
+    e->back = param & 3;
+    if (def->behavior == crawler) {
+        e->vx = (param >> 2 & 3) == 0 ? -def->speed : def->speed;
+        e->vy = (param >> 2 & 3) == 2 ? -def->speed : def->speed;
+    }
     e->age = e->frame = 0;
     e->active = 1;
-    e->frozen = 0;
+    e->frozen = e->awake = 0;
     return pool->count++;
 }
 
 void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, const MmRect *view)
 {
-    int i;
+    MmWorld near = *w;
+    int i, left = 0, top = 0, right = 0, bottom = 0;
+    if (view) {
+        const MmRect *s = w->solids;
+        left = view->left * MM_UNIT; top = view->top * MM_UNIT;
+        right = view->right * MM_UNIT; bottom = view->bottom * MM_UNIT;
+        /* Doors out of the picture cannot stop anyone here. */
+        for (i = w->solid_count; i > 0; --i, ++s)
+            if (s->left < view->right + 32 && s->right > view->left - 32 &&
+                s->top < view->bottom + 32 && s->bottom > view->top - 32) break;
+        if (i <= 0) near.solid_count = 0;
+    }
     for (i = 0; i < pool->count; ++i) {
         MmEnemy *e = &pool->enemies[i];
+        e->awake = 0;
         if (!e->active) continue;
+        e->awake = !view || e->state != MM_ENEMY_STATE_IDLE ||
+            (e->x < right && e->y < bottom && e->x + e->hitbox.right * MM_UNIT > left &&
+             e->y + e->hitbox.bottom * MM_UNIT > top);
         if (e->frozen) { --e->frozen; continue; }
-        if (view && e->state == MM_ENEMY_STATE_IDLE) {
-            int x = mm_pixel(e->x), y = mm_pixel(e->y);
-            if (x < view->left - MM_ENEMY_VIEW_MARGIN || x >= view->right + MM_ENEMY_VIEW_MARGIN ||
-                y < view->top - MM_ENEMY_VIEW_MARGIN || y >= view->bottom + MM_ENEMY_VIEW_MARGIN) continue;
-        }
-        mm_enemy_defs[e->kind].behavior(w, player, e);
+        if (!e->awake) continue;
+        mm_enemy_defs[e->kind].behavior(&near, player, e);
         ++e->age;
     }
 }

@@ -445,46 +445,7 @@
    "opacity": 1,
    "visible": true,
    "draworder": "topdown",
-   "objects": [
-    {
-     "id": 9,
-     "name": "skree",
-     "type": "enemy",
-     "x": 128,
-     "y": 768,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "int",
-       "value": 2
-      }
-     ]
-    },
-    {
-     "id": 10,
-     "name": "ripper",
-     "type": "enemy",
-     "x": 440,
-     "y": 552,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "int",
-       "value": 3
-      }
-     ]
-    }
-   ]
+   "objects": []
   }
  ]
 }

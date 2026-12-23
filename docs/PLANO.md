@@ -36,8 +36,11 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 **Próxima tarefa:**
 
-1. **Fechar o marco A:** playtest do usuário (15 min) e, conforme a decisão dele, a troca da Crateria 2 pela sala real (B10)
-   e a referência do fundo das salas 2, 3 e 4 (B11).
+1. **Trocar a Crateria 2 pela sala real** (`93AA`, 2×1 telas; B10), lida da ROM original como os inimigos e os fundos
+   (ADR 0004). Os itens provisórios dela precisam de outro lugar.
+2. **Yapping Maw** na Crateria 3 (B16).
+3. **Fechar o marco A:** novo playtest do usuário. O de 2026-12-23 aprovou o som e apontou os inimigos e o fundo das
+   cavernas, corrigidos no mesmo dia.
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
 

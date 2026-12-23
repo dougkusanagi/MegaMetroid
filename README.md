@@ -128,10 +128,11 @@ impacto do míssil ainda usa o quadro do beam, sem arte própria nesta etapa.
 Os efeitos sonoros do Super Metroid ficam em `res/sound/Sound-Effects/`; o tiro, o giro (em loop
 enquanto a Samus gira) e o pouso já tocam. A música do Landing Site ("Arrival on Crateria") toca como
 PCM, convertida dos MP3 de `res/sound/musics/` por `scripts/convert_music.py` (ver a 8.1 em `docs/HISTORICO.md`).
-O Zoomer já aparece, cai, anda e vira nas beiradas da Crateria 1, com sprite e animação próprios
-(5.2); o Skree fica pendurado no teto, mergulha quando a Samus passa embaixo e enterra no chão;
-o Ripper voa em altura fixa pelo corredor e vira nas paredes; o Geemer roxo da Crateria 2 anda no
-chão, sobe pelas paredes e atravessa o teto, voltando para o chão (B3).
+Os inimigos das Crateria 3 e 4 são os da ROM original, nas mesmas posições: três Wavers na Crateria 3; onze Zoomers, três
+Skrees e dois Rippers na Crateria 4. O Zoomer percorre chão, paredes e teto; o Skree fica pendurado no teto, gira,
+mergulha quando a Samus passa perto e enterra no chão; o Ripper voa em altura fixa; o Waver voa em onda. O Geemer roxo da
+Crateria 2 anda por todas as superfícies. O Landing Site não tem inimigos, como no original.
+Faltam as plantas da Crateria 3 (Yapping Maw); ver `docs/BUGS.md`.
 As Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
 A bola continua bola ao atravessar uma porta.
 O sprite da Samus usa as poses originais do jogo (parada, andando, pulando, girando, agachando, em bola, mirando e atirando, cada uma com desenho próprio para a esquerda). Ver a etapa 3.2 em `docs/HISTORICO.md`.

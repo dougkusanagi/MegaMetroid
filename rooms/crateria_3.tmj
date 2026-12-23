@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 7,
- "nextobjectid": 36,
+ "nextobjectid": 39,
  "properties": [
   {
    "name": "fg_image",
@@ -21,7 +21,7 @@
   {
    "name": "bg_image",
    "type": "string",
-   "value": "maps/crateria/bg-2-pal1.png"
+   "value": "maps/crateria/bg-92B3.png"
   },
   {
    "name": "background_scroll_height",
@@ -234,11 +234,11 @@
    "draworder": "topdown",
    "objects": [
     {
-     "id": 5,
-     "name": "skree",
+     "id": 36,
+     "name": "waver",
      "type": "enemy",
-     "x": 240,
-     "y": 48,
+     "x": 873,
+     "y": 93,
      "width": 0,
      "height": 0,
      "rotation": 0,
@@ -248,16 +248,16 @@
       {
        "name": "kind",
        "type": "int",
-       "value": 2
+       "value": 5
       }
      ]
     },
     {
-     "id": 6,
-     "name": "skree",
+     "id": 37,
+     "name": "waver",
      "type": "enemy",
-     "x": 496,
-     "y": 48,
+     "x": 562,
+     "y": 117,
      "width": 0,
      "height": 0,
      "rotation": 0,
@@ -265,18 +265,23 @@
      "point": true,
      "properties": [
       {
+       "name": "direction",
+       "type": "int",
+       "value": 1
+      },
+      {
        "name": "kind",
        "type": "int",
-       "value": 2
+       "value": 5
       }
      ]
     },
     {
-     "id": 7,
-     "name": "skree",
+     "id": 38,
+     "name": "waver",
      "type": "enemy",
-     "x": 752,
-     "y": 48,
+     "x": 350,
+     "y": 111,
      "width": 0,
      "height": 0,
      "rotation": 0,
@@ -286,26 +291,7 @@
       {
        "name": "kind",
        "type": "int",
-       "value": 2
-      }
-     ]
-    },
-    {
-     "id": 8,
-     "name": "skree",
-     "type": "enemy",
-     "x": 1008,
-     "y": 56,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "int",
-       "value": 2
+       "value": 5
       }
      ]
     }

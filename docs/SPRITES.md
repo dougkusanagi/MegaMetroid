@@ -219,19 +219,17 @@ Cada prancha vira `res/images/<prancha>-original-sgdk/`, com um `.res` (catálog
 | Doors | `doors-original-sgdk` | Portas com batente e abertura da tampa (azul, rosa, verde, laranja, cinza) e portas de Ceres |
 | Samus's Starship | `starship-original-sgdk` | Nave como `IMAGE` (192×80): luzes como uma imagem e 8 paletas (`starship_lights_pal_NN`), escotilha abrindo em 10 imagens |
 | Status Bar | `status-bar-original-sgdk` | Tiles do HUD: texto ENERGY, ícones de item (apagado/aceso), AUTO, dígitos e tiles do minimapa em 3 cores. O preto vira o índice 0 |
-| Enemies | `enemies-original-sgdk` | Uma tira por linha de inimigo nas três colunas da prancha. Mapeamento confirmado na 5.2: Zoomer = `enemies_left_r00`; Skree = `enemies_left_r10`; Ripper = `enemies_left_r06`; Geemer = `enemies_right_r12_0` e `enemies_right_r13_2` |
+| Enemies | `enemies-original-sgdk` | Uma tira por linha de inimigo nas três colunas da prancha. Mapeamento confirmado na 5.2: Zoomer = `enemies_left_r00`; Skree = `enemies_left_r01`, Waver = `enemies_left_r02`; Ripper = `enemies_left_r06`; Geemer = `enemies_right_r12_0` e `enemies_right_r13_2` |
 
 Como na Samus, as cores são as originais e o índice 0 é transparente. Cada tira usa uma paleta só. Quando uma linha precisa de mais de 15 cores (quadros de dano piscando, por exemplo), ela é dividida em tiras consecutivas.
 
-Quadros por tira: Zoomer 6 de 24×24, Skree 8 de 32×32, Ripper 3 de 24×16, Geemer 3 de 24×32 e 6 de 24×40.
+Quadros por tira: Zoomer 6 de 24×24, Skree 7 de 24×32, Waver 5 de 32×24, Ripper 3 de 24×16, Geemer 3 de 24×32 e 6 de 24×40.
 
-O Zoomer, o Skree, o Ripper e o Geemer já têm folhas remapeadas para a PAL1 em
-`res/images/enemies/`, geradas por `scripts/build_zoomer_sprite.py`,
-`scripts/build_skree_sprite.py`, `scripts/build_ripper_sprite.py` e
-`scripts/build_geemer_sprite.py`. No Skree, os quadros 0..3 mostram as asas girando pendurado e
-os quadros 4..7 o mergulho. O Ripper usa os quadros A, B, A, C. O Geemer usa a tira de 3
-quadros de 24x32; a folha de parede (`geemer_wall.png`, 3 quadros de 32x24) é essa mesma tira
-girada 90°, feita pelo mesmo script, e o teto usa a folha do chão invertida verticalmente.
+O jogo não usa essas tiras para Zoomer, Skree, Ripper e Waver, e sim as de `enemies-original-rom`, montadas da ROM por
+`scripts/extract_original_art.py` com o centro do inimigo num ponto fixo da célula. `scripts/build_cave_art.py` as
+converte para a PAL1 da sala. No Skree, os quadros 0, 2, 3 e 4 giram o corpo e o 1 é o preparo. O Zoomer tem uma folha
+de chão e outra de parede. O Geemer ainda vem de `enemies_right_r12_0` (`scripts/build_geemer_sprite.py`): a folha de
+parede é a tira girada 90°, e o teto usa a do chão invertida.
 
 Ficam como referência em RGB, sem entrada no `.res` (`sgdk_ready = no` no manifesto):
 
@@ -430,18 +428,3 @@ transição do pulo a partir do moonwalk reutiliza `TURN`/`TURN_AIR`, sem linhas
 tiles ou paletas novos. O download restaurado da prancha (asset 182270,
 6496×4384) regenerou a extração idêntica à versionada.
 
-### Zoomer (5.2)
-
-`scripts/build_zoomer_sprite.py` remapeia `enemies_left_r00` para a PAL1 da
-sala (fundo), sem alterar os pixels de origem: o corpo azul/roxo usa 4/9/10/11/
-12/13, os espinhos claros usam 8/14 e o amarelo original vira o índice 15. O
-resultado é `res/images/enemies/zoomer.png`, com 144×24 (6 quadros de 24×24),
-corpo visível de 22×17 e hitbox 16×16. O render usa origem `x - 4, y - 8`,
-inverte horizontalmente quando o inimigo olha para a direita e troca de quadro a
-cada 8 ticks.
-
-A entrada 15 das paletas de fundo do Landing Site e da Crateria 2 passa a ser
-amarelo `(224,224,0)`; os pixels dessas imagens não mudam. A fusão das paletas
-de fundo e primeiro plano fica adiada até ser necessária. Validação: `enemy_zoomer`
-no host, `enemy_zoomer_art` no smoke e a vista `zoomer` reconstruída da VRAM/CRAM
-no BlastEm.

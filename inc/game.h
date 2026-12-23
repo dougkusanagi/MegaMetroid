@@ -16,24 +16,27 @@
 #define MM_ROOM_MAX_DOORS 8
 #define MM_ROOM_MAX_ITEMS 12
 #define MM_ITEM_FRAME_TICKS 8 /* The two pickup frames alternate; period not measured. */
-/* The 24x24 Zoomer frame has its 22x17 body on rows 7..23 and columns 1..22, so these
-   offsets centre it on the 16x16 hitbox and put its feet on the hitbox bottom. */
-#define ENEMY_DRAW_X 4
-#define ENEMY_DRAW_Y 8
-#define ZOOMER_FRAME_COUNT 6
-#define ZOOMER_FRAME_TICKS 8
-/* The 32x32 Skree frame keeps its body on the lower rows; the 8x12 hitbox covers its
-   lower centre. Frames 0..3 spin while hanging, 4..7 show the dive. */
-#define SKREE_FRAME_COUNT 8
-#define SKREE_FRAME_TICKS 8
-#define SKREE_ATTACK_FRAME_TICKS 4
-#define SKREE_DRAW_X 11
-#define SKREE_DRAW_Y 20
-/* Ripper's 24x16 strip centres its 8x4 body; its four-step loop is A, B, A, C. */
+/* Frames keep the enemy's centre where the original's spritemaps have it; these are the distances from
+   the frame's corner to the hitbox's. Frame periods come from the original's instruction lists. */
+#define ZOOMER_FRAME_COUNT 5
+#define ZOOMER_FRAME_TICKS 3
+#define ZOOMER_DRAW_X 4
+#define ZOOMER_DRAW_Y 4
+/* Frames 0, 2, 3, 4 turn the Skree around while it hangs and, faster, while it dives; 1 is the wind-up. */
+#define SKREE_FRAME_COUNT 5
+#define SKREE_FRAME_TICKS 10
+#define SKREE_ATTACK_FRAME_TICKS 2
+#define SKREE_DRAW_X 4
+#define SKREE_DRAW_Y 0
 #define RIPPER_FRAME_COUNT 3
-#define RIPPER_FRAME_TICKS 8
-#define RIPPER_DRAW_X 8
-#define RIPPER_DRAW_Y 6
+#define RIPPER_LOOP_TICKS 30 /* A 8, B 7, A 8, C 7. */
+#define RIPPER_DRAW_X 4
+#define RIPPER_DRAW_Y 4
+/* Frame 2 is the closed Waver; its spin shows 3, 4, 0, 1. */
+#define WAVER_FRAME_COUNT 5
+#define WAVER_SPIN_FRAME_TICKS 8
+#define WAVER_DRAW_X 8
+#define WAVER_DRAW_Y 4
 /* Geemer's 24x32 strip has three walk frames; its 16x16 body sits in the middle. */
 #define GEEMER_FRAME_COUNT 3
 #define GEEMER_FRAME_TICKS 8

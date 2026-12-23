@@ -9,7 +9,8 @@
 
 typedef struct {
     u16 kind;
-    Vect2D_s16 position;
+    Vect2D_s16 position; /* Origin of the hitbox. */
+    u16 param; /* See mm_enemy_spawn. */
 } RoomEnemySpawn;
 
 typedef enum {

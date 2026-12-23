@@ -323,36 +323,43 @@ static void draw_message(Game *g, const char *text)
     SYS_enableInts();
 }
 
-/* Art and animation for each enemy kind; NULL keeps the simulated enemy invisible. */
+/* Art and animation for each enemy kind; NULL keeps the simulated enemy invisible. A crawler has a
+   second strip, drawn for a wall on its right. */
 typedef struct {
-    const SpriteDefinition *definition;
+    const SpriteDefinition *definition, *wall;
     u16 frame_count, frame_ticks;
-    s16 draw_x, draw_y;
+    s16 draw_x, draw_y, wall_x, wall_y;
 } EnemyArt;
 
 static const EnemyArt enemy_art[MM_ENEMY_KIND_COUNT] = {
-    {NULL, 0, 0, 0, 0},
-    {&zoomer_sprite, ZOOMER_FRAME_COUNT, ZOOMER_FRAME_TICKS, ENEMY_DRAW_X, ENEMY_DRAW_Y},
-    {&skree_sprite, SKREE_FRAME_COUNT, SKREE_FRAME_TICKS, SKREE_DRAW_X, SKREE_DRAW_Y},
-    {&ripper_sprite, RIPPER_FRAME_COUNT, RIPPER_FRAME_TICKS, RIPPER_DRAW_X, RIPPER_DRAW_Y},
-    {&geemer_sprite, GEEMER_FRAME_COUNT, GEEMER_FRAME_TICKS, GEEMER_DRAW_X, GEEMER_DRAW_Y}
+    {NULL, NULL, 0, 0, 0, 0, 0, 0},
+    {&zoomer_sprite, &zoomer_wall_sprite, ZOOMER_FRAME_COUNT, ZOOMER_FRAME_TICKS,
+     ZOOMER_DRAW_X, ZOOMER_DRAW_Y, ZOOMER_DRAW_X, ZOOMER_DRAW_Y},
+    {&skree_sprite, NULL, SKREE_FRAME_COUNT, SKREE_FRAME_TICKS, SKREE_DRAW_X, SKREE_DRAW_Y, 0, 0},
+    {&ripper_sprite, NULL, RIPPER_FRAME_COUNT, 0, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
+    {&geemer_sprite, &geemer_wall_sprite, GEEMER_FRAME_COUNT, GEEMER_FRAME_TICKS,
+     GEEMER_DRAW_X, GEEMER_DRAW_Y, GEEMER_WALL_DRAW_X, GEEMER_WALL_DRAW_Y},
+    {&waver_sprite, NULL, WAVER_FRAME_COUNT, 0, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0}
 };
 
-/* Skree spins frames 0..3 while hanging and shows 4..7 during the dive. */
 static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
 {
+    u16 age = enemy->age;
     if (enemy->kind == MM_ENEMY_SKREE) {
-        if (enemy->state == MM_ENEMY_STATE_ATTACK)
-            return 4 + (enemy->age / SKREE_ATTACK_FRAME_TICKS) % 4;
-        if (enemy->state == MM_ENEMY_STATE_PREPARE || enemy->state == MM_ENEMY_STATE_BURROW)
-            return 4;
-        return (enemy->age / art->frame_ticks) % 4;
+        static const u8 hang[4] = {0, 2, 3, 4}, dive[4] = {2, 3, 4, 0};
+        if (enemy->state == MM_ENEMY_STATE_IDLE) return hang[(age / SKREE_FRAME_TICKS) & 3];
+        if (enemy->state == MM_ENEMY_STATE_PREPARE) return enemy->timer <= 8;
+        return dive[(age / SKREE_ATTACK_FRAME_TICKS) & 3];
     }
     if (enemy->kind == MM_ENEMY_RIPPER) {
-        static const u8 loop[4] = {0, 1, 0, 2};
-        return loop[(enemy->age / art->frame_ticks) % 4];
+        age %= RIPPER_LOOP_TICKS;
+        return age < 8 ? 0 : age < 15 ? 1 : age < 23 ? 0 : 2;
     }
-    return (enemy->age / art->frame_ticks) % art->frame_count;
+    if (enemy->kind == MM_ENEMY_WAVER) {
+        static const u8 spin[4] = {3, 4, 0, 1};
+        return enemy->timer ? spin[(MM_WAVER_SPIN_TICKS - enemy->timer) / WAVER_SPIN_FRAME_TICKS] : 2;
+    }
+    return (age / art->frame_ticks) % art->frame_count;
 }
 
 /* Fuses blink faster near the end; a blast plays its five frames once. */
@@ -414,7 +421,7 @@ static int station_near(const Game *g)
 
 static void render(Game *g)
 {
-    int i;
+    int i, left, right, top, bottom;
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y);
     MmRect world_bounds = {0, 0, g->room->map_width, g->room->map_height};
     MmRect bounds = mm_camera_bounds(x + 20, y + 28, world_bounds,
@@ -502,41 +509,46 @@ static void render(Game *g)
         SPR_setVFlip(sprite, door->facing == ROOM_DOOR_FACING_DOWN);
         SPR_setPosition(sprite, door->position.x - g->camera.x, door->position.y - g->camera.y);
     }
-    for (i = 0; i < g->enemies.count && i < MM_ENEMY_MAX; ++i) {
+    left = (g->camera.x - 32) * MM_UNIT; right = (g->camera.x + VIEW_WIDTH + 8) * MM_UNIT;
+    top = (g->camera.y - 32) * MM_UNIT; bottom = (g->camera.y + VIEW_HEIGHT + 8) * MM_UNIT;
+    for (i = 0; i < MM_ENEMY_MAX; ++i) { /* Past the count too: a room may leave sprites to give back. */
         const MmEnemy *enemy = &g->enemies.enemies[i];
-        const EnemyArt *art = &enemy_art[enemy->kind];
-        const SpriteDefinition *definition = art->definition;
+        const EnemyArt *art;
+        const SpriteDefinition *definition;
         Sprite *sprite = g->enemy_sprites[i];
-        s16 draw_x = art->draw_x, draw_y = art->draw_y;
-        int screen_x, screen_y;
-        bool vflip = FALSE;
-        if (!sprite) continue;
-        screen_x = mm_pixel(enemy->x) - g->camera.x; screen_y = mm_pixel(enemy->y) - g->camera.y;
-        /* Off screen (every frame is at most 32 px): no animation, position or tile upload. */
-        if (!enemy->active || screen_x < -32 || screen_x >= VIEW_WIDTH + 32 ||
-            screen_y < -32 || screen_y >= VIEW_HEIGHT + 32) {
-            SPR_setVisibility(sprite, HIDDEN);
+        s16 draw_x, draw_y;
+        bool hflip, vflip = FALSE;
+        /* A room has more enemies than the sprite tiles can hold, so only the ones on screen own a sprite.
+           If the tiles ever run out, the enemy shows up as soon as another one gives them back. */
+        if (i >= g->enemies.count || !enemy->active || enemy->x <= left || enemy->x >= right ||
+            enemy->y <= top || enemy->y >= bottom || !enemy_art[enemy->kind].definition) {
+            if (sprite) { SPR_releaseSprite(sprite); g->enemy_sprites[i] = NULL; }
             continue;
         }
-        if (enemy->kind == MM_ENEMY_GEEMER) {
-            /* Wall: the rotated strip, mirrored for the other wall. Ceiling: the floor
-               strip upside down. Both definitions hold 12 tiles, so the swap fits. */
-            if (enemy->surf == MM_SURF_WALL) {
-                definition = &geemer_wall_sprite;
-                draw_x = GEEMER_WALL_DRAW_X;
-                draw_y = GEEMER_WALL_DRAW_Y;
-            } else if (enemy->surf == MM_SURF_CEILING) vflip = TRUE;
+        art = &enemy_art[enemy->kind];
+        definition = art->definition;
+        draw_x = art->draw_x; draw_y = art->draw_y;
+        hflip = !enemy->facing_left;
+        if (!sprite) {
+            sprite = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            if (!sprite) continue;
+            SPR_setDepth(sprite, SPR_MAX_DEPTH - 3);
+            SPR_setAutoAnimation(sprite, FALSE);
+            g->enemy_sprites[i] = sprite;
+        }
+        if (art->wall) { /* The other wall mirrors the wall strip; the ceiling turns the floor strip over. */
+            hflip = enemy->back == MM_BACK_RIGHT;
+            vflip = enemy->back == MM_BACK_DOWN;
+            if (hflip || enemy->back == MM_BACK_LEFT) { definition = art->wall; draw_x = art->wall_x; draw_y = art->wall_y; }
         }
         if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
-        SPR_setVisibility(sprite, AUTO_FAST);
-        SPR_setAutoAnimation(sprite, FALSE);
         SPR_setFrame(sprite, enemy_frame(enemy, art));
         SPR_setVFlip(sprite, vflip);
         /* The ice palette mirrors the room's, entry by entry; the last second blinks as a warning. */
         SPR_setPalette(sprite, g->shot_colors == beam_ice_sprite.palette->data &&
                                (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1);
-        SPR_setHFlip(sprite, !enemy->facing_left);
-        SPR_setPosition(sprite, screen_x - draw_x, screen_y - draw_y);
+        SPR_setHFlip(sprite, hflip);
+        SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) - g->camera.y - draw_y);
     }
     for (i = 0; i < MM_DROP_MAX; ++i) {
         const MmDrop *drop = &g->drops.drops[i];
@@ -678,7 +690,8 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_drop_init(&g->drops);
     for (i = 0; i < room->enemy_spawn_count && i < MM_ENEMY_MAX; ++i)
         mm_enemy_spawn(&g->enemies, room->enemy_spawns[i].kind,
-                       room->enemy_spawns[i].position.x, room->enemy_spawns[i].position.y);
+                       room->enemy_spawns[i].position.x, room->enemy_spawns[i].position.y,
+                       room->enemy_spawns[i].param);
 }
 
 /* Foreground tiles, then background tiles, from the start of the user VRAM. CPU transfers keep
@@ -772,11 +785,6 @@ static bool load_room_maps(Game *g)
     return g->foreground && g->background;
 }
 
-static const SpriteDefinition *enemy_definition(int kind)
-{
-    return kind >= 0 && kind < MM_ENEMY_KIND_COUNT ? enemy_art[kind].definition : NULL;
-}
-
 static void release_room_sprites(Game *g)
 {
     u16 i;
@@ -798,8 +806,8 @@ static void release_room_sprites(Game *g)
     }
 }
 
-/* Sprites the room needs: its doors (32 tiles each, so only as many as it has), drops and enemies.
-   Returns FALSE when a door does not fit; the other sprites are optional. */
+/* Sprites the room needs: its doors (32 tiles each, so only as many as it has), items and drops.
+   Enemies get theirs in render(). Returns FALSE when a door or an item does not fit. */
 static bool create_room_sprites(Game *g)
 {
     u16 i;
@@ -841,16 +849,6 @@ static bool create_room_sprites(Game *g)
         SPR_setDepth(drop, SPR_MAX_DEPTH - 3);
         SPR_setAutoAnimation(drop, FALSE);
         SPR_setVisibility(drop, HIDDEN);
-    }
-    for (i = 0; i < g->enemies.count && i < MM_ENEMY_MAX; ++i) {
-        const SpriteDefinition *definition = enemy_definition(g->enemies.enemies[i].kind);
-        Sprite *sprite;
-        if (!definition) continue;
-        sprite = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
-        if (!sprite) continue;
-        SPR_setDepth(sprite, SPR_MAX_DEPTH - 3);
-        SPR_setVisibility(sprite, HIDDEN);
-        g->enemy_sprites[i] = sprite;
     }
     return complete;
 }
@@ -1119,7 +1117,7 @@ static void enemy_contact(Game *g)
     for (i = 0; i < g->enemies.count; ++i) {
         MmEnemy *e = &g->enemies.enemies[i];
         MmRect r;
-        if (!e->active || (!screw && (e->frozen || e->damage <= 0))) continue;
+        if (!e->active || !e->awake || (!screw && (e->frozen || e->damage <= 0))) continue;
         r = mm_enemy_rect(e);
         if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
             continue;
@@ -1143,7 +1141,7 @@ static void bomb_blasts(Game *g)
         hit_blocks(g, blast, MM_SHOT_BOMB);
         for (j = 0; j < g->enemies.count; ++j) {
             MmEnemy *e = &g->enemies.enemies[j];
-            if (!e->active) continue;
+            if (!e->active || !e->awake) continue;
             r = mm_enemy_rect(e);
             if (r.left < blast.right && r.right > blast.left && r.top < blast.bottom && r.bottom > blast.top)
                 hurt_enemy(g, e, r, MM_BOMB_DAMAGE, FALSE);
@@ -1167,7 +1165,7 @@ static void shot_enemies(Game *g)
         for (j = 0; j < g->enemies.count; ++j) {
             MmEnemy *e = &g->enemies.enemies[j];
             MmRect r;
-            if (!e->active) continue;
+            if (!e->active || !e->awake) continue;
             r = mm_enemy_rect(e);
             if (r.left >= bx + MM_BEAM_RADIUS || r.right <= bx - MM_BEAM_RADIUS ||
                 r.top >= by + MM_BEAM_RADIUS || r.bottom <= by - MM_BEAM_RADIUS) continue;

@@ -1,0 +1,88 @@
+"""Cave backgrounds and enemies of Crateria in the colors of the Mega Drive.
+
+PAL1 is shared by the room's background, its doors and its enemies. The door caps need entries 1, 3 and 9-14
+as they are in the Landing Site; the other seven belong to the room, and each cave spends them on the enemies
+the original puts there. Sources come from the original ROM (scripts/extract_original_art.py). Every color
+goes to the nearest one of the VDP, or to the nearest entry the palette can afford: those choices are below.
+
+  python scripts/build_cave_art.py          write res/images/enemies/*.png and res/images/maps/crateria/bg-*.png
+  python scripts/build_cave_art.py --check  fail if any of them is out of date
+"""
+from pathlib import Path
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+ENEMIES = ROOT / 'res/images/enemies'
+ORIGINAL = ROOT / 'res/images/enemies-original-rom'
+MAPS = ROOT / 'res/images/maps/crateria'
+LANDING = ROOT / 'res/images/maps/landing_site/background.png'
+DOOR_ENTRIES = (0, 1, 3, 9, 10, 11, 12, 13, 14)
+# Entries of each cave. 2 and 4 are the background's teal and blue in both.
+SHAFT = {2: (0, 32, 32), 4: (32, 32, 96), 5: (32, 64, 32), 6: (192, 32, 96), 7: (128, 160, 96),
+         8: (128, 96, 160), 15: (224, 224, 0)}  # 92FD: Skrees, Zoomers and Rippers
+CAVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (64, 64, 128), 6: (192, 0, 64), 7: (96, 0, 32),
+        8: (128, 96, 160), 15: (224, 224, 0)}  # 92B3: Wavers
+# Original palette entry -> PAL1 entry, for each sheet.
+SPRITES = {
+    'skree': (SHAFT, {1: 7, 2: 7, 3: 5, 4: 1, 5: 7, 6: 7, 7: 5, 8: 5, 10: 15, 11: 15, 12: 12, 13: 14, 14: 6, 15: 12}),
+    'zoomer': (SHAFT, {1: 14, 2: 8, 3: 4, 4: 1, 5: 8, 6: 8, 7: 4, 9: 11, 10: 10, 11: 9, 12: 9, 13: 15, 14: 13, 15: 12}),
+    'ripper': (SHAFT, {1: 14, 2: 12, 3: 12, 4: 1, 5: 14, 6: 13, 7: 13, 8: 12, 13: 15, 14: 7, 15: 5}),
+    'waver': (CAVE, {1: 14, 2: 8, 3: 4, 4: 1, 5: 8, 6: 5, 7: 5, 8: 4, 9: 6, 10: 6, 11: 7, 12: 7, 13: 11, 14: 10, 15: 9}),
+}
+SPRITES['zoomer_wall'] = SPRITES['zoomer']
+# Room: background, PAL1 and the entry of each original color.
+TEAL, BLUE, LILAC, BLACK = (8, 32, 24), (40, 48, 80), (72, 64, 88), (0, 8, 8)
+CAVE_COLORS = {BLACK: 1, TEAL: 2, BLUE: 4, LILAC: 4, (0, 0, 0): 1}
+BACKGROUNDS = {
+    'bg-92B3.png': ('original-bg-B899.png', CAVE, CAVE_COLORS),
+    'bg-92FD.png': ('original-bg-B8B4.png', SHAFT, CAVE_COLORS),
+    # Crateria 2 keeps the Landing Site's palette: its Geemer and its items were drawn for it.
+    'bg-93AA.png': ('original-bg-B8B4.png', {}, CAVE_COLORS),
+}
+
+
+def palette(entries):
+    colors = Image.open(LANDING).getpalette()[:48]
+    for index, color in entries.items():
+        assert index not in DOOR_ENTRIES
+        colors[index * 3:index * 3 + 3] = color
+    return colors + [0] * 720
+
+
+def remap(source, table, colors):
+    pixels = np.array(source)
+    lut = np.zeros(256, np.uint8)
+    for index in np.unique(pixels):
+        assert index == 0 or index in table, f'color {index} has no PAL1 entry'
+        lut[index] = table.get(index, 0)
+    image = Image.fromarray(lut[pixels], 'P')
+    image.putpalette(colors)
+    return image
+
+
+def build():
+    out = {}
+    for name, (entries, table) in SPRITES.items():
+        out[ENEMIES / f'{name}.png'] = remap(Image.open(ORIGINAL / f'{name}.png'), table, palette(entries))
+    for name, (source, entries, colors) in BACKGROUNDS.items():
+        image = Image.open(MAPS / source)
+        flat = image.getpalette()
+        table = {i: colors[tuple(flat[i * 3:i * 3 + 3])] for i in np.unique(np.array(image))}
+        out[MAPS / name] = remap(image, table, palette(entries))
+    return out
+
+
+if __name__ == '__main__':
+    stale = []
+    for path, image in build().items():
+        if '--check' not in sys.argv:
+            image.save(path, transparency=0)
+        elif not path.exists() or not np.array_equal(np.array(Image.open(path)), np.array(image)) or \
+                Image.open(path).getpalette()[:48] != image.getpalette()[:48]:
+            stale.append(path.name)
+    if stale:
+        sys.exit(f'out of date: {stale}; run scripts/build_cave_art.py')
+    print('PASS cave backgrounds and enemies carry their room\'s PAL1' if '--check' in sys.argv else 'wrote the cave art')

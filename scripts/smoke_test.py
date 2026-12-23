@@ -95,8 +95,8 @@ def show_test_window(process, monitor):
 
 
 # Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
-PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(4)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
-         32: tuple(f'PROFILE_{i}_' for i in range(4, 8)), 64: ('SPRITES_',), 128: ()}
+PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
+         32: tuple(f'PROFILE_{i}_' for i in range(5, 11)), 64: ('SPRITES_',), 128: ()}
 PORT = 1234
 
 
@@ -232,7 +232,7 @@ def run_part(args, root, symbols, part, port, blastem):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{perf+index*2:x}']
         if 'mm_smoke_profile' in symbols:
             profile = int(symbols['mm_smoke_profile'], 16) & 0xFFFFFF
-            for scenario in range(8):
+            for scenario in range(11):
                 for index, label in enumerate(('LEFT_MIN', 'TIGHT', 'MISSED', 'DMA')):
                     commands += ['-ex', f'printf "PROFILE_{scenario}_{label}=%d\\n", *(unsigned short*)0x{profile+(scenario*4+index)*2:x}']
         if 'mm_smoke_memory' in symbols:

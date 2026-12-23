@@ -963,3 +963,11 @@ música do título, a animação de abertura, os três jogos salvos e a animaç�
 
 **8.5 Release** (2026-12-23, parcial). `src/boot/rom_head.c` passou a ser versionado, com o nome do jogo; a build
 refaz o cabeçalho quando ele muda. Falta o teste em console real, que não pode ser feito neste ambiente.
+
+**5.2 Inimigos e fundos da ROM original** ✅ (2026-12-23). Resposta ao playtest do usuário: som aprovado; monstro do teto
+errado, poucos inimigos e fundo cinza. O Skree usava a tira `r10`, e a dele é a `r01`; as populações eram inventadas; e
+`build_crateria_bg.py` levava o fundo para os cinzas do Landing Site. `extract_original_art.py` monta quadros e fundos
+da ROM, e `build_cave_art.py` os leva para a PAL1 de cada caverna (ADR 0004). As caixas estavam pela metade: o original
+guarda raios. A primeira versão perdia até 142 quadros em 300 entre os Zoomers; a causa era o custo da colisão em 32
+bits, os quadros compactados e os inimigos fora da tela. Restam B16 a B19. A regra do original para inimigos fora da
+tela foi aproximada: aqui eles param.
