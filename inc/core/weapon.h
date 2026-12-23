@@ -41,20 +41,22 @@ enum { MM_WEAPON_BEAM, MM_WEAPON_MISSILE, MM_WEAPON_SUPER, MM_WEAPON_COUNT };
 #define MM_START_SUPERS 0
 
 typedef struct {
-    int active, x, y, vx, vy, life, damage, kind; /* kind: MM_SHOT_*; life 0 = no timer. */
-    int impact_ticks, impact_x, impact_y;
-    int beam, age; /* MM_BEAM_* bits; ticks in flight, for the wave. */
+    short active;
+    int x, y, vx, vy;
+    short life, damage, kind; /* kind: MM_SHOT_*; life 0 = no timer. */
+    short impact_ticks, impact_x, impact_y;
+    short beam, age; /* MM_BEAM_* bits; ticks in flight, for the wave. */
 } MmBeam;
 typedef struct {
     MmBeam beams[MM_BEAM_COUNT];
-    int selected; /* MM_WEAPON_* */
-    int missiles, supers;
-    int missiles_max, supers_max; /* Capacity; the HUD shows an icon once its capacity is above 0. */
-    int cooldown, repeating, fired, fired_kind; /* fired_kind: MM_WEAPON_* */
-    int upgrades; /* MM_BEAM_* bits Samus owns (mm_progress_apply); MM_BEAM_CHARGED: she can charge. */
-    int charge; /* Ticks the shot has been held for, up to MM_CHARGE_TICKS. */
-    int fired_beam; /* MM_BEAM_* bits of the shot of this tick. */
-    int cycle_pending; /* A weapon change waits until no shot is on screen. */
+    short selected; /* MM_WEAPON_* */
+    short missiles, supers;
+    short missiles_max, supers_max; /* Capacity; the HUD shows an icon once its capacity is above 0. */
+    short cooldown, repeating, fired, fired_kind; /* fired_kind: MM_WEAPON_* */
+    short upgrades; /* MM_BEAM_* bits Samus owns (mm_progress_apply); MM_BEAM_CHARGED: she can charge. */
+    short charge; /* Ticks the shot has been held for, up to MM_CHARGE_TICKS. */
+    short fired_beam; /* MM_BEAM_* bits of the shot of this tick. */
+    short cycle_pending; /* A weapon change waits until no shot is on screen. */
 } MmWeapon;
 
 void mm_weapon_init(MmWeapon *weapon);

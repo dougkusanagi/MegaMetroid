@@ -1928,8 +1928,8 @@ static void hud_cells(void) {
     /* A frame may skip the rebuild only when no field that feeds the cells differs. */
     {
         MmHudState a = {99, 199, 5, 10, 2, 5, MM_WEAPON_BEAM}, b = a;
-        int *fields_a[7] = {&a.energy, &a.energy_max, &a.missiles, &a.missiles_max, &a.supers, &a.supers_max, &a.selected};
-        int *fields_b[7] = {&b.energy, &b.energy_max, &b.missiles, &b.missiles_max, &b.supers, &b.supers_max, &b.selected};
+        short *fields_a[7] = {&a.energy, &a.energy_max, &a.missiles, &a.missiles_max, &a.supers, &a.supers_max, &a.selected};
+        short *fields_b[7] = {&b.energy, &b.energy_max, &b.missiles, &b.missiles_max, &b.supers, &b.supers_max, &b.selected};
         assert(mm_hud_state_equal(&a, &b));
         for (i = 0; i < 7; ++i) {
             ++*fields_b[i];

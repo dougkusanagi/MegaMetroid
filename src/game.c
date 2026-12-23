@@ -18,6 +18,7 @@ static SpriteDefinition beam_definition, ice_definition;
 static SpriteDefinition bomb_definition; /* The same trick for the fuse and its blast. */
 static const room_def *occlusion_room;
 static const u8 *occlusion_broken; /* Game.broken_blocks, for the map callback. */
+static bool occlusion_holes; /* Whether any of them is broken: a room may have dozens, and MAP calls back up to 8 times a frame. */
 
 /* Build with -DMM_DEBUG_OVERLAY=1 to draw position, velocity, floor and foot tiles. */
 #ifndef MM_DEBUG_OVERLAY
@@ -352,38 +353,41 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
         return dive[(age / SKREE_ATTACK_FRAME_TICKS) & 3];
     }
     if (enemy->kind == MM_ENEMY_RIPPER) {
-        age %= RIPPER_LOOP_TICKS;
+        age = modu(age, RIPPER_LOOP_TICKS);
         return age < 8 ? 0 : age < 15 ? 1 : age < 23 ? 0 : 2;
     }
     if (enemy->kind == MM_ENEMY_WAVER) {
         static const u8 spin[4] = {3, 4, 0, 1};
-        return enemy->timer ? spin[(MM_WAVER_SPIN_TICKS - enemy->timer) / WAVER_SPIN_FRAME_TICKS] : 2;
+        return enemy->timer ? spin[divu(MM_WAVER_SPIN_TICKS - enemy->timer, WAVER_SPIN_FRAME_TICKS)] : 2;
     }
     if (enemy->kind == MM_ENEMY_MAW) {
         static const u8 view[8] = {0, 3, 6, 3, 0, 3, 6, 3};
-        age %= MAW_LOOP_TICKS;
+        age = modu(age, MAW_LOOP_TICKS);
         return view[enemy->back] + (age < 5 ? 0 : age < 8 || age >= 88 ? 1 : 2);
     }
     if (enemy->kind == MM_ENEMY_ALCOON) {
-        u16 t = enemy->timer, shot = t / MM_ALCOON_SHOT_TICKS;
+        u16 t = enemy->timer, shot = divu(t, MM_ALCOON_SHOT_TICKS);
         if (enemy->state == MM_ALCOON_RISE) return 8;
-        if (enemy->state == MM_ALCOON_WALK) return t / MM_ALCOON_STEP_TICKS;
+        if (enemy->state == MM_ALCOON_WALK) return divu(t, MM_ALCOON_STEP_TICKS);
         if (enemy->state != MM_ALCOON_SPIT) return 3;
         /* Just spat for 10 ticks (40 the last time), wing back, mouth opening, about to spit, closing. */
         t -= shot * MM_ALCOON_SHOT_TICKS;
         if (shot == 3 || (shot && t < 10)) return 7;
         return t < 20 ? 4 : t < 29 ? 5 : t < 45 ? 6 : 5;
     }
-    return (age / art->frame_ticks) % art->frame_count;
+    return modu(divu(age, art->frame_ticks), art->frame_count);
 }
 
 /* The chain between a maw's base, 8 px into the wall, and its head; it shows with the head. */
 static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Sprite *head)
 {
-    u16 i;
+    u16 i, palette;
+    s16 home_x, home_y;
     if (!head && !parts[0]) return;
+    home_x = mm_pixel(enemy->home_x) + 8 - g->camera.x; home_y = mm_pixel(enemy->home_y) + 8 - g->camera.y;
+    palette = head ? head->attribut >> 13 & 3 : 0;
     for (i = 0; i < MAW_PARTS; ++i) {
-        s16 x = mm_pixel(enemy->home_x) + 8 - g->camera.x, y = mm_pixel(enemy->home_y) + 8 - g->camera.y;
+        s16 x = home_x, y = home_y;
         if (!head) {
             if (parts[i]) SPR_releaseSprite(parts[i]);
             parts[i] = NULL;
@@ -397,7 +401,7 @@ static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Spri
         }
         if (i < MM_MAW_SEGMENTS) { x += enemy->joints[i][0]; y += enemy->joints[i][1]; }
         else y += enemy->facing_left ? 8 : -8;
-        SPR_setPalette(parts[i], head->attribut >> 13 & 3);
+        SPR_setPalette(parts[i], palette);
         SPR_setPosition(parts[i], x, y);
     }
 }
@@ -410,6 +414,12 @@ static void render_maws(Game *g)
             render_maw(g, &g->enemies.enemies[i], &g->maw_sprites[maw++ * MAW_PARTS], g->enemy_sprites[i]);
 }
 
+/* The engine's call costs a sixth of a line even when the sprite is already hidden, and most of them are. */
+static inline void hide(Sprite *sprite)
+{
+    if (sprite->visibility || (sprite->status & SPR_FLAG_AUTO_VISIBILITY)) SPR_setVisibility(sprite, HIDDEN);
+}
+
 /* Fuses blink faster near the end; a blast plays its five frames once. */
 static void render_bombs(Game *g)
 {
@@ -419,7 +429,7 @@ static void render_bombs(Game *g)
         Sprite *sprite = g->bomb_sprites[i];
         const SpriteDefinition *definition = bomb->blast ? &bomb_blast_sprite : &bomb_definition;
         int half = bomb->blast ? 16 : 4;
-        if (!bomb->fuse && !bomb->blast) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        if (!bomb->fuse && !bomb->blast) { hide(sprite); continue; }
         if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
         SPR_setVisibility(sprite, AUTO_FAST);
         SPR_setAutoAnimation(sprite, FALSE);
@@ -445,7 +455,7 @@ static void render_charge(Game *g, u16 row)
     Sprite *sprite = g->charge_sprite;
     int charge = g->weapon.charge;
     if (charge < CHARGE_SHOWN_TICKS || g->player.spin_jumping || (g->frame & 2)) {
-        SPR_setVisibility(sprite, HIDDEN);
+        hide(sprite);
         return;
     }
     if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
@@ -623,6 +633,8 @@ static void render_sky(Game *g)
 static void render(Game *g)
 {
     int i, left, right, top, bottom;
+    const MmEnemy *enemy;
+    bool ice;
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y);
     MmRect world_bounds = {0, 0, g->room->map_width, g->room->map_height};
     MmRect bounds = mm_camera_bounds(x + 20, y + 28, world_bounds,
@@ -701,7 +713,7 @@ static void render(Game *g)
         Sprite *sprite = g->door_sprites[i];
         const RoomDoorDef *door = &g->room->doors[i];
         if (!sprite) continue;
-        if (!on_screen(g, door->position.x, door->position.y)) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        if (!on_screen(g, door->position.x, door->position.y)) { hide(sprite); continue; }
         SPR_setVisibility(sprite, AUTO_FAST);
         SPR_setAutoAnimation(sprite, FALSE);
         SPR_setFrame(sprite, mm_lock_frame(&g->door_locks[i]));
@@ -711,12 +723,13 @@ static void render(Game *g)
     }
     left = (g->camera.x - 32) * MM_UNIT; right = (g->camera.x + VIEW_WIDTH + 8) * MM_UNIT;
     top = (g->camera.y - 32) * MM_UNIT; bottom = (g->camera.y + VIEW_HEIGHT + 8) * MM_UNIT;
-    for (i = 0; i < MM_ENEMY_MAX; ++i) { /* Past the count too: a room may leave sprites to give back. */
-        const MmEnemy *enemy = &g->enemies.enemies[i];
+    ice = g->shot_colors == beam_ice_sprite.palette->data;
+    for (i = 0, enemy = g->enemies.enemies; i < MM_ENEMY_MAX; ++i, ++enemy) { /* Past the count too: a room may leave sprites to give back. */
         const EnemyArt *art;
         const SpriteDefinition *definition;
         Sprite *sprite = g->enemy_sprites[i];
         s16 draw_x, draw_y;
+        u16 attributes;
         bool hflip, vflip = FALSE;
         /* A room has more enemies than the sprite tiles can hold, so only the ones on screen own a sprite.
            If the tiles ever run out, the enemy shows up as soon as another one gives them back. */
@@ -745,10 +758,13 @@ static void render(Game *g)
         else if (enemy->kind == MM_ENEMY_MAW) { hflip = enemy->back > 4; vflip = enemy->back >= 3 && enemy->back <= 5; }
         if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
         SPR_setFrame(sprite, enemy_frame(enemy, art));
-        SPR_setVFlip(sprite, vflip);
         /* The ice palette mirrors the room's, entry by entry; the last second blinks as a warning. */
-        SPR_setPalette(sprite, g->shot_colors == beam_ice_sprite.palette->data && (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1);
-        SPR_setHFlip(sprite, hflip);
+        attributes = TILE_ATTR(ice && (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1, FALSE, vflip, hflip);
+        if ((sprite->attribut ^ attributes) & (TILE_ATTR_VFLIP_MASK | TILE_ATTR_HFLIP_MASK | TILE_ATTR_PALETTE_MASK)) {
+            SPR_setVFlip(sprite, vflip);
+            SPR_setHFlip(sprite, hflip);
+            SPR_setPalette(sprite, attributes >> 13 & 3);
+        }
         SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) - g->camera.y - draw_y);
     }
     if (g->enemies.maws) render_maws(g);
@@ -777,7 +793,7 @@ static void render(Game *g)
         int frame;
         if (!sprite) continue;
         /* Blinks for the last two seconds, like the original's fading drops. */
-        if (!drop->active || (drop->life < 120 && (drop->life & 4))) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        if (!drop->active || (drop->life < 120 && (drop->life & 4))) { hide(sprite); continue; }
         /* The energy orb spins through its four original frames; the missile orb is fixed. */
         frame = drop->kind == MM_DROP_ENERGY ?
             ((MM_DROP_LIFE_TICKS - drop->life) / 8) % 4 : 0;
@@ -792,7 +808,7 @@ static void render(Game *g)
     for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
         Sprite *sprite = g->item_sprites[i];
         if (!sprite) continue;
-        if (!on_screen(g, g->room->items[i].x, g->room->items[i].y)) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        if (!on_screen(g, g->room->items[i].x, g->room->items[i].y)) { hide(sprite); continue; }
         SPR_setVisibility(sprite, AUTO_FAST);
         SPR_setFrame(sprite, (g->frame / MM_ITEM_FRAME_TICKS) & 1);
         SPR_setPosition(sprite, g->room->items[i].x - g->camera.x, g->room->items[i].y - g->camera.y);
@@ -830,15 +846,17 @@ static void render(Game *g)
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
         const MmBeam *beam = &g->weapon.beams[i];
         Sprite *sprite = g->beam_sprites[i];
-        bool beam_shot = beam->kind == MM_SHOT_BEAM;
-        bool hit = beam_shot && beam->impact_ticks != 0;
-        bool shown = beam_shot ? (beam->active || hit) : beam->active;
-        bool ice = (beam->beam & MM_BEAM_ICE) != 0;
-        bool orb = beam_shot && !hit && (beam->beam & MM_BEAM_CHARGED); /* The first impact drawings. */
-        const SpriteDefinition *definition = !beam_shot ? &missile_sprite :
+        const SpriteDefinition *definition;
+        bool beam_shot, hit, ice, orb;
+        if (!beam->active && (!beam->impact_ticks || beam->kind != MM_SHOT_BEAM)) { hide(sprite); continue; }
+        beam_shot = beam->kind == MM_SHOT_BEAM;
+        hit = beam_shot && beam->impact_ticks != 0;
+        ice = (beam->beam & MM_BEAM_ICE) != 0;
+        orb = beam_shot && !hit && (beam->beam & MM_BEAM_CHARGED); /* The first impact drawings. */
+        definition = !beam_shot ? &missile_sprite :
             hit || orb ? (ice ? &beam_ice_impact_sprite : &beam_impact_sprite) : (ice ? &ice_definition : &beam_definition);
-        SPR_setVisibility(sprite, shown ? AUTO_FAST : HIDDEN);
-        if (shown) {
+        SPR_setVisibility(sprite, AUTO_FAST);
+        {
             int offset = beam_shot && !hit && !orb ? 4 : 8, shot_x, shot_y;
             mm_beam_point(beam, &shot_x, &shot_y);
             if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
@@ -866,15 +884,13 @@ static void sync_solids(Game *g)
 {
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), n;
     u16 i, count = 0;
+    const MmEnemy *e;
     for (i = 0; i < g->door_lock_count; ++i) {
-        const RoomDoorDef *door = &g->room->doors[i];
-        g->door_caps[i] = mm_door_cap(door->position.x, door->position.y, door->facing);
         if (mm_lock_solid(&g->door_locks[i])) g->door_solids[count++] = g->door_caps[i];
     }
     g->door_solid_count = count;
     /* A frozen enemy is a block to stand on, unless Samus is already inside it. */
-    for (n = 0; n < g->enemies.count; ++n) {
-        const MmEnemy *e = &g->enemies.enemies[n];
+    for (n = g->enemies.count, e = g->enemies.enemies; n > 0; --n, ++e) {
         MmRect r;
         if (!e->active || !e->frozen) continue;
         r = mm_enemy_rect(e);
@@ -899,12 +915,17 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_weapon_clear_shots(&g->weapon);
     mm_bombs_init(&g->bombs);
     memset(g->broken_blocks, 0, sizeof g->broken_blocks);
+    occlusion_holes = FALSE;
     g->world.broken = g->broken_blocks;
     g->world.tiles = room->map_collision;
     g->world.columns = room->map_width / MM_TILE;
     g->world.rows = room->map_height / MM_TILE;
     g->door_lock_count = room->door_count < MM_ROOM_MAX_DOORS ? room->door_count : MM_ROOM_MAX_DOORS;
-    for (i = 0; i < g->door_lock_count; ++i) mm_lock_init(&g->door_locks[i], i == open_door);
+    for (i = 0; i < g->door_lock_count; ++i) {
+        const RoomDoorDef *door = &room->doors[i];
+        mm_lock_init(&g->door_locks[i], i == open_door);
+        g->door_caps[i] = mm_door_cap(door->position.x, door->position.y, door->facing);
+    }
     sync_solids(g);
     mm_samus_init(&g->player, x, y);
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
@@ -933,8 +954,8 @@ static void patch_map(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type, u16 
 {
     u16 i, d;
     (void)map;
-    for (d = 0; d < occlusion_room->door_count; ++d) {
-        const RoomDoorDef *door = &occlusion_room->doors[d];
+    const RoomDoorDef *door = occlusion_room->doors;
+    for (d = occlusion_room->door_count; d; --d, ++door) {
         u16 dx = (u16)door->position.x >> 3, dy = (u16)door->position.y >> 3;
         if (door->facing != ROOM_DOOR_FACING_RIGHT && door->facing != ROOM_DOOR_FACING_LEFT) continue;
         if (type == ROW_UPDATE) {
@@ -951,6 +972,7 @@ static void patch_map(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type, u16 
             }
         }
     }
+    if (!occlusion_holes) return;
     for (d = 0; d < occlusion_room->block_count; ++d) {
         const MmRect *box;
         u16 first, last, cross;
@@ -985,6 +1007,7 @@ static bool hit_blocks(Game *g, MmRect box, int shot)
     int i = -1;
     bool broke = FALSE;
     while ((i = mm_block_hit(g->room->blocks, g->room->block_count, g->broken_blocks, i + 1, box, shot)) >= 0) {
+        occlusion_holes = TRUE;
         erase_block(g, &g->room->blocks[i].box);
         g->sounds |= MM_SOUND_BLOCK;
         broke = TRUE;
@@ -1344,12 +1367,22 @@ static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage, bool ice)
     mm_drop_spawn(&g->drops, &g->weapon, box);
 }
 
+/* Whether an enemy's hitbox overlaps a box, a side at a time: most of them are out on the first one. */
+static inline bool enemy_touches(const MmEnemy *e, const MmRect *box)
+{
+    s16 x = mm_pixel(e->x), y;
+    if ((s16)(x + e->hitbox.left) >= box->right || (s16)(x + e->hitbox.right) <= box->left) return FALSE;
+    y = mm_pixel(e->y);
+    return (s16)(y + e->hitbox.top) < box->bottom && (s16)(y + e->hitbox.bottom) > box->top;
+}
+
 /* Contact damage: the first active enemy touching Samus hurts her (invulnerability and the
    knockback live in mm_health_hit). */
 static void enemy_contact(Game *g)
 {
     bool screw = screw_attacking(g);
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), i;
+    MmEnemy *e;
     MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top,
                    x + g->player.hitbox.right, y + g->player.hitbox.bottom};
     if (screw) { /* It also cuts through what a bomb breaks, before the wall stops her. */
@@ -1357,13 +1390,10 @@ static void enemy_contact(Game *g)
         hit_blocks(g, reach, MM_SHOT_BOMB);
     }
     if (g->health.dead || (g->health.invulnerable > 0 && !screw)) return;
-    for (i = 0; i < g->enemies.count; ++i) {
-        MmEnemy *e = &g->enemies.enemies[i];
+    for (i = g->enemies.count, e = g->enemies.enemies; i > 0; --i, ++e) {
         MmRect r;
-        if (!e->active || !e->awake || (!screw && (e->frozen || e->damage <= 0))) continue;
+        if (!e->active || !e->awake || (!screw && (e->frozen || e->damage <= 0)) || !enemy_touches(e, &body)) continue;
         r = mm_enemy_rect(e);
-        if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
-            continue;
         if (screw) { hurt_enemy(g, e, r, SCREW_DAMAGE, FALSE); continue; }
         if (mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, e->damage), (r.left + r.right) < (body.left + body.right)))
             g->sounds |= MM_SOUND_HURT;
@@ -1415,16 +1445,14 @@ static void shot_enemies(Game *g)
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
         MmBeam *b = &g->weapon.beams[i];
         int bx, by;
+        MmEnemy *e;
+        MmRect box;
         if (!b->active) continue;
         mm_beam_point(b, &bx, &by);
-        for (j = 0; j < g->enemies.count; ++j) {
-            MmEnemy *e = &g->enemies.enemies[j];
-            MmRect r;
-            if (!e->active || !e->awake) continue;
-            r = mm_enemy_rect(e);
-            if (r.left >= bx + MM_BEAM_RADIUS || r.right <= bx - MM_BEAM_RADIUS ||
-                r.top >= by + MM_BEAM_RADIUS || r.bottom <= by - MM_BEAM_RADIUS) continue;
-            hurt_enemy(g, e, r, b->damage, (b->beam & MM_BEAM_ICE) != 0);
+        box = (MmRect){bx - MM_BEAM_RADIUS, by - MM_BEAM_RADIUS, bx + MM_BEAM_RADIUS, by + MM_BEAM_RADIUS};
+        for (j = g->enemies.count, e = g->enemies.enemies; j > 0; --j, ++e) {
+            if (!e->active || !e->awake || !enemy_touches(e, &box)) continue;
+            hurt_enemy(g, e, mm_enemy_rect(e), b->damage, (b->beam & MM_BEAM_ICE) != 0);
             b->active = 0;
             b->impact_ticks = MM_IMPACT_TICKS - 1;
             b->impact_x = bx; b->impact_y = by;

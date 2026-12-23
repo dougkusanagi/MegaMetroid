@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 19:03:00 −03:00 (America/Sao_Paulo) — Sem quadros perdidos
+
+### Corrigido
+
+- O jogo não perde mais quadros nas cavernas: antes eram até 14 em 300 entre os Zoomers, 6 com os Wavers e as Yapping
+  Maws e 2 sob os Skrees, em salto giratório atirando sem parar (B19). Física, desenhos e inimigos não mudaram.
+
+### Melhorado
+
+- O processador ficou com mais folga em todas as salas, o que abre espaço para chuva, efeitos e novos inimigos.
+
+Validação: testes do host, com 80.000 ticks nos mapas reais: PASS. Smoke completo no BlastEm (GDB, acelerado, sem áudio,
+headless): PASS, zero quadros perdidos nos 11 cenários; a partir de agora, um quadro perdido reprova o smoke.
+
 ## 2026-12-23 18:40:00 −03:00 (America/Sao_Paulo) — Imagens para o vídeo e comparação de cores do céu
 
 ### Adicionado

@@ -14,7 +14,7 @@
 
 enum { MM_DROP_ENERGY, MM_DROP_MISSILE };
 
-typedef struct { int active, kind, x, y, life; } MmDrop; /* x, y: top-left pixel of the box. */
+typedef struct { short active, kind, x, y, life; } MmDrop; /* x, y: top-left pixel of the box. */
 typedef struct { MmDrop drops[MM_DROP_MAX]; int kills; } MmDropPool;
 
 void mm_drop_init(MmDropPool *pool);

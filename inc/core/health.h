@@ -14,10 +14,10 @@
 #define MM_HIT_STUN_TICKS 8
 
 typedef struct {
-    int energy, energy_max; /* energy_max = 99 + 100 per tank. */
-    int invulnerable;       /* Ticks left in which hits are ignored. */
-    int stun;               /* Ticks left of knockback; the game ignores the d-pad meanwhile. */
-    int dead;               /* Energy reached 0; the game ends. */
+    short energy, energy_max; /* energy_max = 99 + 100 per tank. */
+    short invulnerable;       /* Ticks left in which hits are ignored. */
+    short stun;               /* Ticks left of knockback; the game ignores the d-pad meanwhile. */
+    short dead;               /* Energy reached 0; the game ends. */
 } MmHealth;
 
 void mm_health_init(MmHealth *health);

@@ -23,7 +23,7 @@ PALETTE		pal_samus_varia_white_6	"images/samus-original-sgdk/palettes/pal_samus_
 PALETTE		pal_samus_varia_green_0	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_green_cycle_0.png"
 PALETTE		pal_samus_varia_green_1	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_green_cycle_1.png"
 PALETTE		pal_samus_varia_green_2	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_green_cycle_2.png"
-SPRITE		player_sprite		"images/player/samus_sheet.png"		8			8			FAST		5		NONE
+SPRITE		player_sprite		"images/player/samus_sheet.png"		8			8			NONE		5		NONE
 # SPRITE		player_sprite		"images/samus_defaul_suit.png"				5			6			FAST		5		BOX
 # SPRITE		player_sprite		"images/sonic.png"								6			6			FAST		5
 # SPRITE		player_sprite		"images/penitent_full_anim.png"		10		10		NONE		5

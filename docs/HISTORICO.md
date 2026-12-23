@@ -1012,3 +1012,11 @@ serra do horizonte sai da paleta; em `cloud_flash`, a primeira coluna vira 0x688
 tons e pares do azul, sem tiles nem custo a mais. As capturas são de ROMs reais das três versões, no BlastEm. O original
 tende ao azul: na tela, o canal azul dos sete cinzas fica 8 ou 9 pontos acima dos outros. Imagens:
 `docs/capturas/2026-12-23-ceu-variantes-{inteiro,detalhe,jogo}.png`.
+
+**B19 Quadros perdidos** ✅ (2026-12-23). Perdas em 300 quadros nos cenários 8, 9 e 10: de 6, 2 e 14 para 0. A menor folga
+passou de 0 para 21, 30 e 13 linhas de varredura. O que rendeu, em ordem: `MmRect` e os campos pequenos de Samus, inimigos
+e tiros em 16 bits; `mm_rect_blocked` com um caminho rápido para tiles abertos e sólidos e as rampas numa função à parte;
+a folha da Samus sem compressão (cada quadro novo era descompactado durante o jogo, 15 a 30 linhas; coube no
+preenchimento da ROM); `patch_map` sem percorrer os blocos quando nenhum está quebrado (até 22 linhas na rolagem); os
+dígitos do HUD em 16 bits (de 42 para 28 linhas quando mudam); em `mm_move`, a parte do corpo acima dos pés testada uma só
+vez nas rampas e o chão testado uma vez por tick; e chamadas ao SGDK evitadas para sprites já ocultos.

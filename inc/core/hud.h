@@ -41,9 +41,9 @@ enum {
 };
 
 typedef struct {
-    int energy, energy_max;
-    int missiles, missiles_max, supers, supers_max;
-    int selected; /* MM_WEAPON_* */
+    short energy, energy_max;
+    short missiles, missiles_max, supers, supers_max;
+    short selected; /* MM_WEAPON_* */
 } MmHudState;
 
 /* Tiles of rows 0-3, blank where the mini-map goes. Energy shows energy % 100 with one square per tank, full while the

@@ -43,10 +43,11 @@
 #define MM_UNMORPH_TICKS 6 /* 3D/3E: two frames, three ticks each; ends crouched on the ground. */
 #define MM_SHOOT_POSE_TICKS 10 /* The cannon stays out this long after the shot button is let go. */
 
-typedef struct { int left, top, right, bottom; } MmRect;
+/* Pixels, in 16 bits: no room reaches 32768 px, and the 68000 handles a word in half the time of an int. */
+typedef struct { short left, top, right, bottom; } MmRect;
 /* Tile grid plus rectangles that block like walls on top of it (closed doors); both optional by zero. */
 typedef struct {
-    const unsigned char *tiles; int columns, rows; const MmRect *solids; int solid_count;
+    const unsigned char *tiles; short columns, rows; const MmRect *solids; short solid_count;
     const unsigned char *broken; /* One flag per destructible block; NULL: none is broken. */
 } MmWorld;
 /* Tile values: 0 solid, 1 open, 2/3 floors that rise to the right/left, 4/5 ceilings that come down to the
@@ -85,42 +86,44 @@ typedef struct {
     int vx, vy;
     MmRect hitbox; /* Half-open local pixel bounds; crouch and ball shrink it. */
     MmRect stand_box; /* Standing hitbox, the base for the crouch and ball boxes. */
-    int samus_hitboxes; /* Production Samus profile; custom mm_body_init boxes stay generic. */
-    int grounded, facing_left, jumped;
-    int speed, run_extra; /* Base speed along the facing direction and the dash bonus, Q24.8 px/tick. */
-    int turn, turned; /* Ticks left turning around, and whether the body already faces the new way. */
-    int turn_pose_ticks, turn_pose_left; /* Visual turn, facing at its start (independent of braking). */
-    int slide, walking; /* Ground: sliding after letting go, already walking. */
-    int falling; /* In the air without a jump: walked off a ledge. */
-    int moonwalk_enabled, moonwalk_ticks; /* Option; active cycle 1..96, zero outside moonwalk. */
-    int moonwalk_jump; /* Jump started from a frontal moonwalk: shows the BF/C0 turn pose. */
-    int can_space_jump, space_jumped; /* Upgrade; and whether this tick jumped again in the air. */
-    int can_morph, jump_speed, wall_jump_speed; /* Set by upgrades (mm_progress_apply); full morph, plain jump by default. */
-    int bomb_jump, bomb_push; /* Rising from a blast, which way it pushes (-1, 0, 1). */
-    int spin_jumping;
-    int stun; /* Ticks left thrown by a hit: steering is ignored and vx/vy are preserved. */
-    int shoot_pose_timer; /* Ticks the shooting pose still shows; refilled while the shot is held. */
-    int ball, crouching; /* Toggled by down/up presses and the d-pad. */
-    int crouch_latch; /* Crouch persists after down; jump, direction or a new up press ends it. */
-    int down_window; /* Ticks left in which a second press of down morphs the body. */
-    int takeoff; /* Ticks a jump from the ground still waits, walking on the ground, before it rises. */
+    short samus_hitboxes; /* Production Samus profile; custom mm_body_init boxes stay generic. */
+    short grounded, facing_left, jumped;
+    short speed, run_extra; /* Base speed along the facing direction and the dash bonus, Q24.8 px/tick. */
+    short turn, turned; /* Ticks left turning around, and whether the body already faces the new way. */
+    short turn_pose_ticks, turn_pose_left; /* Visual turn, facing at its start (independent of braking). */
+    short slide, walking; /* Ground: sliding after letting go, already walking. */
+    short falling; /* In the air without a jump: walked off a ledge. */
+    short moonwalk_enabled, moonwalk_ticks; /* Option; active cycle 1..96, zero outside moonwalk. */
+    short moonwalk_jump; /* Jump started from a frontal moonwalk: shows the BF/C0 turn pose. */
+    short can_space_jump, space_jumped; /* Upgrade; and whether this tick jumped again in the air. */
+    short can_morph, jump_speed, wall_jump_speed; /* Set by upgrades (mm_progress_apply); full morph, plain jump by default. */
+    short bomb_jump, bomb_push; /* Rising from a blast, which way it pushes (-1, 0, 1). */
+    short spin_jumping;
+    short stun; /* Ticks left thrown by a hit: steering is ignored and vx/vy are preserved. */
+    short shoot_pose_timer; /* Ticks the shooting pose still shows; refilled while the shot is held. */
+    short ball, crouching; /* Toggled by down/up presses and the d-pad. */
+    short crouch_latch; /* Crouch persists after down; jump, direction or a new up press ends it. */
+    short down_window; /* Ticks left in which a second press of down morphs the body. */
+    short takeoff; /* Ticks a jump from the ground still waits, walking on the ground, before it rises. */
     MmState state; /* Derived at the end of every mm_tick. */
     MmPose pose; /* Derived at the end of every mm_tick, like state. */
     MmAim aim; /* Derived at the end of every mm_tick, while the d-pad is held, shot or not. */
-    int jump_frame, jump_frame_ticks; /* Normal jump 0..5; wall kick 0/1, then looping 3..10. */
-    int pose_timer; /* Ticks left in a one-shot pose (takeoff, landing); 0 for looping poses. */
+    short jump_frame, jump_frame_ticks; /* Normal jump 0..5; wall kick 0/1, then looping 3..10. */
+    short pose_timer; /* Ticks left in a one-shot pose (takeoff, landing); 0 for looping poses. */
 } MmBody;
 typedef struct {
-    int axis, jump_pressed;
-    int run_held, shoot_held, shoot_pressed, aim_y;
-    int jump_held, down_pressed, up_pressed, weapon_pressed;
-    int aim_diagonal; /* Six-button Y/Z: -1 up-forward, +1 down-forward, 0 d-pad. */
+    short axis, jump_pressed;
+    short run_held, shoot_held, shoot_pressed, aim_y;
+    short jump_held, down_pressed, up_pressed, weapon_pressed;
+    short aim_diagonal; /* Six-button Y/Z: -1 up-forward, +1 down-forward, 0 d-pad. */
 } MmInput;
 typedef struct { unsigned short previous; } MmInputState;
 typedef struct { MmRect trigger, bounds; } MmCameraZone;
 typedef struct { int x, y; } MmCamera;
 
-int mm_pixel(int fixed);
+/* Floor, also of negative positions: every compiler of the project shifts signed values arithmetically
+   (checked by tests/core_test.c). */
+static inline int mm_pixel(int fixed) { return fixed >> 8; }
 int mm_tile(const MmWorld *world, int x, int y);
 int mm_rect_blocked(const MmWorld *world, MmRect rect);
 int mm_blocked(const MmWorld *world, const MmBody *body, int x, int y);

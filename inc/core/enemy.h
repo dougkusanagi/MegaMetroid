@@ -77,25 +77,25 @@ typedef struct {
     int x, y; /* Q24.8 world position of the hitbox origin (its left/top pixel). */
     int vx, vy;
     MmRect hitbox; /* Half-open local pixel bounds, relative to x and y. */
-    int kind;
-    int health, damage; /* damage is the contact damage applied in 5.3. */
-    int grounded, facing_left;
-    int state, timer; /* Behavior state and its countdown, set by the enemy behavior. */
-    int back, turns; /* Crawler: MM_BACK_* and the corners turned since it last touched a surface;
+    short kind;
+    short health, damage; /* damage is the contact damage applied in 5.3. */
+    short grounded, facing_left;
+    short state, timer; /* Behavior state and its countdown, set by the enemy behavior. */
+    short back, turns; /* Crawler: MM_BACK_* and the corners turned since it last touched a surface;
                         grounded means that surface was checked at the pixel it is on. */
-    int angle; /* Waver: step of its wave, 0..255. */
+    short angle; /* Waver: step of its wave, 0..255. */
     int home_x, home_y; /* Spawn position; the Alcoon returns to it. */
-    int land_y; /* Alcoon: where its jump lands, in pixels; -1 until the first tick finds out. */
+    short land_y; /* Alcoon: where its jump lands, in pixels; -1 until the first tick finds out. */
     int swing; /* Maw: 16.16 progress of the attack, up to 128. */
     short length, aim, step; /* Maw: half its reach, the angle of the attack (256 a turn,
                                 counterclockwise from the right) and the index of its speed. */
     short holding, rest; /* Maw: has Samus; ticks in which it cannot catch her. Its back is where it looks, clockwise in eighths from up. */
     signed char joints[MM_MAW_SEGMENTS][2]; /* Maw: offsets of its segments from home, px. */
-    int spit; /* Set for one tick by an Alcoon: 1 ahead, 2 up, 3 down. */
-    int age, frame; /* Ticks alive and the animation frame chosen by the game layer. */
-    int active;
-    int awake; /* Simulated this tick: on screen, or in the middle of an attack. The others touch nothing. */
-    int frozen; /* Ticks left as a block of ice: still, harmless and solid. */
+    short spit; /* Set for one tick by an Alcoon: 1 ahead, 2 up, 3 down. */
+    short age, frame; /* Ticks alive and the animation frame chosen by the game layer. */
+    short active;
+    short awake; /* Simulated this tick: on screen, or in the middle of an attack. The others touch nothing. */
+    short frozen; /* Ticks left as a block of ice: still, harmless and solid. */
 } MmEnemy;
 
 /* The Alcoon's shot. It flies through Samus's shots and dies on her or on the first wall. */

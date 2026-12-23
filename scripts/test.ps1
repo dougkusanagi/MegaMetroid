@@ -38,7 +38,8 @@ try {
     }
     $sources = @('tests/core_test.c','src/core/world.c','src/core/weapon.c','src/core/input.c','src/core/camera.c','src/core/door.c','src/core/worldmap.c','src/core/doorlock.c','src/core/hud.c','src/core/health.c','src/core/drop.c','src/core/item.c','src/core/save.c','src/core/bomb.c','src/core/block.c','src/core/enemy.c','src/world_map.c')
     if ((Split-Path $Compiler -Leaf) -eq 'cl.exe') {
-        & $Compiler /nologo /W4 /WX /TC /D_CRT_SECURE_NO_WARNINGS /Iinc @sources /Fe:tests/out/core_test.exe /Fo:tests/out/
+        # C4244: the core keeps pixels and counters in 16 bits for the 68000; gcc, the target, does not flag it.
+        & $Compiler /nologo /W4 /WX /wd4244 /TC /D_CRT_SECURE_NO_WARNINGS /Iinc @sources /Fe:tests/out/core_test.exe /Fo:tests/out/
     } else {
         & $Compiler -std=c99 -Wall -Wextra -Werror -Iinc @sources -o tests/out/core_test.exe
     }

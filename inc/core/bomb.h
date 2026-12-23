@@ -14,7 +14,7 @@
 #define MM_BOMB_FRAME_TICKS 3
 #define MM_BOMB_BLAST_TICKS (MM_BOMB_BLAST_FRAMES * MM_BOMB_FRAME_TICKS)
 
-typedef struct { int x, y; int fuse, blast; } MmBomb; /* Middle, in pixels; fuse, then blast ticks left. */
+typedef struct { short x, y; short fuse, blast; } MmBomb; /* Middle, in pixels; fuse, then blast ticks left. */
 typedef struct { MmBomb bombs[MM_BOMB_MAX]; int cooldown; int laid; } MmBombs; /* laid: this tick. */
 
 void mm_bombs_init(MmBombs *bombs);

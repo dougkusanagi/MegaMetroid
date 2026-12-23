@@ -231,10 +231,10 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {380, 1040, 1, 1, 1, ROOM_CRATERIA_4},  /* among the Zoomers at the bottom */
 };
 
-/* Measures the scenarios from first up to (not including) end. */
-static void frame_profile(Game *g, int first, int end)
+/* Measures the scenarios from first up to (not including) end. Returns 1 if any of them lost a frame. */
+static int frame_profile(Game *g, int first, int end)
 {
-    int s, frame;
+    int s, frame, lost = 0;
     const room_def *home = g->room;
     u16 home_index = g->room_index;
     MmBody saved_player = g->player;
@@ -269,11 +269,13 @@ static void frame_profile(Game *g, int first, int end)
             if (bytes > dma_max) dma_max = bytes;
         }
         out[0] = left_min; out[1] = tight; out[2] = missed; out[3] = dma_max;
+        if (missed) lost = 1;
     }
     /* The checks after this one start from the room and pose they had before. */
     if (g->room_index != home_index) game_change_room(g, home_index, home->player_initial_pos, -1);
     g->player = saved_player;
     mm_weapon_init(&g->weapon);
+    return lost;
 }
 
 /* VRAM from first_tile on holds exactly the tiles of set (read back through the VDP). */
@@ -2018,8 +2020,8 @@ int main(bool hardReset)
     if (jump_performance(&g)) failed |= 65536;
     if (spin_alternate(&g)) failed |= 1UL << 25;
     }
-    if (part(MM_SMOKE_PROFILE_A)) frame_profile(&g, 0, 5);
-    if (part(MM_SMOKE_PROFILE_B)) frame_profile(&g, 5, MM_PROFILE_SCENARIOS);
+    if (part(MM_SMOKE_PROFILE_A) && frame_profile(&g, 0, 5)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_B) && frame_profile(&g, 5, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;
