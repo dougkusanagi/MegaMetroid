@@ -43,6 +43,10 @@ enum { MM_BACK_RIGHT, MM_BACK_LEFT, MM_BACK_DOWN, MM_BACK_UP };
 #define MM_SKREE_PREPARE_TICKS 24
 #define MM_SKREE_DIVE_Y 6 /* px/tick down; it steers 1 px/tick toward Samus. */
 #define MM_SKREE_BURROW_TICKS 21
+#define MM_SKREE_CHIPS_AT 8 /* Ticks left in the ground when it throws its four chips; dying it throws them too. */
+#define MM_CHIP_RADIUS 2
+#define MM_CHIP_DAMAGE 4
+#define MM_CHIP_GRAVITY 80 /* 0.3125 px/tick^2. */
 #define MM_RIPPER_SPEED 256
 #define MM_WAVER_SPEED 384 /* 1.5 px/tick across, up and down on a sine of 256 steps, 2 per tick. */
 #define MM_WAVER_SPIN_TICKS 32
@@ -65,7 +69,7 @@ enum { MM_MAW_WAIT = MM_ENEMY_STATE_IDLE, MM_MAW_ATTACK, MM_MAW_COOL };
 #define MM_MAW_REACH 64
 #define MM_MAW_COOL_TICKS 65
 #define MM_MAW_REST_TICKS 48 /* After an attack it passes through her. */
-#define MM_FIREBALL_MAX 6
+#define MM_FIREBALL_MAX 8
 #define MM_FIREBALL_RADIUS 4
 #define MM_FIREBALL_DAMAGE 20
 #define MM_FIREBALL_SPEED 1024 /* 4 px/tick, slowing down 0.25 px/tick^2 to 2 px/tick. */
@@ -98,18 +102,27 @@ typedef struct {
     short frozen; /* Ticks left as a block of ice: still, harmless and solid. */
 } MmEnemy;
 
-/* The Alcoon's shot. It flies through Samus's shots and dies on her or on the first wall. */
+/* What enemies throw, through Samus's shots: the Alcoon's fireball dies on her or on the first wall; a Skree's chip
+   falls through the walls and dies on her or out of the picture. */
+enum { MM_THROWN_FIRE, MM_THROWN_CHIP };
 typedef struct {
     int x, y, vx, vy; /* Q24.8 center and velocity. */
     int active, age;
+    short kind; /* MM_THROWN_* */
 } MmFireball;
+
+/* What enemies did in a tick that makes a sound. */
+enum { MM_ENEMY_DIVED = 1, MM_ENEMY_BURROWED = 2, MM_ENEMY_BIT = 4, MM_ENEMY_ROSE = 8, MM_ENEMY_SPAT = 16 };
+#define MM_MAW_LOOP_TICKS 91 /* Its jaws: open 5, half 3, closed 80, half 3. */
+#define MM_MAW_BITE_AGE 8
 
 typedef struct MmEnemyPool {
     MmEnemy enemies[MM_ENEMY_MAX];
     int count;
     MmFireball fireballs[MM_FIREBALL_MAX];
     int maws; /* How many of them are Yapping Maws, dead ones included. */
-    int flying; /* Active fireballs at the last tick. */
+    int flying; /* Active fireballs and chips at the last tick. */
+    short events; /* MM_ENEMY_* of the last tick. */
     unsigned random;
 } MmEnemyPool;
 
@@ -132,6 +145,8 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param);
 /* Runs one simulation tick for every active enemy. With a view (world pixels), enemies outside it stand
    still, as the original does with these ones off screen; an attack already started runs to its end. NULL simulates all of them. */
 void mm_enemy_tick(const MmWorld *world, const MmBody *player, MmEnemyPool *pool, const MmRect *view);
+/* The four chips of a Skree, from its centre. */
+void mm_skree_chips(MmEnemyPool *pool, const MmEnemy *enemy);
 MmRect mm_fireball_rect(const MmFireball *fireball);
 /* Catches Samus with a maw that touches her and moves her with the one that has her, through open space
    only. Returns 1 while she is held. Call it after mm_enemy_tick. */

@@ -272,6 +272,13 @@ python scripts/build_title.py --preview tests/out/titulo.png
 python scripts/build_title_music.py
 ```
 
+O mesmo estado do chip de som serve para outros sons do original (também exige o `ffmpeg` com `libgme`):
+
+```powershell
+python scripts/build_original_sounds.py              # todos
+python scripts/build_original_sounds.py skree_dive   # só um
+```
+
 Para medir de novo, rode `scripts/sm_reference.ps1 -Script scripts/sm_title_reference.lua -Out tests/out/sm_title/title.csv`
 e passe a pasta com `--measure` aos dois scripts. O wrapper exige um save state existente, mas este coletor não o usa.
 

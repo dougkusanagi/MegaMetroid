@@ -1049,3 +1049,8 @@ fonte do HUD só com o contorno das letras.
 sala, os sprites e a posição ficam como estavam; só voltam os 124 tiles emprestados do começo da sala e as cores. A arte
 vem dos dados da pausa na ROM (`$B6:8000`, mapas em `$B6:E000` e `$B6:E800`, silhuetas em `$82:D521`), refeita em
 `scripts/build_pause.py` com caixas mais largas para os nomes em português.
+
+**Sons dos inimigos e fragmentos do Skree** (2026-12-23, B17, B22 e a parte sonora da B23). Os sons são tocados pelo programa
+de som do original a partir do estado salvo para o título: biblioteca 2, números `$5B`, `$5C`, `$2F`, `$5E` e `$3F`. Os
+fragmentos usam a lista de projéteis das bolas de fogo (8 lugares) e atravessam paredes, como no original. Criar os quatro
+sprites no mesmo quadro perdia um quadro sob os três Skrees; agora entra um por quadro.

@@ -10,6 +10,19 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 20:02:00 −03:00 (America/Sao_Paulo) — Sons dos inimigos e fragmentos do Skree
+
+### Adicionado
+
+- O Skree solta quatro fragmentos ao enterrar e ao morrer; cada um tira 4 de energia.
+- Sons do original no mergulho e no impacto do Skree, na mordida da Yapping Maw e nos Alcoons ao sair do chão e ao cuspir fogo.
+
+Limite: os sons foram conferidos pelo sinal gerado, não de ouvido.
+Comparação: `docs/capturas/2026-12-23-skree-fragmentos.png`.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, sem quadros perdidos nos
+11 cenários (folga mínima de 35 linhas sob os três Skrees e de 17 no pior cenário).
+
 ## 2026-12-23 19:44:00 −03:00 (America/Sao_Paulo) — Pausa com mapa e equipamento
 
 ### Adicionado

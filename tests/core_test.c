@@ -2404,18 +2404,27 @@ static void enemy_skree(void) {
     mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->state == MM_ENEMY_STATE_PREPARE);
     for (i = 0; i < MM_SKREE_PREPARE_TICKS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(e->state == MM_ENEMY_STATE_ATTACK && mm_pixel(e->y) == 64 && e->age == 0);
+    assert(e->state == MM_ENEMY_STATE_ATTACK && mm_pixel(e->y) == 64 && e->age == 0 && pool.events == MM_ENEMY_DIVED);
     mm_enemy_tick(&world, &player, &pool, NULL);
-    assert(mm_pixel(e->x) == 129 && mm_pixel(e->y) == 70);
+    assert(mm_pixel(e->x) == 129 && mm_pixel(e->y) == 70 && !pool.events);
     player.x = 0; /* She crossed: the dive steers back. */
     mm_enemy_tick(&world, &player, &pool, NULL);
     assert(mm_pixel(e->x) == 128 && mm_pixel(e->y) == 76);
     for (i = 0; i < 400 && e->state == MM_ENEMY_STATE_ATTACK; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     y = mm_pixel(e->y);
-    assert(e->state == MM_ENEMY_STATE_BURROW && y + 24 <= 240 && y + 24 > 240 - MM_SKREE_DIVE_Y);
-    for (i = 0; i < MM_SKREE_BURROW_TICKS; ++i) { assert(e->active); mm_enemy_tick(&world, &player, &pool, NULL); }
+    assert(e->state == MM_ENEMY_STATE_BURROW && y + 24 <= 240 && y + 24 > 240 - MM_SKREE_DIVE_Y && pool.events == MM_ENEMY_BURROWED);
+    for (i = 0; i < MM_SKREE_BURROW_TICKS; ++i) {
+        assert(e->active && pool.flying == (i > MM_SKREE_BURROW_TICKS - MM_SKREE_CHIPS_AT ? 4 : i == MM_SKREE_BURROW_TICKS - MM_SKREE_CHIPS_AT ? 4 : 0));
+        mm_enemy_tick(&world, &player, &pool, NULL);
+    }
+    { /* Its chips: two a side, up and then down through the floor, and gone out of the picture. */
+        MmRect view = {0, 0, 256, 224};
+        assert(pool.fireballs[0].vx == 320 && pool.fireballs[3].vx == -96 && pool.fireballs[0].kind == MM_THROWN_CHIP);
+        for (i = 0; i < 60 && pool.flying; ++i) mm_enemy_tick(&world, &player, &pool, &view);
+        assert(i > 5 && !pool.flying);
+    }
     assert(!e->active && mm_pixel(e->y) == y + MM_SKREE_BURROW_TICKS - 1);
-    puts("PASS Skree: hangs, winds up for 24 ticks, dives 6 px/tick steering toward Samus and burrows");
+    puts("PASS Skree: hangs, winds up for 24 ticks, dives 6 px/tick steering toward Samus, burrows and throws four chips");
 }
 /* Etapa 5.2: Ripper flies at a fixed height and reverses at walls; it starts to the left. */
 static void enemy_ripper(void) {
@@ -2507,6 +2516,7 @@ static void enemy_maw(void) {
             dx = mm_pixel(e->x) - 200; dy = mm_pixel(e->y) - 100;
             d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
             if (d > far) { far = d; out = i; }
+            assert(!!(pool.events & MM_ENEMY_BIT) == (e->age == MM_MAW_BITE_AGE) && e->age < MM_MAW_LOOP_TICKS);
             if (e->state == MM_MAW_ATTACK) { back = i; assert(e->back == at[side][2]); }
             if (held) { /* Her center stays in the pincers. */
                 static const int grip[8][2] = {{0, -16}, {8, -8}, {16, 0}, {8, 8}, {0, 16}, {-8, 8}, {-16, 0}, {-8, -8}};

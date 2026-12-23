@@ -20,3 +20,5 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - As coordenadas de inimigos na ROM original são centros e as caixas são raios; as salas 92B3 e 92FD do porte coincidem com as da ROM sem deslocamento.
 - Captura do original com a câmera ou a Samus reposicionada à força não serve de referência do fundo: o jogo só atualiza as linhas perto da câmera, e o resto é sobra. Confira com os dados da ROM.
 - A pilha do SGDK tem 2.560 bytes: vetores locais grandes nos testes da ROM (256 bytes já bastaram) travam o smoke com timeout do GDB. Declare-os `static`.
+- Qualquer som do original sai do `title.spc.gz`: escreva o número nas portas do SPC (RAM 0xF4 = música, 0xF5–0xF7 = bibliotecas 1–3) e toque com `ffmpeg`. Música de outro conjunto precisa dos dados da ROM (`$8F:E7E1`).
+- Criar vários sprites no mesmo quadro derruba o quadro (`SPR_addSprite` é caro): distribua a criação, um por quadro.

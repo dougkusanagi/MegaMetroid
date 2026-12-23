@@ -232,17 +232,17 @@ static void alcoon(const MmWorld *w, const MmBody *player, MmEnemy *e)
     }
 }
 
-/* From the mouth, 16 px ahead of the center and 12 above it. */
-static void spit(MmEnemyPool *pool, const MmEnemy *e)
+/* (x, y): from the centre of the enemy. With no free slot nothing is thrown. */
+static void throw_one(MmEnemyPool *pool, const MmEnemy *e, int kind, int x, int y, int vx, int vy)
 {
-    int i, side = e->facing_left ? -1 : 1;
+    int i;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         MmFireball *f = &pool->fireballs[i];
         if (f->active) continue;
-        f->x = e->x + ((e->hitbox.left + e->hitbox.right) / 2 + side * 16) * MM_UNIT;
-        f->y = e->y + ((e->hitbox.top + e->hitbox.bottom) / 2 - 12) * MM_UNIT;
-        f->vx = side * MM_FIREBALL_SPEED;
-        f->vy = e->spit == 2 ? -MM_FIREBALL_CLIMB : e->spit == 3 ? MM_FIREBALL_CLIMB : 0;
+        f->x = e->x + ((e->hitbox.left + e->hitbox.right) / 2 + x) * MM_UNIT;
+        f->y = e->y + ((e->hitbox.top + e->hitbox.bottom) / 2 + y) * MM_UNIT;
+        f->vx = vx; f->vy = vy;
+        f->kind = (short)kind;
         f->active = 1;
         f->age = 0;
         ++pool->flying;
@@ -250,7 +250,23 @@ static void spit(MmEnemyPool *pool, const MmEnemy *e)
     }
 }
 
-static void fireballs(const MmWorld *w, MmEnemyPool *pool)
+/* From the mouth, 16 px ahead of the center and 12 above it. */
+static void spit(MmEnemyPool *pool, const MmEnemy *e)
+{
+    int side = e->facing_left ? -1 : 1;
+    throw_one(pool, e, MM_THROWN_FIRE, side * 16, -12, side * MM_FIREBALL_SPEED,
+              e->spit == 2 ? -MM_FIREBALL_CLIMB : e->spit == 3 ? MM_FIREBALL_CLIMB : 0);
+}
+
+void mm_skree_chips(MmEnemyPool *pool, const MmEnemy *e)
+{
+    throw_one(pool, e, MM_THROWN_CHIP, 6, 0, 320, -769);
+    throw_one(pool, e, MM_THROWN_CHIP, 6, 0, 96, -1025);
+    throw_one(pool, e, MM_THROWN_CHIP, -6, 0, -320, -769);
+    throw_one(pool, e, MM_THROWN_CHIP, -6, 0, -96, -1025);
+}
+
+static void fireballs(const MmWorld *w, MmEnemyPool *pool, const MmRect *view)
 {
     int i;
     if (!pool->flying) return;
@@ -261,6 +277,13 @@ static void fireballs(const MmWorld *w, MmEnemyPool *pool)
         ++f->age;
         f->y += f->vy;
         f->x += f->vx;
+        if (f->kind == MM_THROWN_CHIP) {
+            int x = mm_pixel(f->x), y = mm_pixel(f->y);
+            f->vy += MM_CHIP_GRAVITY;
+            if (view ? x < view->left || x > view->right || y < view->top || y > view->bottom : f->age > 120) f->active = 0;
+            else ++pool->flying;
+            continue;
+        }
         if (mm_rect_blocked(w, mm_fireball_rect(f))) { f->active = 0; continue; }
         ++pool->flying;
         if (f->vx > MM_FIREBALL_MIN_SPEED) f->vx -= MM_FIREBALL_BRAKE;
@@ -401,7 +424,7 @@ void mm_enemy_pool_init(MmEnemyPool *pool)
 {
     int i;
     pool->count = 0;
-    pool->flying = pool->maws = 0;
+    pool->flying = pool->maws = pool->events = 0;
     pool->random = 0x61;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) pool->fireballs[i].active = 0;
 }
@@ -449,7 +472,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
 void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, const MmRect *view)
 {
     MmWorld near = *w;
-    int i, left = 0, top = 0, right = 0, bottom = 0;
+    int i, before, left = 0, top = 0, right = 0, bottom = 0;
     if (view) {
         const MmRect *s = w->solids;
         left = view->left * MM_UNIT; top = view->top * MM_UNIT;
@@ -461,7 +484,8 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
         if (i <= 0) near.solid_count = 0;
     }
     pool->random = (pool->random * 5 + 0x11) & 0xFFFF; /* The original's generator. */
-    fireballs(w, pool);
+    pool->events = 0;
+    fireballs(w, pool, view);
     for (i = 0; i < pool->count; ++i) {
         MmEnemy *e = &pool->enemies[i];
         e->awake = 0;
@@ -471,21 +495,31 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
              e->y + e->hitbox.bottom * MM_UNIT > top);
         if (e->frozen) { --e->frozen; continue; }
         if (!e->awake) continue;
+        before = e->state;
         mm_enemy_defs[e->kind].behavior(&near, player, e);
-        if (e->kind == MM_ENEMY_ALCOON) {
+        if (e->kind == MM_ENEMY_SKREE) {
+            if (e->state != before) pool->events |= e->state == MM_ENEMY_STATE_ATTACK ? MM_ENEMY_DIVED :
+                                                    e->state == MM_ENEMY_STATE_BURROW ? MM_ENEMY_BURROWED : 0;
+            else if (e->state == MM_ENEMY_STATE_BURROW && e->timer == MM_SKREE_CHIPS_AT) mm_skree_chips(pool, e);
+        } else if (e->kind == MM_ENEMY_ALCOON) {
+            if (before == MM_ALCOON_WAIT && e->state == MM_ALCOON_RISE) pool->events |= MM_ENEMY_ROSE;
             if (e->turns < 0) e->turns = pool->random & 3 ? (int)(pool->random & 3) : 2;
-            if (e->spit) { spit(pool, e); e->spit = 0; }
+            if (e->spit) { spit(pool, e); e->spit = 0; pool->events |= MM_ENEMY_SPAT; }
         }
         ++e->age;
+        if (e->kind == MM_ENEMY_MAW) {
+            if (e->age >= MM_MAW_LOOP_TICKS) e->age = 0;
+            if (e->age == MM_MAW_BITE_AGE) pool->events |= MM_ENEMY_BIT;
+        }
     }
 }
 
 MmRect mm_fireball_rect(const MmFireball *f)
 {
-    int x = mm_pixel(f->x), y = mm_pixel(f->y);
+    int x = mm_pixel(f->x), y = mm_pixel(f->y), radius = f->kind == MM_THROWN_CHIP ? MM_CHIP_RADIUS : MM_FIREBALL_RADIUS;
     MmRect r;
-    r.left = x - MM_FIREBALL_RADIUS; r.right = x + MM_FIREBALL_RADIUS;
-    r.top = y - MM_FIREBALL_RADIUS; r.bottom = y + MM_FIREBALL_RADIUS;
+    r.left = x - radius; r.right = x + radius;
+    r.top = y - radius; r.bottom = y + radius;
     return r;
 }
 

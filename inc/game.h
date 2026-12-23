@@ -46,7 +46,6 @@
 /* Yapping Maw: open, half open and closed pincers facing up, up and right, and right; flips do the rest. */
 #define MAW_FRAME_COUNT 9
 #define MAW_DRAW 8
-#define MAW_LOOP_TICKS 91 /* Open 5, half 3, closed 80, half 3. */
 #define MAW_ROOM_MAX 4
 #define MAW_PARTS (MM_MAW_SEGMENTS + 1) /* Its segments and its base. */
 
@@ -54,7 +53,8 @@
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
     MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
-    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024
+    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024,
+    MM_SOUND_ENEMIES = 2048 /* The first of the five MM_ENEMY_* of core/enemy.h, in their order. */
 };
 
 typedef struct {

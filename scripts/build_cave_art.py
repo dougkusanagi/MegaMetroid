@@ -36,6 +36,7 @@ SPRITES = {
     'maw': (CAVE, {1: 15, 2: 15, 3: 3, 4: 1, 5: 15, 6: 5, 7: 7, 8: 7}),
     'alcoon': (PIPES, {1: 8, 2: 5, 3: 7, 4: 1, 5: 5, 6: 6, 7: 6, 8: 7, 9: 14, 10: 13, 11: 12, 12: 3, 13: 15, 14: 8, 15: 7}),
 }
+SPRITES['skree_chip'] = SPRITES['skree']
 SPRITES['fireball'] = SPRITES['alcoon']
 SPRITES['maw_body'] = SPRITES['maw']
 SPRITES['zoomer_wall'] = SPRITES['zoomer']

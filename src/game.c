@@ -383,7 +383,6 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
     }
     if (enemy->kind == MM_ENEMY_MAW) {
         static const u8 view[8] = {0, 3, 6, 3, 0, 3, 6, 3};
-        age = modu(age, MAW_LOOP_TICKS);
         return view[enemy->back] + (age < 5 ? 0 : age < 8 || age >= 88 ? 1 : 2);
     }
     if (enemy->kind == MM_ENEMY_ALCOON) {
@@ -735,7 +734,7 @@ static void render(Game *g)
 {
     int i, left, right, top, bottom;
     const MmEnemy *enemy;
-    bool ice;
+    bool ice, added = FALSE;
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y);
     MmRect world_bounds = {0, 0, g->room->map_width, g->room->map_height};
     MmRect bounds = mm_camera_bounds(x + 20, y + 28, world_bounds,
@@ -872,20 +871,24 @@ static void render(Game *g)
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         const MmFireball *fireball = &g->enemies.fireballs[i];
         Sprite *sprite = g->fireball_sprites[i];
+        const SpriteDefinition *definition = fireball->kind == MM_THROWN_CHIP ? &skree_chip_sprite : &fireball_sprite;
         s16 x, y;
         if (!fireball->active && !sprite) continue;
-        x = mm_pixel(fireball->x) - g->camera.x - MM_FIREBALL_RADIUS; y = mm_pixel(fireball->y) - g->camera.y - MM_FIREBALL_RADIUS;
-        if (!fireball->active || x <= -8 || x >= VIEW_WIDTH || y <= -8 || y >= VIEW_HEIGHT) {
+        x = mm_pixel(fireball->x) - g->camera.x - 4; y = mm_pixel(fireball->y) - g->camera.y - 4;
+        if (!fireball->active || x <= -8 || x >= VIEW_WIDTH || y <= -8 || y >= VIEW_HEIGHT ||
+            (sprite && sprite->definition != definition)) { /* The slot changed kind. */
             if (sprite) { SPR_releaseSprite(sprite); g->fireball_sprites[i] = NULL; }
             continue;
         }
         if (!sprite) {
-            g->fireball_sprites[i] = sprite = SPR_addSprite(&fireball_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            if (added) continue; /* One new sprite a frame: a dying Skree throws four chips at once. */
+            added = TRUE;
+            g->fireball_sprites[i] = sprite = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!sprite) continue;
             SPR_setDepth(sprite, SPR_MAX_DEPTH - 4);
             SPR_setAutoAnimation(sprite, FALSE);
         }
-        SPR_setFrame(sprite, (fireball->age / FIREBALL_FRAME_TICKS) & 3);
+        if (definition == &fireball_sprite) SPR_setFrame(sprite, (fireball->age / FIREBALL_FRAME_TICKS) & 3);
         SPR_setPosition(sprite, x, y);
     }
     render_drops(g);
@@ -1475,6 +1478,7 @@ static void door_shots(Game *g)
 static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage, bool ice)
 {
     if (!mm_enemy_hurt(e, damage, ice)) { g->sounds |= MM_SOUND_ENEMY_HURT; return; }
+    if (e->kind == MM_ENEMY_SKREE) mm_skree_chips(&g->enemies, e);
     mm_effect_add(&g->effects, e->kind == MM_ENEMY_MAW || e->kind == MM_ENEMY_ALCOON ? MM_EFFECT_BIG_DEATH : MM_EFFECT_DEATH,
                   (box.left + box.right) >> 1, (box.top + box.bottom) >> 1, e->kind);
 }
@@ -1557,7 +1561,7 @@ static void enemy_contact(Game *g)
         r = mm_fireball_rect(f);
         if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top) continue;
         f->active = 0;
-        if (!screw && mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, MM_FIREBALL_DAMAGE), f->vx > 0))
+        if (!screw && mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, f->kind == MM_THROWN_CHIP ? MM_CHIP_DAMAGE : MM_FIREBALL_DAMAGE), f->vx > 0))
             g->sounds |= MM_SOUND_HURT;
         return;
     }
@@ -1683,6 +1687,18 @@ static void play_sounds(Game *g, MmPose pose_before)
         XGM2_playPCMEx(land_sfx, sizeof(land_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     else if (!g->player.spin_jumping && pose_before == MM_POSE_SPIN && pose != MM_POSE_SPIN)
         XGM2_stopPCM(SOUND_PCM_CH2);
+    if (g->sounds >= MM_SOUND_ENEMIES) {
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_BIT)
+            XGM2_playPCMEx(maw_bite_sfx, sizeof(maw_bite_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_DIVED)
+            XGM2_playPCMEx(skree_dive_sfx, sizeof(skree_dive_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_BURROWED)
+            XGM2_playPCMEx(skree_burrow_sfx, sizeof(skree_burrow_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_ROSE)
+            XGM2_playPCMEx(alcoon_rise_sfx, sizeof(alcoon_rise_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_SPAT)
+            XGM2_playPCMEx(alcoon_spit_sfx, sizeof(alcoon_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+    }
     if (g->sounds & MM_SOUND_BLOCK)
         XGM2_playPCMEx(block_sfx, sizeof(block_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_BOMB_LAID)
@@ -1755,6 +1771,7 @@ void game_update(Game *g, MmInput input)
             MmRect view = {g->camera.x, g->camera.y, g->camera.x + VIEW_WIDTH, g->camera.y + VIEW_HEIGHT};
             mm_enemy_tick(&g->world, &g->player, &g->enemies, &view);
         }
+        g->sounds |= g->enemies.events * MM_SOUND_ENEMIES;
         g->held = mm_maw_hold(&g->world, &g->player, &g->enemies);
         enemy_contact(g);
         if (input.weapon_pressed) mm_weapon_cycle(&g->weapon);
