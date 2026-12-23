@@ -148,12 +148,33 @@ Antes de gravar, confira:
 - O emulador guarda o arquivo de save ao reiniciar. Teste isso antes da cena 11.
 - Grave o jogo sem filtro de imagem. Grave a voz separada, para reaproveitá-la nos cortes.
 
-Imagens prontas de antes e depois, em `docs/capturas/`:
+#### Imagens de antes e depois
 
-- Chuva: `2026-12-23-landing-site-chuva.png`
-- Horizonte repetido: `2026-12-23-landing-site-ceu.png`
-- Tons do céu: `2026-12-23-ceu-tons.png`
-- Inimigos e cavernas: `2026-12-23-inimigos-e-fundo-92b3.png` e `2026-12-23-inimigos-e-fundo-92fd.png`
+Em `docs/divulgacao/video-5/`, sem legendas nem moldura, com 1024×896 px (4×). Cada par é
+`<nome>-antes.png` e `<nome>-depois.png`; `indice.png` mostra todos. Ao ampliar, use só
+múltiplos inteiros e o filtro "vizinho mais próximo"; qualquer outro borra os pontos do céu.
+
+| Bloco | Nome | O que mostra |
+|---|---|---|
+| 1 | `1-chuva-nave`, `1-chuva-chao` | Sem chuva → com chuva |
+| 2 | `2-horizonte-repetido` | O chão repetido no alto do céu → o céu certo |
+| 2 | `2-tons-nave`, `2-tons-alto` | 3 tons → 7 tons; o do alto tem mais contraste |
+| 2 | `2-tons-zoom` | O mesmo céu ampliado 16×, para mostrar os pontos alternados |
+| 2 | `2-relampago` (só uma) | O relâmpago |
+| 3 | `3-passagem` | Passagem fechada → primeiro bloco quebrado |
+| 3 | `3-bomba-1-solta`, `3-bomba-2-explosao` (só uma cada) | Os passos entre as duas |
+| 4 | `4-skree`, `4-zoomers`, `4-zoomers-ripper`, `4-waver`, `4-yapping-maw` | Cavernas com o inimigo certo e o fundo novo |
+| 4, 5 | `4-alcoon`, `5-sala-melhorias` | Sala inventada → sala do original |
+| 5 | `5-raio-carregado`, `5-raio-gelo`, `5-raio-onda` | Tiro comum → cada raio |
+| 5 | `5-salto-espacial`, `5-ataque-giratorio`, `5-varia` | Giro e traje comuns → com a melhoria |
+| 6 | `6-mini-mapa` | Barra sem mapa → com mapa |
+| 6 | `6-salvar`, `6-titulo` | Antes de salvar → "Jogo salvo"; título sem save → com CONTINUAR |
+| 6 | `6-fim-de-jogo` (só uma) | Tela de fim de jogo |
+
+O "antes" vem da versão antiga do jogo, na mesma posição. São estados da versão atual, e não
+versões antigas: `3-passagem`, `6-salvar` e `6-titulo`. Nos pares 1 e 5, o céu ou a caverna
+também mudaram: não diga que só o item do bloco é novo. Se a cor do céu mudar, refaça os
+"depois" do Landing Site.
 
 #### Cortes verticais
 

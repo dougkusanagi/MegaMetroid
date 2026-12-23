@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 18:40:00 −03:00 (America/Sao_Paulo) — Imagens para o vídeo e comparação de cores do céu
+
+### Adicionado
+
+- Imagens de antes e depois para a edição do vídeo de novidades, em `docs/divulgacao/video-5/`, ligadas aos blocos do
+  roteiro.
+- Comparação do céu do Landing Site em cinza, azul (atual) e amarelo neutro, em `docs/capturas/`. O jogo não mudou.
+- Pendências novas em `docs/BUGS.md`: pausa com mapa (B28), explosão dos mísseis (B29) e coleta de itens (B30).
+
+### Corrigido
+
+- O `README.md` dizia que o moonwalk diagonal e o salto de costas estavam pendentes; os dois já existem.
+
+Validação: capturas lidas da memória de vídeo no BlastEm (GDB, acelerado, sem áudio, headless), de ROMs compiladas em
+cada versão. Testes do host e smoke completo: PASS.
+
 ## 2026-12-23 16:07:00 −03:00 (America/Sao_Paulo) — Roteiro do vídeo de novidades
 
 ### Adicionado
