@@ -151,7 +151,7 @@ Antes de gravar, confira:
 #### Imagens de antes e depois
 
 Em `docs/divulgacao/video-5/`, sem legendas nem moldura, com 1024×896 px (4×). Cada par é
-`<nome>-antes.png` e `<nome>-depois.png`; `indice.png` mostra todos. Ao ampliar, use só
+`<nome>-antes.png` e `<nome>-depois.png`; `indice.png` mostra todos e as imagens únicas. Ao ampliar, use só
 múltiplos inteiros e o filtro "vizinho mais próximo"; qualquer outro borra os pontos do céu.
 
 | Bloco | Nome | O que mostra |
@@ -168,11 +168,13 @@ múltiplos inteiros e o filtro "vizinho mais próximo"; qualquer outro borra os 
 | 5 | `5-raio-carregado`, `5-raio-gelo`, `5-raio-onda` | Tiro comum → cada raio |
 | 5 | `5-salto-espacial`, `5-ataque-giratorio`, `5-varia` | Giro e traje comuns → com a melhoria |
 | 6 | `6-mini-mapa` | Barra sem mapa → com mapa |
-| 6 | `6-salvar`, `6-titulo` | Antes de salvar → "Jogo salvo"; título sem save → com CONTINUAR |
+| 6 | `6-salvar` | Antes de salvar → "Jogo salvo" |
+| 6 | `6-titulo`, `6-pausa-mapa`, `6-pausa-equipamento` (só uma cada) | Telas novas, que não têm "antes" |
+| 6 | `6-morte` (só uma) | A armadura da Samus se partindo |
 | 6 | `6-fim-de-jogo` (só uma) | Tela de fim de jogo |
 
 O "antes" vem da versão antiga do jogo, na mesma posição. São estados da versão atual, e não
-versões antigas: `3-passagem`, `6-salvar` e `6-titulo`. Nos pares 1 e 5, o céu ou a caverna
+versões antigas: `3-passagem` e `6-salvar`. Nos pares 1 e 5, o céu ou a caverna
 também mudaram: não diga que só o item do bloco é novo. Se a cor do céu mudar, refaça os
 "depois" do Landing Site.
 

@@ -10,6 +10,19 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 20:16:00 −03:00 (America/Sao_Paulo) — Imagens do vídeo 5 refeitas
+
+### Melhorado
+
+- As imagens de "depois" do vídeo 5 mostram o jogo atual: chuva, minimapa e céu novos. Entraram imagens únicas do título, da
+  pausa e da morte.
+
+### Removido
+
+- O par de antes e depois do título, que comparava uma tela que não existia nas versões antigas.
+
+Validação: imagens conferidas no `indice.png`. O jogo não mudou.
+
 ## 2026-12-23 20:14:00 −03:00 (America/Sao_Paulo) — Garras do teto da Crateria 2
 
 ### Corrigido
