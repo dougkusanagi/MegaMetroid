@@ -9,6 +9,9 @@
 #define MM_LOW_ENERGY 30
 /* From this much energy down the alarm sounds. */
 #define MM_ALARM_ENERGY 30
+/* A generic spike of the original: more damage than most enemies, and less time to get away. */
+#define MM_SPIKE_DAMAGE 60
+#define MM_SPIKE_INVULNERABLE_TICKS 60
 /* Knockback: horizontal push away from the source, and the upward kick, in Q24.8 px/tick. */
 #define MM_HIT_KNOCK_VX 512
 #define MM_HIT_KNOCK_VY (-768)

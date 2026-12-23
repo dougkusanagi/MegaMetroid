@@ -19,6 +19,7 @@ to be edited by hand in src/map_<id>.c:
                             in the whole game: never reuse or renumber one
   object layer "blocks"     (optional) rectangles over solid tiles that a weapon destroys; property
                             kind (BLOCK_KINDS). The map art draws them; broken, they are air
+  object layer "spikes"     (optional) rectangles of solid tiles that hurt Samus when she touches them
   map properties            fg_image, bg_image (relative to res/images),
                             scrolling_sky (optional, 1: the background is as tall as the room
                             or taller, follows the camera and drifts in bands),
@@ -65,6 +66,7 @@ MAX_ENEMIES = 16  # MM_ENEMY_MAX in inc/core/enemy.h.
 MAX_ITEMS, ITEM_FLAGS, ITEM_SIZE = 12, 32, 16
 ITEM_KINDS = ['energy_tank', 'missile_tank', 'super_tank', 'morph_ball', 'bombs', 'high_jump', 'varia',
               'charge', 'ice', 'wave', 'space_jump', 'screw_attack']
+MAX_SPIKES = 8
 # MM_BLOCK_MAX, MM_TILE_BLOCK in inc/core/world.h and the MM_BLOCK_* order in inc/core/block.h.
 MAX_BLOCKS, FIRST_BLOCK_VALUE = 32, 6
 BLOCK_KINDS = ['shot', 'bomb', 'missile', 'super']
@@ -252,7 +254,15 @@ def load_room(path, root=ROOT, world=None):
         blocks.append((kind, x, y, x + w, y + h))
     need(len(blocks) <= MAX_BLOCKS, rid, f'{len(blocks)} blocks; a room holds at most {MAX_BLOCKS}')
 
-    return dict(blocks=blocks, items=items, id=rid, node=p.get('world_node'), cols=cols, rows=rows, width=width_px, height=height_px, values=values, images=images,
+    spikes = []
+    for obj in layers.get('spikes', {}).get('objects', []):
+        x, y, w, h = (round(obj[key]) for key in ('x', 'y', 'width', 'height'))
+        need(w > 0 and h > 0 and not any(v % TILE for v in (x, y, w, h)), rid, f'spikes at ({x},{y}) are not on the 8 px grid')
+        need(x >= 0 and y >= 0 and x + w <= width_px and y + h <= height_px, rid, f'spikes at ({x},{y}) outside the map')
+        spikes.append((x, y, x + w, y + h))
+    need(len(spikes) <= MAX_SPIKES, rid, f'{len(spikes)} spikes; a room holds at most {MAX_SPIKES}')
+
+    return dict(blocks=blocks, spikes=spikes, items=items, id=rid, node=p.get('world_node'), cols=cols, rows=rows, width=width_px, height=height_px, values=values, images=images,
                 scroll=scroll, spawn=spawn, zones=zones, doors=doors, enemies=enemies)
 
 
@@ -339,6 +349,10 @@ def render_c(r):
         out.append(f'static const MmBlock {rid}_blocks[] = {{')
         out += [',\n'.join('    {MM_BLOCK_%s, {%d, %d, %d, %d}}' % (b[0].upper(), *b[1:]) for b in r['blocks']), '};', '']
 
+    if r['spikes']:
+        out.append(f'static const MmRect {rid}_spikes[] = {{')
+        out += [',\n'.join('    {%d, %d, %d, %d}' % s for s in r['spikes']), '};', '']
+
     def ref(items, name, count_name, table):
         if items:
             return [f'    .{name} = {table},', f'    .{count_name} = sizeof({table}) / sizeof({table}[0]),']
@@ -357,6 +371,7 @@ def render_c(r):
     out += ref(r['doors'], 'doors', 'door_count', f'{rid}_doors')
     out += ref(r['items'], 'items', 'item_count', f'{rid}_items')
     out += ref(r['blocks'], 'blocks', 'block_count', f'{rid}_blocks')
+    out += ref(r['spikes'], 'spikes', 'spike_count', f'{rid}_spikes')
     out += ['};', '']
     return '\n'.join(out)
 

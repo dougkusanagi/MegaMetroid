@@ -1068,3 +1068,6 @@ armadura em uma paleta toda branca.
 
 **Explosão do super míssil** (2026-12-23, B31). Desenhos de `$93:A0C1`, cinco quadros cada, montados por
 `scripts/extract_original_art.py`. Os tiles `$B2`, `$B7`, `$BB` e `$C2` são 8×8, apesar do número alto.
+
+**Garras do teto** (2026-12-23, B21). São os blocos de espinho (12, 5) e (19, 5) da `93AA`, do tipo comum: 60 de dano e 60
+ticks de invulnerabilidade (`$94:8E83`). Ficam na camada `spikes` do mapa, e qualquer sala pode ter até 8.

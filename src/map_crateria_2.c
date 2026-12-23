@@ -67,6 +67,11 @@ static const MmItem crateria_2_items[] = {
     {MM_ITEM_SCREW_ATTACK, 9, 400, 176}
 };
 
+static const MmRect crateria_2_spikes[] = {
+    {192, 80, 208, 96},
+    {304, 80, 320, 96}
+};
+
 const room_def room_crateria_2 = {
     .tileset_fg = &crateria_2_fg_tileset,
     .tileset_bg = &crateria_2_bg_tileset,
@@ -90,4 +95,6 @@ const room_def room_crateria_2 = {
     .item_count = sizeof(crateria_2_items) / sizeof(crateria_2_items[0]),
     .blocks = NULL,
     .block_count = 0,
+    .spikes = crateria_2_spikes,
+    .spike_count = sizeof(crateria_2_spikes) / sizeof(crateria_2_spikes[0]),
 };

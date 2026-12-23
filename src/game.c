@@ -1583,6 +1583,22 @@ static void enemy_contact(Game *g)
     }
 }
 
+/* Spikes are solid, so touching them is being right beside them. They throw her backwards. */
+static void spike_contact(Game *g)
+{
+    const MmRect *spike = g->room->spikes;
+    int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), i;
+    MmRect reach = {x + g->player.hitbox.left - 1, y + g->player.hitbox.top - 1,
+                    x + g->player.hitbox.right + 1, y + g->player.hitbox.bottom + 1};
+    for (i = g->room->spike_count; i > 0; --i, ++spike) {
+        if (reach.left >= spike->right || reach.right <= spike->left || reach.top >= spike->bottom || reach.bottom <= spike->top) continue;
+        if (!mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, MM_SPIKE_DAMAGE), g->player.facing_left)) return;
+        if (!g->health.dead) g->health.invulnerable = MM_SPIKE_INVULNERABLE_TICKS;
+        g->sounds |= MM_SOUND_HURT;
+        return;
+    }
+}
+
 /* A blast hits everything in its box, once: enemies, and doors that any shot opens. */
 static void bomb_blasts(Game *g)
 {
@@ -1815,6 +1831,7 @@ void game_update(Game *g, MmInput input)
         g->sounds |= g->enemies.events * MM_SOUND_ENEMIES;
         g->held = mm_maw_hold(&g->world, &g->player, &g->enemies);
         enemy_contact(g);
+        if (g->room->spike_count) spike_contact(g);
         if (input.weapon_pressed) mm_weapon_cycle(&g->weapon);
         /* The shot leaves from the cannon of the pose that will be on screen. */
         row = samus_row(g);

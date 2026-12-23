@@ -1426,6 +1426,26 @@ static int contact_damage(Game *g)
 
 /* Etapa 7.2: every item of the room is on screen art and is taken by touch; it raises its counter,
    shows on the bar with its name below, and is still gone after leaving and coming back. */
+static int spikes(Game *g)
+{
+    int i, frame, failed = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_2, room_crateria_2.player_initial_pos, -1)) return 1;
+    for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemies.enemies[i].active = 0;
+    if (g->room->spike_count != 2) return 1;
+    /* Beside the first claw nothing happens; a jump right under it does. */
+    for (i = 0; i < 2; ++i) {
+        const MmRect *spike = &g->room->spikes[0];
+        mm_health_init(&g->health);
+        mm_samus_init(&g->player, (spike->left + spike->right) / 2 - 20 - (i ? 0 : 40), spike->bottom + 4 - g->player.hitbox.top);
+        g->player.vy = -4 * MM_UNIT;
+        for (frame = 0; frame < 8 && g->health.energy == 99; ++frame) { game_update(g, (MmInput){.jump_held = 1}); SYS_doVBlankProcess(); }
+        if (g->health.energy != (i ? 99 - MM_SPIKE_DAMAGE : 99)) failed = 1;
+        if (i && g->health.invulnerable != MM_SPIKE_INVULNERABLE_TICKS) failed = 1;
+    }
+    mm_health_init(&g->health);
+    return failed;
+}
+
 static int item_pickups(Game *g)
 {
     int failed = 0, i, wait;
@@ -2186,7 +2206,7 @@ int main(bool hardReset)
         mm_smoke_enemy_failure |= drops_on_screen(&g);
     }
     if (part(MM_SMOKE_WORLD)) {
-        if (item_pickups(&g)) mm_smoke_world_failure |= 1;
+        if (spikes(&g) || item_pickups(&g)) mm_smoke_world_failure |= 1;
         if (upgrades(&g)) mm_smoke_world_failure |= 2;
         if (bomb_blocks(&g)) mm_smoke_world_failure |= 4;
         if (suit_palettes(&g)) mm_smoke_world_failure |= 8;

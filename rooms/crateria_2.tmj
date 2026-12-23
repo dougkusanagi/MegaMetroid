@@ -10,8 +10,8 @@
  "height": 32,
  "tilewidth": 8,
  "tileheight": 8,
- "nextlayerid": 7,
- "nextobjectid": 17,
+ "nextlayerid": 8,
+ "nextobjectid": 19,
  "properties": [
   {
    "name": "fg_image",
@@ -484,6 +484,40 @@
        "value": 9
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "spikes",
+   "type": "objectgroup",
+   "draworder": "topdown",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 17,
+     "name": "spikes",
+     "type": "",
+     "x": 192,
+     "y": 80,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 18,
+     "name": "spikes",
+     "type": "",
+     "x": 304,
+     "y": 80,
+     "width": 16,
+     "height": 16,
+     "rotation": 0,
+     "visible": true
     }
    ]
   }

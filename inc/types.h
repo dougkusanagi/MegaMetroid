@@ -54,4 +54,6 @@ typedef struct room_def {
     u16 item_count;
     const MmBlock *blocks; /* Destructible; index i is collision value MM_TILE_BLOCK + i. */
     u16 block_count;
+    const MmRect *spikes; /* Solid, and they hurt to the touch. */
+    u16 spike_count;
 } room_def;

@@ -10,6 +10,15 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 20:14:00 −03:00 (America/Sao_Paulo) — Garras do teto da Crateria 2
+
+### Corrigido
+
+- As duas garras presas ao teto da Crateria 2 ferem a Samus ao toque: 60 de energia, como no original (metade com o Varia).
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, sem quadros perdidos. O
+smoke confere que pular ao lado da garra não fere e que bater nela fere uma vez.
+
 ## 2026-12-23 20:12:00 −03:00 (America/Sao_Paulo) — Explosão do super míssil
 
 ### Corrigido
