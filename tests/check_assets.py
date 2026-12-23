@@ -7,7 +7,7 @@ import numpy as np
 
 root = Path(__file__).resolve().parents[1]
 fixtures = []
-for index, rows, cols, image in [(1,156,288,'landing_site/foreground.png'), (2,160,160,'crateria/tilemap2.png'),
+for index, rows, cols, image in [(1,156,288,'landing_site/foreground.png'), (2,32,64,'crateria/fg-93AA.png'),
                                  (3,32,160,'crateria/crateria_west_foreground.png'),
                                  (4,162,160,'crateria/crateria_west_lower_foreground.png')]:
     source = (root / f'src/map_crateria_{index}.c').read_text()
@@ -94,7 +94,7 @@ hud = Image.open(root / 'res/images/hud/hud_tiles.png')
 font = Image.open(root / 'res/images/hud/hud_font.png')
 assert hud.size == (55 * 8, 8)
 assert np.array_equal(np.array(hud), np.array(build_tiles())), 'HUD source glyphs changed'
-for room in ('landing_site/foreground.png', 'crateria/tilemap2.png'):
+for room in ('landing_site/foreground.png', 'crateria/fg-93AA.png'):
     image = Image.open(root / 'res/images/maps' / room)
     for i, color in HUD_COLORS.items():
         assert tuple(image.getpalette()[i*3:i*3+3]) == color
@@ -106,6 +106,6 @@ print('PASS original-size HUD glyphs and reserved PAL0 slots in both rooms')
 
 # Palette repacking must preserve every room pixel at 3-bit VDP precision.
 import hashlib
-for room, expected in [('landing_site/foreground.png', 'a5d12c36b9f6410c1e5dc3a36d929829999c509ef813c582ddd821f38c828a67'), ('crateria/tilemap2.png', 'd4f72a15addcff2dd3047564b88f88b19b32b49168a928138daba2241038eac6')]:
+for room, expected in [('landing_site/foreground.png', 'a5d12c36b9f6410c1e5dc3a36d929829999c509ef813c582ddd821f38c828a67')]:
     pixels = np.array(Image.open(root / "res/images/maps" / room).convert("RGB")) // 32
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected, room + ": terrain hardware colors changed"

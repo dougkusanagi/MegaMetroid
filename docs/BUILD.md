@@ -185,7 +185,7 @@ de `rooms/crateria_3.tmj` e `rooms/crateria_4.tmj` (`--check` verifica; roda em 
 de blocos do mapa. Sem esse desvio a arte parece certa, mas quase nenhum tile se repete.
 
 Cada tile distinto da arte custa VRAM e heap: `game_room_fits_vram` recusa a sala se o
-tileset de primeiro plano mais o de fundo passar de 968 tiles, e então o smoke trava em vez
+tileset de primeiro plano mais o de fundo passar de 950 tiles, e então o smoke trava em vez
 de falhar. Confira o `dc.w` de `crateria_N_fg_tileset` em `res/crateria_N.rs` depois de mudar
 a arte (a `92FD` tem 167 + 44).
 
@@ -193,9 +193,13 @@ As portas usam as entradas 0, 1, 3 e 9 a 14 da PAL1, iguais em todas as salas; a
 fundo e os inimigos dela ([ADR 0004](adr/0004-rom-original-como-referencia.md)). `python scripts/build_cave_art.py` gera
 os fundos `bg-<sala>.png` e as folhas de inimigos nessas cores (`--check` roda em `scripts/test.ps1`).
 
+A Crateria 2 (`93AA`) vem da ROM original ([ADR 0005](adr/0005-salas-lidas-da-rom-original.md)):
+`python scripts/build_original_rooms.py` gera a arte e a camada de colisão do mapa (`--check` roda em `scripts/test.ps1`).
+Para outra sala, acrescente o endereço em `ROOMS` do extrator e a paleta em `ROOMS` do gerador.
+
 As fontes são versionadas. Só para acrescentar arte é preciso a ROM original:
-`python scripts/extract_original_art.py [caminho do .zip ou .sfc]` monta os quadros dos inimigos e os fundos com as cores
-do original.
+`python scripts/extract_original_art.py [caminho do .zip ou .sfc]` monta os quadros dos inimigos, os fundos e as
+salas com as cores do original.
 
 Num inimigo do mapa, `kind` é o tipo (`MM_ENEMY_*`), e `back` e `direction` são a orientação e a direção de um
 rastejante, com os números do original (`MM_CRAWL`, em `inc/core/enemy.h`); num voador, `direction` 1 começa para a

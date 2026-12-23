@@ -441,8 +441,8 @@ static void camera_and_input(void) {
     puts("PASS camera bounds, rooms, undersized maps and input edges");
 }
 static void real_levels(void) {
-    MmWorld maps[2] = {{&real_map_1[0][0],288,156,0,0},{&real_map_2[0][0],160,160,0,0}};
-    int starts[2][2] = {{256,1176},{1168,80}};
+    MmWorld maps[2] = {{&real_map_1[0][0],288,156,0,0},{&real_map_2[0][0],64,32,0,0}};
+    int starts[2][2] = {{256,1176},{40,112}};
     MmRect hitbox = {8,8,32,48};
     unsigned int seed = 12345;
     int profile, level, frame;
@@ -2199,7 +2199,6 @@ static void enemy_crawler(void) {
     MmBody player;
     int i, j, phase = 0, last = MM_BACK_UP;
     enemy_values(MM_ENEMY_ZOOMER, 15, 5, 16, 16);
-    enemy_values(MM_ENEMY_GEEMER, 15, 5, 16, 16);
     mm_samus_init(&player, 0, 0);
     reset(); floor_at(30);
     for (i = 0; i < 30; ++i) tiles[i * 64 + 24] = 0;
@@ -2234,7 +2233,7 @@ static void enemy_crawler(void) {
     /* With nothing around it falls, faster and faster up to 4 px/tick, and crawls where it lands. */
     reset(); floor_at(30);
     mm_enemy_pool_init(&pool);
-    mm_enemy_spawn(&pool, MM_ENEMY_GEEMER, 100, 40, MM_CRAWL_FLOOR_RIGHT);
+    mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 100, 40, MM_CRAWL_FLOOR_RIGHT);
     for (i = 0; i < MM_CRAWL_TURNS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
     assert(e->state == MM_ENEMY_STATE_ATTACK);
     for (i = 0; i < 100; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
@@ -2252,7 +2251,7 @@ static void enemy_crawler(void) {
         assert(e->back == MM_BACK_UP && !mm_rect_blocked(&world, mm_enemy_rect(e)));
     }
     assert(mm_pixel(e->x) == 240 && mm_pixel(e->y) == 176);
-    puts("PASS Zoomer and Geemer: go around rooms and blocks, climb ramps and fall when nothing holds them");
+    puts("PASS Zoomer: goes around rooms and blocks, climbs ramps and falls when nothing holds it");
 }
 /* Etapa 5.2: Skree hangs until Samus is within 48 px of its column, winds up, dives and burrows. */
 static void enemy_skree(void) {
@@ -2347,6 +2346,78 @@ static void enemy_waver(void) {
     puts("PASS Waver: 1.5 px/tick on a wave, spins at its ends, turns at walls and bounces off floors");
 }
 
+/* The first Alcoon of room 93AA: inside the pillar until Samus comes near, out through its top, a few
+   steps, three fireballs, and back in when it gets too far from it. */
+static void enemy_alcoon(void) {
+    static const int climbs[3] = {0, -256, 256};
+    static MmEnemyPool pool;
+    MmWorld room = {&real_map_2[0][0], 64, 32, 0, 0};
+    MmEnemy *e = &pool.enemies[0];
+    MmBody player;
+    int i, top = 999, shots = 0, hidden = 0;
+    enemy_values(MM_ENEMY_ALCOON, 200, 50, 16, 48);
+    mm_samus_init(&player, 300, 112);
+    mm_enemy_pool_init(&pool);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_ALCOON, 128, 192, 0) == 0);
+    for (i = 0; i < 100; ++i) mm_enemy_tick(&room, &player, &pool, NULL);
+    assert(e->state == MM_ALCOON_WAIT && e->land_y == 112 && mm_pixel(e->y) == 192);
+    mm_samus_init(&player, 136 + MM_ALCOON_SIGHT_X - 20, 112); /* 80 px from its center: not yet. */
+    mm_enemy_tick(&room, &player, &pool, NULL);
+    assert(e->state == MM_ALCOON_WAIT);
+    player.x -= MM_UNIT;
+    mm_enemy_tick(&room, &player, &pool, NULL);
+    assert(e->state == MM_ALCOON_RISE && !e->facing_left);
+    for (i = 0; e->state != MM_ALCOON_WALK; ++i) {
+        assert(i < 100);
+        mm_enemy_tick(&room, &player, &pool, NULL);
+        if (mm_pixel(e->y) < top) top = mm_pixel(e->y);
+    }
+    assert(top == 192 - 150 && mm_pixel(e->y) == 112 && mm_pixel(e->x) == 128);
+    for (i = 0; e->state != MM_ALCOON_SPIT; ++i) { assert(i < 60); mm_enemy_tick(&room, &player, &pool, NULL); }
+    assert(i >= 30 && mm_pixel(e->x) == 128 + 8); /* Four steps of 2 px. */
+    for (i = 1; i <= MM_ALCOON_SPIT_TICKS; ++i) {
+        mm_enemy_tick(&room, &player, &pool, NULL);
+        if (i % 48 == 0 && i <= 144) {
+            int j, k = -1;
+            for (j = 0; j < MM_FIREBALL_MAX; ++j) if (pool.fireballs[j].active && !pool.fireballs[j].age) k = j;
+            assert(k >= 0 && pool.fireballs[k].vx == 1024 && pool.fireballs[k].vy == climbs[shots]);
+            assert(mm_pixel(pool.fireballs[k].x) == mm_pixel(e->x) + 24 && mm_pixel(pool.fireballs[k].y) == mm_pixel(e->y) + 12);
+            ++shots;
+        }
+    }
+    assert(shots == 3 && e->state == MM_ALCOON_WALK && e->turns >= 1 && e->turns <= 3);
+    for (i = 0; i < 400; ++i) { /* Every shot ends on a wall. */
+        int j;
+        mm_enemy_tick(&room, &player, &pool, NULL);
+        for (j = 0; j < MM_FIREBALL_MAX; ++j)
+            if (pool.fireballs[j].active) assert(!mm_rect_blocked(&room, mm_fireball_rect(&pool.fireballs[j])) && pool.fireballs[j].age < 250);
+    }
+    /* Samus stays behind it: it walks on, without spitting, until it is 112 px from home. */
+    mm_samus_init(&player, 40, 112);
+    for (i = 0; i < 4000 && !hidden; ++i) {
+        mm_enemy_tick(&room, &player, &pool, NULL);
+        hidden = e->state == MM_ALCOON_HIDE;
+        assert(e->state != MM_ALCOON_WALK || !mm_rect_blocked(&room, mm_enemy_rect(e)));
+    }
+    if (hidden) {
+        for (i = 0; i < 100 && e->state == MM_ALCOON_HIDE; ++i) mm_enemy_tick(&room, &player, &pool, NULL);
+        assert(e->state == MM_ALCOON_WAIT && mm_pixel(e->x) == 128 && mm_pixel(e->y) == 192);
+    }
+    /* On an open floor it does get that far. */
+    reset(); floor_at(20);
+    mm_enemy_pool_init(&pool);
+    mm_enemy_spawn(&pool, MM_ENEMY_ALCOON, 200, 170, 0);
+    mm_samus_init(&player, 240, 118);
+    for (i = 0; i < 100 && e->state != MM_ALCOON_WALK; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_ALCOON_WALK && mm_pixel(e->y) == 112);
+    mm_samus_init(&player, 0, 0);
+    for (i = 0; i < 1000 && e->state == MM_ALCOON_WALK; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_ALCOON_HIDE && mm_pixel(e->x) == 200 + MM_ALCOON_RANGE);
+    for (i = 0; i < 100 && e->state == MM_ALCOON_HIDE; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_ALCOON_WAIT && mm_pixel(e->x) == 200 && mm_pixel(e->y) == 170);
+    puts("PASS Alcoon: leaves the ground near Samus, walks, spits ahead, up and down, and goes back in");
+}
+
 static void saves(void)
 {
     static MmSave save, back;
@@ -2393,6 +2464,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

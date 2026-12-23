@@ -971,3 +971,9 @@ da ROM, e `build_cave_art.py` os leva para a PAL1 de cada caverna (ADR 0004). As
 guarda raios. A primeira versão perdia até 142 quadros em 300 entre os Zoomers; a causa era o custo da colisão em 32
 bits, os quadros compactados e os inimigos fora da tela. Restam B16 a B19. A regra do original para inimigos fora da
 tela foi aproximada: aqui eles param.
+
+**B10 Crateria 2 real** ✅ (2026-12-23). `extract_original_art.py` passou a ler salas (blocos, tipos e inclinações) e
+`build_original_rooms.py` gera a arte e a colisão (ADR 0005). A sala tem 1.160 tiles sólidos, 882 abertos e 6 rampas. O
+Alcoon e as bolas de fogo estão em `src/core/enemy.c`; o tipo 4 de inimigo, antes do Geemer, passou a ser dele. A busca
+do ponto de pouso, pixel a pixel, custava um quadro quando o inimigo entrava na tela; agora anda de tile em tile. Na
+`93AA` faltam a bomba de força (B20), o dano das garras (B21) e os sons (B22).

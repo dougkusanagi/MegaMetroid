@@ -37,14 +37,11 @@
 #define WAVER_SPIN_FRAME_TICKS 8
 #define WAVER_DRAW_X 8
 #define WAVER_DRAW_Y 4
-/* Geemer's 24x32 strip has three walk frames; its 16x16 body sits in the middle. */
-#define GEEMER_FRAME_COUNT 3
-#define GEEMER_FRAME_TICKS 8
-#define GEEMER_DRAW_X 4
-#define GEEMER_DRAW_Y 8
-/* The wall strip is 32x24 (the floor frames rotated); the body stays centred on the hitbox. */
-#define GEEMER_WALL_DRAW_X 8
-#define GEEMER_WALL_DRAW_Y 4
+/* Alcoon: four steps, wing back, mouth opening, about to spit, just spat, looking up. */
+#define ALCOON_FRAME_COUNT 9
+#define ALCOON_DRAW_X 12
+#define ALCOON_DRAW_Y 4
+#define FIREBALL_FRAME_TICKS 3
 
 /* What happened in a tick that makes a sound (Game.sounds). */
 enum {
@@ -82,6 +79,7 @@ typedef struct {
     const char *item_message; /* Name of the item just collected, shown on the message row. */
     u16 item_message_ticks;
     Sprite *enemy_sprites[MM_ENEMY_MAX]; /* NULL for enemies without art yet. */
+    Sprite *fireball_sprites[MM_FIREBALL_MAX]; /* NULL while the slot is free. */
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */
     u8 explored[MM_MAP_BYTES]; /* Map cells Samus has been to; lasts until a new game. */

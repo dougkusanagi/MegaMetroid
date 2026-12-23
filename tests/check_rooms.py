@@ -18,13 +18,14 @@ assert ex.main(['--check']) == 0  # also run by hand: python scripts/export_room
 rooms = ex.load_all()
 assert [r['id'] for r in rooms] == ['crateria_1', 'crateria_2', 'crateria_3', 'crateria_4']
 assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
-        rooms[2]['cols'], rooms[2]['rows'], rooms[3]['cols'], rooms[3]['rows']) == (288, 156, 160, 160, 160, 32, 160, 162)
+        rooms[2]['cols'], rooms[2]['rows'], rooms[3]['cols'], rooms[3]['rows']) == (288, 156, 64, 32, 160, 32, 160, 162)
 assert rooms[0]['scroll'] == 512 and rooms[1]['scroll'] == 0 and rooms[2]['scroll'] == 0 and rooms[3]['scroll'] == 0
 assert len(rooms[0]['doors']) == 4 and len(rooms[0]['zones']) == 2
 assert rooms[2]['node'] == '92B3' and len(rooms[2]['doors']) == 2 and len(rooms[2]['zones']) == 1
 assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5]  # Wavers; the original's population
 assert sorted(e[0] for e in rooms[3]['enemies']) == [1] * 11 + [2] * 3 + [3] * 2
 assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 1
+assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.
 assert not rooms[0]['enemies']  # Only the ship, in the original.
 
 
@@ -70,7 +71,7 @@ tmp = scratch()
 try:
     # Items: flags are save data, so two items cannot share one, and none may sit inside a wall.
     good = load(tmp, 'crateria_2')
-    for change, text in (({'flag': 0}, 'share one flag'), ({'x': 264, 'y': 688}, 'not in open air')):
+    for change, text in (({'flag': 0}, 'share one flag'), ({'x': 264, 'y': 176}, 'not in open air')):
         doc = json.loads(json.dumps(good))
         item = layer(doc, 'items')['objects'][1]
         for key, value in change.items():
@@ -98,12 +99,12 @@ try:
     # 2. Painting one tile in the editor changes exactly that cell of the C array.
     doc = load(tmp, 'crateria_2')
     data = layer(doc, 'collision')['data']
-    index = 5 * 160 + 7
+    index = 5 * 64 + 7
     data[index] = 3 if data[index] != 3 else 1
     save(tmp, 'crateria_2', doc)
     edited = ex.generate(tmp)
     before, after = cells(base['src/map_crateria_2.c']), cells(edited['src/map_crateria_2.c'])
-    changed = [(y, x) for y in range(160) for x in range(160) if before[y][x] != after[y][x]]
+    changed = [(y, x) for y in range(32) for x in range(64) if before[y][x] != after[y][x]]
     assert changed == [(5, 7)] and after[5][7] == data[index] - 1
     assert {k for k in edited if edited[k] != base[k]} == {'src/map_crateria_2.c'}
 
@@ -128,7 +129,7 @@ try:
         'properties': [{'name': 'color', 'type': 'string', 'value': 'red'},
                        {'name': 'facing', 'type': 'string', 'value': 'up'}]})
     layer(doc, 'enemies')['objects'].append({
-        'id': next_id + 1, 'name': '', 'type': 'enemy', 'x': 200, 'y': 300, 'width': 0, 'height': 0, 'rotation': 0,
+        'id': next_id + 1, 'name': '', 'type': 'enemy', 'x': 200, 'y': 200, 'width': 0, 'height': 0, 'rotation': 0,
         'visible': True, 'point': True, 'properties': [{'name': 'kind', 'type': 'int', 'value': 2}]})
     layer(doc, 'camera')['objects'].append({
         'id': next_id + 2, 'name': '', 'type': 'camera_zone', 'x': 0, 'y': 0, 'width': 256, 'height': 128, 'rotation': 0,
@@ -137,7 +138,7 @@ try:
     save(tmp, 'crateria_2', doc)
     source = ex.generate(tmp)['src/map_crateria_2.c']
     assert '{{64, 128}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_RED, ROOM_DOOR_FACING_UP, ROOM_NO_LINK}' in source
-    assert '{2, {200, 300}, 0}' in source
+    assert '{2, {200, 200}, 0}' in source
     assert '{{0, 0, 256, 128}, {0, 0, 512, 256}}' in source
     assert '.door_count = sizeof(crateria_2_doors)' in source and '.enemy_spawn_count = sizeof(crateria_2_enemies)' in source
 
@@ -165,7 +166,7 @@ try:
     broken(lambda d: layer(d, 'spawn')['objects'].clear(), 'exactly one point')
     broken(lambda d: layer(d, 'doors')['objects'][0]['properties'][2].update(value=7), 'above 0')
     broken(lambda d: layer(d, 'doors')['objects'][0]['properties'][1].update(value='left'), 'is on the left wall')
-    broken(lambda d: layer(d, 'doors')['objects'][0].update(y=320), 'belongs at block (0, 6)')
+    broken(lambda d: layer(d, 'doors')['objects'][0].update(y=128), 'belongs at block (0, 6)')
     broken(lambda d: layer(d, 'doors')['objects'].clear(), 'have no door in the map')
     broken(lambda d: layer(d, 'doors')['objects'].append(json.loads(json.dumps(layer(d, 'doors')['objects'][0]))),
            'share one link')
@@ -177,11 +178,11 @@ try:
     except ex.RoomError as error:
         assert 'is also used by a' in str(error)
     broken(lambda d: layer(d, 'doors')['objects'][0]['properties'][0].update(value='pink'), 'door color')
-    broken(lambda d: layer(d, 'doors')['objects'][0].update(x=1270), 'outside the map')
+    broken(lambda d: layer(d, 'doors')['objects'][0].update(x=500), 'outside the map')
     broken(lambda d: layer(d, 'enemies')['objects'][0]['properties'][-1].update(value=70000), 'above 65535')
     broken(lambda d: layer(d, 'camera')['objects'][0].update(width=0), 'trigger is empty')
     broken(lambda d: d.update(properties=[p for p in d['properties'] if p['name'] != 'bg_image']), 'bg_image')
-    broken(lambda d: d.update(width=159), 'does not cover the whole map')
+    broken(lambda d: d.update(width=63), 'does not cover the whole map')
     broken(lambda d: d['tilesets'][0].update(firstgid=2), 'collision.tsj')
     broken(lambda d: d.update(layers=[l for l in d['layers'] if l['name'] != 'doors']), 'missing objectgroup "doors"')
 

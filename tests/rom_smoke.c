@@ -43,7 +43,6 @@ volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/m
 #define MM_PROFILE_TIGHT 16
 volatile u16 mm_smoke_profile[MM_PROFILE_SCENARIOS][4];
 
-static int enemy_geemer_art(Game *g);
 
 /* The Landing Site has no enemies; these checks create a Zoomer when they need it and return its
    pool index. */
@@ -225,8 +224,8 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {256, 1176, 1, 1, 0, ROOM_CRATERIA_1},  /* walking spin jumps */
     {256, 1176, 1, 1, 1, ROOM_CRATERIA_1},  /* spin jumps shooting */
     {1493, 1176, 1, 1, 0, ROOM_CRATERIA_1}, /* spin jumps over the sky seam */
-    {1168, 80, 0, 1, 0, ROOM_CRATERIA_2},   /* standing jumps in the second room */
-    {1168, 80, 1, 1, 1, ROOM_CRATERIA_2},   /* spin jumps shooting in the second room */
+    {216, 128, 0, 1, 0, ROOM_CRATERIA_2},   /* standing jumps between two Alcoons */
+    {216, 128, 1, 1, 1, ROOM_CRATERIA_2},   /* spin jumps shooting among them */
     {500, 100, 1, 1, 1, ROOM_CRATERIA_3},   /* the same among the Wavers */
     {640, 120, 1, 1, 1, ROOM_CRATERIA_4},   /* under the three Skrees */
     {380, 1040, 1, 1, 1, ROOM_CRATERIA_4},  /* among the Zoomers at the bottom */
@@ -429,7 +428,6 @@ static int room_transitions(Game *g)
         px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
         if (!room_loaded(g) || g->player.facing_left || !g->player.grounded ||
             px != 24 || py + g->player.hitbox.bottom != 160 || g->camera.x != 0) failed |= 4;
-        if (enemy_geemer_art(g)) mm_smoke_enemy_failure |= 8;
         if (g->door_locks[0].state != MM_DOOR_OPEN || g->world.solid_count != 0 ||
             !door_art(g, 0)) failed |= 128;
         /* Crateria 2 has a single door, so the other cap sprites must stay hidden. */
@@ -964,7 +962,7 @@ static int enemy_drawn(const Game *g, int i)
         {&zoomer_sprite, &zoomer_wall_sprite, ZOOMER_DRAW_X, ZOOMER_DRAW_Y, ZOOMER_DRAW_X, ZOOMER_DRAW_Y},
         {&skree_sprite, NULL, SKREE_DRAW_X, SKREE_DRAW_Y, 0, 0},
         {&ripper_sprite, NULL, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
-        {&geemer_sprite, &geemer_wall_sprite, GEEMER_DRAW_X, GEEMER_DRAW_Y, GEEMER_WALL_DRAW_X, GEEMER_WALL_DRAW_Y},
+        {&alcoon_sprite, NULL, ALCOON_DRAW_X, ALCOON_DRAW_Y, 0, 0},
         {&waver_sprite, NULL, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0}
     };
     const MmEnemy *e = &g->enemies.enemies[i];
@@ -979,6 +977,7 @@ static int enemy_drawn(const Game *g, int i)
 static int enemy_in_view(const Game *g, int i)
 {
     MmRect r = mm_enemy_rect(&g->enemies.enemies[i]);
+    if (g->enemies.enemies[i].kind == MM_ENEMY_ALCOON && g->enemies.enemies[i].state == MM_ALCOON_WAIT) return 0; /* Inside the ground. */
     return g->enemies.enemies[i].active && r.right > g->camera.x && r.left < g->camera.x + 256 &&
         r.bottom > g->camera.y && r.top < g->camera.y + 224;
 }
@@ -1011,23 +1010,37 @@ static int cave_enemies(Game *g)
     return failed || kinds != (1 << MM_ENEMY_ZOOMER | 1 << MM_ENEMY_SKREE | 1 << MM_ENEMY_RIPPER | 1 << MM_ENEMY_WAVER);
 }
 
-/* Etapa 5.2 + B3: the Geemer of Crateria 2 uses the floor strip, the rotated one on walls and the floor
-   strip upside down on ceilings. */
-static int enemy_geemer_art(Game *g)
+/* Etapa 5.2: an Alcoon of Crateria 2 has no sprite inside its pillar, comes out, spits fireballs that are
+   drawn and hurt Samus, and gives every sprite back when she leaves. */
+static int alcoon_attack(Game *g)
 {
     MmEnemy *e = &g->enemies.enemies[0];
-    MmEnemy saved;
-    int back, failed = 0;
-    if (!g->enemies.count || e->kind != MM_ENEMY_GEEMER) return 1;
-    idle(g, 2);
-    if (mm_rect_blocked(&g->world, mm_enemy_rect(e)) || e->back != MM_BACK_UP || !enemy_drawn(g, 0)) failed = 1;
-    saved = *e;
-    for (back = 0; back < 4; ++back) {
-        e->back = back; e->frozen = 2; /* Holds it still for the frame. */
-        game_update(g, (MmInput){0}); SYS_doVBlankProcess();
-        if (!enemy_drawn(g, 0)) failed = 1;
+    int frame, i, failed = 0, states = 0, drawn = 0, hurt = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_2, (Vect2D_s16){40, 112}, -1)) return 1;
+    if (g->enemies.count != 3 || e->kind != MM_ENEMY_ALCOON || e->state != MM_ALCOON_WAIT) return 1;
+    e->damage = 0;
+    for (frame = 0; frame < 400; ++frame) {
+        if (!hurt && g->health.energy < 99) hurt = g->health.energy == 99 - MM_FIREBALL_DAMAGE ? 1 : -1;
+        mm_health_init(&g->health);
+        mm_samus_init(&g->player, 58, 112);
+        game_update(g, (MmInput){0});
+        count_sprites();
+        states |= 1 << e->state;
+        /* The second one is too far to notice her. */
+        if (!enemy_drawn(g, 0) || g->enemies.enemies[1].state != MM_ALCOON_WAIT || g->enemy_sprites[1]) failed = 1;
+        for (i = 0; i < MM_FIREBALL_MAX; ++i) {
+            const MmFireball *f = &g->enemies.fireballs[i];
+            const Sprite *s = g->fireball_sprites[i];
+            if (!f->active != !s) failed = 1;
+            else if (s && s->x == mm_pixel(f->x) - g->camera.x - MM_FIREBALL_RADIUS + 0x80 &&
+                     s->y == mm_pixel(f->y) - g->camera.y - MM_FIREBALL_RADIUS + 0x80) ++drawn;
+        }
+        SYS_doVBlankProcess();
     }
-    *e = saved;
+    if (hurt != 1 || drawn < 15 || states != (1 << MM_ALCOON_RISE | 1 << MM_ALCOON_FALL | 1 << MM_ALCOON_WALK | 1 << MM_ALCOON_SPIT)) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) if (g->fireball_sprites[i] || g->enemies.fireballs[i].active) failed = 1;
+    mm_health_init(&g->health);
     return failed;
 }
 
@@ -1576,7 +1589,7 @@ static int sprite_budget(Game *g)
             SYS_doVBlankProcess();
         }
     }
-    if (cave_enemies(g)) failed = 1;
+    if (cave_enemies(g) || alcoon_attack(g)) failed = 1;
     if (mm_smoke_sprites[0] > 64 || mm_smoke_sprites[1] > 16) failed = 1;
     return failed;
 }
@@ -1709,7 +1722,7 @@ int main(bool hardReset)
         mm_blocked(&g.world, &g.player, mm_pixel(g.player.x), mm_pixel(g.player.y));
     {
         /* VDP readback of six views of the room (scene-vram.bin / scene-headers.bin; see docs/BUILD.md). */
-        static const s16 views[][2] = {{0, 0}, {1024, 0}, {256, 256}, {768, 256}, {256, 768}, {1024, 512}};
+        static const s16 views[][2] = {{0, 0}, {128, 0}, {256, 0}, {0, 32}, {128, 32}, {256, 32}};
         for (frame = 0; frame < 6; ++frame) {
             mm_samus_init(&g.player, views[frame][0] + 108, views[frame][1] + 84);
             game_update(&g, (MmInput){0});

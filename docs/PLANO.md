@@ -36,10 +36,8 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 **Próxima tarefa:**
 
-1. **Trocar a Crateria 2 pela sala real** (`93AA`, 2×1 telas; B10), lida da ROM original como os inimigos e os fundos
-   (ADR 0004). Os itens provisórios dela precisam de outro lugar.
-2. **Yapping Maw** na Crateria 3 (B16).
-3. **Fechar o marco A:** novo playtest do usuário. O de 2026-12-23 aprovou o som e apontou os inimigos e o fundo das
+1. **Yapping Maw** na Crateria 3 (B16).
+2. **Fechar o marco A:** novo playtest do usuário. O de 2026-12-23 aprovou o som e apontou os inimigos e o fundo das
    cavernas, corrigidos no mesmo dia.
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
@@ -56,7 +54,7 @@ Detalhes em `HISTORICO.md`.
 ## Próximos marcos
 
 - **B — Crateria completa:** todas as salas de Crateria, blocos, Morph Ball e bombas,
-  mini-mapa, save na nave.
+  mini-mapa, save na nave. As salas são lidas da ROM original (ADR 0005).
 - **C — Brinstar:** primeira área nova, com tanques e o primeiro chefe.
 
 ## Riscos

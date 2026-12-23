@@ -7,9 +7,9 @@
 /* Pool size for one room; enter_room spawns up to this many and ignores extra room spawns. */
 #define MM_ENEMY_MAX 16
 
-/* Kinds index mm_enemy_defs. Zoomer and Geemer crawl along floors, walls and ceilings. */
+/* Kinds index mm_enemy_defs. The Zoomer crawls along floors, walls and ceilings. */
 enum {
-    MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENEMY_GEEMER, MM_ENEMY_WAVER,
+    MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENEMY_ALCOON, MM_ENEMY_WAVER,
     MM_ENEMY_KIND_COUNT
 };
 
@@ -21,6 +21,8 @@ enum {
 enum {
     MM_ENEMY_STATE_IDLE, MM_ENEMY_STATE_PREPARE, MM_ENEMY_STATE_ATTACK, MM_ENEMY_STATE_BURROW
 };
+/* The Alcoon waits inside the ground, jumps out, walks and spits, and jumps back in. */
+enum { MM_ALCOON_WAIT = MM_ENEMY_STATE_IDLE, MM_ALCOON_RISE, MM_ALCOON_FALL, MM_ALCOON_WALK, MM_ALCOON_SPIT, MM_ALCOON_HIDE };
 
 /* Where the back of a crawler points, in the original's order: away from the surface it is on. */
 enum { MM_BACK_RIGHT, MM_BACK_LEFT, MM_BACK_DOWN, MM_BACK_UP };
@@ -43,6 +45,23 @@ enum { MM_BACK_RIGHT, MM_BACK_LEFT, MM_BACK_DOWN, MM_BACK_UP };
 #define MM_RIPPER_SPEED 256
 #define MM_WAVER_SPEED 384 /* 1.5 px/tick across, up and down on a sine of 256 steps, 2 per tick. */
 #define MM_WAVER_SPIN_TICKS 32
+#define MM_ALCOON_SIGHT_X 80 /* It comes out when Samus is closer than this to its center... */
+#define MM_ALCOON_SIGHT_Y 32 /* ...and to the height where it lands. */
+#define MM_ALCOON_JUMP 3072 /* 12 px/tick up, slowing down 0.5 px/tick^2, through the ground. */
+#define MM_ALCOON_HOP 1024 /* The jump that takes it back in. */
+#define MM_ALCOON_GRAVITY 128
+#define MM_ALCOON_RANGE 112 /* This far from where it came out, it goes back in. */
+#define MM_ALCOON_STEP_TICKS 10 /* Four steps of 2 px in a cycle. */
+#define MM_ALCOON_STEP 512
+#define MM_ALCOON_SHOT_TICKS 48 /* Between one fireball and the next: ahead, up, down. */
+#define MM_ALCOON_SPIT_TICKS 184
+#define MM_FIREBALL_MAX 6
+#define MM_FIREBALL_RADIUS 4
+#define MM_FIREBALL_DAMAGE 20
+#define MM_FIREBALL_SPEED 1024 /* 4 px/tick, slowing down 0.25 px/tick^2 to 2 px/tick. */
+#define MM_FIREBALL_MIN_SPEED 512
+#define MM_FIREBALL_BRAKE 64
+#define MM_FIREBALL_CLIMB 256 /* 1 px/tick up or down for the second and the third. */
 
 typedef struct {
     int x, y; /* Q24.8 world position of the hitbox origin (its left/top pixel). */
@@ -55,15 +74,27 @@ typedef struct {
     int back, turns; /* Crawler: MM_BACK_* and the corners turned since it last touched a surface;
                         grounded means that surface was checked at the pixel it is on. */
     int angle; /* Waver: step of its wave, 0..255. */
+    int home_x, home_y; /* Spawn position; the Alcoon returns to it. */
+    int land_y; /* Alcoon: where its jump lands, in pixels; -1 until the first tick finds out. */
+    int spit; /* Set for one tick by an Alcoon: 1 ahead, 2 up, 3 down. */
     int age, frame; /* Ticks alive and the animation frame chosen by the game layer. */
     int active;
     int awake; /* Simulated this tick: on screen, or in the middle of an attack. The others touch nothing. */
     int frozen; /* Ticks left as a block of ice: still, harmless and solid. */
 } MmEnemy;
 
+/* The Alcoon's shot. It flies through Samus's shots and dies on her or on the first wall. */
+typedef struct {
+    int x, y, vx, vy; /* Q24.8 center and velocity. */
+    int active, age;
+} MmFireball;
+
 typedef struct MmEnemyPool {
     MmEnemy enemies[MM_ENEMY_MAX];
     int count;
+    MmFireball fireballs[MM_FIREBALL_MAX];
+    int flying; /* Active fireballs at the last tick. */
+    unsigned random;
 } MmEnemyPool;
 
 typedef void (*MmEnemyBehavior)(const MmWorld *world, const MmBody *player, MmEnemy *enemy);
@@ -85,6 +116,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param);
 /* Runs one simulation tick for every active enemy. With a view (world pixels), enemies outside it stand
    still, as the original does with these ones off screen; an attack already started runs to its end. NULL simulates all of them. */
 void mm_enemy_tick(const MmWorld *world, const MmBody *player, MmEnemyPool *pool, const MmRect *view);
+MmRect mm_fireball_rect(const MmFireball *fireball);
 /* World-space bounds of the enemy's hitbox, for contact and shot checks. */
 MmRect mm_enemy_rect(const MmEnemy *enemy);
 /* Takes damage from a shot; returns 1 if it dies. Ice freezes, and a blow that would kill an enemy

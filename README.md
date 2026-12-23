@@ -95,7 +95,7 @@ O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pi
 Com o **salto espacial**, aperte C de novo durante a queda do pulo giratório para subir outra vez. O **ataque giratório**
 destrói inimigos e blocos de bomba ao tocar. Com menos de 30 de energia, a Samus parada fica ofegante.
 Tanque de energia, tanque de mísseis, os três raios, os dois giros, bombas, botas de salto alto e traje Varia (metade do dano) estão na
-Crateria 2, em posições provisórias. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
+Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;
 no chão, volta para agachada se houver espaço. Outro toque de ↑ levanta. Segurar ↑
@@ -128,10 +128,10 @@ impacto do míssil ainda usa o quadro do beam, sem arte própria nesta etapa.
 Os efeitos sonoros do Super Metroid ficam em `res/sound/Sound-Effects/`; o tiro, o giro (em loop
 enquanto a Samus gira) e o pouso já tocam. A música do Landing Site ("Arrival on Crateria") toca como
 PCM, convertida dos MP3 de `res/sound/musics/` por `scripts/convert_music.py` (ver a 8.1 em `docs/HISTORICO.md`).
-Os inimigos das Crateria 3 e 4 são os da ROM original, nas mesmas posições: três Wavers na Crateria 3; onze Zoomers, três
+Os inimigos das Crateria 2, 3 e 4 são os da ROM original, nas mesmas posições: três Wavers na Crateria 3; onze Zoomers, três
 Skrees e dois Rippers na Crateria 4. O Zoomer percorre chão, paredes e teto; o Skree fica pendurado no teto, gira,
-mergulha quando a Samus passa perto e enterra no chão; o Ripper voa em altura fixa; o Waver voa em onda. O Geemer roxo da
-Crateria 2 anda por todas as superfícies. O Landing Site não tem inimigos, como no original.
+mergulha quando a Samus passa perto e enterra no chão; o Ripper voa em altura fixa; o Waver voa em onda. A Crateria 2 é a
+sala da bomba de força do original, com três Alcoons, que saltam de dentro dos pilares e cospem fogo. O Landing Site não tem inimigos, como no original.
 Faltam as plantas da Crateria 3 (Yapping Maw); ver `docs/BUGS.md`.
 As Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
 A bola continua bola ao atravessar uma porta.

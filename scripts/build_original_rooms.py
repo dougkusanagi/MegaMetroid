@@ -1,0 +1,83 @@
+"""Foreground and collision of the rooms read from the original ROM (scripts/extract_original_art.py).
+
+Art: the original pixels in PAL0, each color at the nearest level of the VDP unless the table below sends it to
+a neighbor. The footprint of a door stays transparent: the door sprites draw it.
+Collision (the "collision" layer of rooms/crateria_N.tmj): an 8x8 tile is solid when more than 60% of its
+pixels are, so the half filled tiles of a 45 degree floor are open and become the ramps of mm_rect_blocked.
+The slope of a ceiling has no ramp: its half filled tiles are open.
+
+  python scripts/build_original_rooms.py          write the PNGs and the collision layers
+  python scripts/build_original_rooms.py --check  fail if any of them is out of date
+"""
+from pathlib import Path
+import json
+import sys
+
+import numpy as np
+from PIL import Image
+
+from build_crateria_west import (ART, COLLISION_PATTERN, OPEN, ROOT, SOLID, TILE, add_ramps, collision_text, door_rects,
+                                 floor_steps)
+from hud_palette import HUD_COLORS
+
+# Room: node, PAL0 entries besides the HUD's (0-7 levels of the VDP), original colors that share one.
+ROOMS = {'crateria_2': ('93AA', {5: (3, 2, 2), 6: (1, 1, 2), 7: (0, 1, 1), 9: (5, 3, 5), 10: (3, 2, 3), 11: (2, 1, 2),
+                                 12: (1, 0, 1), 14: (2, 2, 2), 15: (6, 5, 5)},
+                        {(0, 8, 8): 1, (248, 176, 0): 9, (96, 40, 0): 5, (48, 32, 40): 12, (112, 72, 80): 5,
+                         (152, 104, 120): 13})}
+
+
+def build(name):
+    """Returns (art image, collision values as a rows x columns array)."""
+    node, entries, shared = ROOMS[name]
+    source = Image.open(ART / f'original-{node}.png')
+    solid = np.array(Image.open(ART / f'original-{node}-solid.png'))
+    original, colors = np.array(source), source.getpalette()
+    palette = {**{i: color for i, color in HUD_COLORS.items()}, **{i: tuple(v * 32 for v in c) for i, c in entries.items()}}
+    clear = np.zeros(original.shape, bool)
+    doc = json.loads((ROOT / f'rooms/{name}.tmj').read_text(encoding='utf-8'))
+    for x, y, w, h in door_rects(doc):
+        clear[y:y + h, x:x + w] = True
+    pixels = np.zeros_like(original)
+    for index in np.unique(original[~clear]):
+        if index:
+            color = tuple(colors[index * 3:index * 3 + 3])
+            level = tuple(round(v * 7 / 248) * 32 for v in color)
+            slot = shared.get(color) or next((i for i, c in palette.items() if c == level), None)
+            assert slot, f'{name}: color {color} ({level}) has no PAL0 entry'
+            pixels[original == index] = slot
+    pixels[clear] = 0
+    image = Image.fromarray(pixels, 'P')
+    image.putpalette([v for i in range(16) for v in palette.get(i, (0, 0, 0))] + [0] * 720)
+    rows, cols = solid.shape[0] // TILE, solid.shape[1] // TILE
+    filled = (solid & ~clear).reshape(rows, TILE, cols, TILE).mean(axis=(1, 3))
+    values = np.where(filled > 0.6, SOLID, OPEN)
+    add_ramps(values)
+    return image, values
+
+
+def main(name):
+    node = ROOMS[name][0]
+    out, path = ART / f'fg-{node}.png', ROOT / f'rooms/{name}.tmj'
+    image, values = build(name)
+    source = path.read_text(encoding='utf-8')
+    match = COLLISION_PATTERN.search(source)
+    text = collision_text(values)
+    steps = floor_steps(values)
+    if steps:
+        sys.exit(f'{name}: floor has 8 px steps that stop Samus at {steps[:8]}')
+    if '--check' in sys.argv:
+        old = Image.open(out)
+        if not np.array_equal(np.array(old), np.array(image)) or old.getpalette()[:48] != image.getpalette()[:48] or \
+                match[2].strip() != text:
+            sys.exit(f'{name}: the art or the collision layer is out of date; run scripts/build_original_rooms.py')
+        print(f'PASS {name}: art and collision match room {node} of the original')
+    else:
+        image.save(out, transparency=0)
+        path.write_text(source[:match.start(2)] + text + source[match.end(2):], encoding='utf-8', newline='\n')
+        print(f'wrote {out.name} and {path.name}: collision values', np.bincount(values.flatten(), minlength=4).tolist())
+
+
+if __name__ == '__main__':
+    for room in ROOMS:
+        main(room)

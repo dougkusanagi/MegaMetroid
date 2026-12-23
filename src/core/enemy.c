@@ -95,9 +95,9 @@ static void skree(const MmWorld *w, const MmBody *player, MmEnemy *e)
     else e->y += MM_UNIT;
 }
 
-/* Zoomer and Geemer go around whatever they are on. One speed pushes them against the surface and the
-   other one moves them along it; an inside corner reverses the push, an outside corner reverses the
-   travel, and the two axes swap roles. After four corners in a row without a surface they fall. */
+/* The Zoomer goes around whatever it is on. One speed pushes it against the surface and the
+   other one moves it along it; an inside corner reverses the push, an outside corner reverses the
+   travel, and the two axes swap roles. After four corners in a row without a surface it falls. */
 static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
     int vertical = e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT; /* On a wall, moving up or down. */
@@ -164,19 +164,127 @@ static void waver(const MmWorld *w, const MmBody *player, MmEnemy *e)
     if ((e->angle & 0x7F) == 0x38) e->timer = MM_WAVER_SPIN_TICKS;
 }
 
+static void alcoon_state(MmEnemy *e, int state, int vy)
+{
+    e->state = state;
+    e->vy = vy;
+    e->timer = 0;
+}
+
+/* Alcoon jumps out of the ground when Samus gets near, lands on it, walks toward her and spits three
+   fireballs after a few steps. It never turns to follow her, only at walls. Away from home it goes back. */
+static void alcoon(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int distance = mm_pixel(player->x) + (player->hitbox.left + player->hitbox.right) / 2
+                 - mm_pixel(e->x) - (e->hitbox.left + e->hitbox.right) / 2;
+    int away = mm_pixel(e->x - e->home_x), dx;
+    if (e->land_y < 0) { /* The ground above it: up through the solid, down from the top of the jump. */
+        MmEnemy probe = *e;
+        for (probe.vy = -MM_ALCOON_JUMP; probe.vy < 0; probe.vy += MM_ALCOON_GRAVITY) probe.y += probe.vy;
+        while (probe.y < e->y && !slide(w, &probe, 0, MM_TILE * MM_UNIT)) {} /* Tile by tile: it only pays for pixels at the end. */
+        e->land_y = mm_pixel(probe.y);
+    }
+    switch (e->state) {
+    case MM_ALCOON_WAIT: {
+        int height = mm_pixel(player->y) + (player->hitbox.top + player->hitbox.bottom) / 2
+                   - e->land_y - (e->hitbox.top + e->hitbox.bottom) / 2;
+        if (height <= -MM_ALCOON_SIGHT_Y || height >= MM_ALCOON_SIGHT_Y ||
+            distance <= -MM_ALCOON_SIGHT_X || distance >= MM_ALCOON_SIGHT_X) return;
+        e->facing_left = distance < 0;
+        alcoon_state(e, MM_ALCOON_RISE, -MM_ALCOON_JUMP);
+        return;
+    }
+    case MM_ALCOON_RISE:
+        e->y += e->vy;
+        if ((e->vy += MM_ALCOON_GRAVITY) >= 0) e->state = MM_ALCOON_FALL;
+        return;
+    case MM_ALCOON_FALL:
+        if (e->vy && slide(w, e, 0, e->vy)) {
+            e->facing_left = distance < 0;
+            alcoon_state(e, MM_ALCOON_WALK, 0);
+            e->turns = 1; /* Steps to go before it spits. */
+        } else e->vy += MM_ALCOON_GRAVITY;
+        return;
+    case MM_ALCOON_WALK:
+        slide(w, e, 0, 2 * MM_UNIT);
+        if (away <= -MM_ALCOON_RANGE || away >= MM_ALCOON_RANGE) { alcoon_state(e, MM_ALCOON_HIDE, -MM_ALCOON_HOP); return; }
+        if (!e->turns && (distance < 0) == (e->facing_left != 0)) { alcoon_state(e, MM_ALCOON_SPIT, 0); return; }
+        if (e->timer % MM_ALCOON_STEP_TICKS == 0) {
+            if (e->timer == 3 * MM_ALCOON_STEP_TICKS && e->turns) --e->turns;
+            dx = e->facing_left ? -MM_ALCOON_STEP : MM_ALCOON_STEP;
+            if (slide(w, e, dx, 0)) { /* A wall, or a ramp that lifts it as much as it advances. */
+                int y = e->y;
+                slide(w, e, 0, -MM_ALCOON_STEP);
+                if (slide(w, e, dx, 0)) { e->y = y; e->facing_left = !e->facing_left; e->timer = 0; }
+            }
+        }
+        if (++e->timer == 4 * MM_ALCOON_STEP_TICKS) e->timer = 0;
+        return;
+    case MM_ALCOON_SPIT:
+        ++e->timer;
+        if (e->timer % MM_ALCOON_SHOT_TICKS == 0 && e->timer <= 3 * MM_ALCOON_SHOT_TICKS) e->spit = e->timer / MM_ALCOON_SHOT_TICKS;
+        if (e->timer == MM_ALCOON_SPIT_TICKS) { alcoon_state(e, MM_ALCOON_WALK, 0); e->turns = -1; } /* mm_enemy_tick draws the number. */
+        return;
+    default: /* Back into the ground, and to where it started. */
+        e->y += e->vy;
+        e->vy += MM_ALCOON_GRAVITY;
+        if (e->vy > 0 && e->y >= e->home_y) { e->x = e->home_x; e->y = e->home_y; alcoon_state(e, MM_ALCOON_WAIT, 0); }
+    }
+}
+
+/* From the mouth, 16 px ahead of the center and 12 above it. */
+static void spit(MmEnemyPool *pool, const MmEnemy *e)
+{
+    int i, side = e->facing_left ? -1 : 1;
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) {
+        MmFireball *f = &pool->fireballs[i];
+        if (f->active) continue;
+        f->x = e->x + ((e->hitbox.left + e->hitbox.right) / 2 + side * 16) * MM_UNIT;
+        f->y = e->y + ((e->hitbox.top + e->hitbox.bottom) / 2 - 12) * MM_UNIT;
+        f->vx = side * MM_FIREBALL_SPEED;
+        f->vy = e->spit == 2 ? -MM_FIREBALL_CLIMB : e->spit == 3 ? MM_FIREBALL_CLIMB : 0;
+        f->active = 1;
+        f->age = 0;
+        ++pool->flying;
+        return;
+    }
+}
+
+static void fireballs(const MmWorld *w, MmEnemyPool *pool)
+{
+    int i;
+    if (!pool->flying) return;
+    pool->flying = 0;
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) {
+        MmFireball *f = &pool->fireballs[i];
+        if (!f->active) continue;
+        ++f->age;
+        f->y += f->vy;
+        f->x += f->vx;
+        if (mm_rect_blocked(w, mm_fireball_rect(f))) { f->active = 0; continue; }
+        ++pool->flying;
+        if (f->vx > MM_FIREBALL_MIN_SPEED) f->vx -= MM_FIREBALL_BRAKE;
+        else if (f->vx < -MM_FIREBALL_MIN_SPEED) f->vx += MM_FIREBALL_BRAKE;
+    }
+}
+
 /* The original header gives radii, so its 8x12 Skree is 16x24 pixels. */
 const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
     {walker, 10, 10, {0, 0, 16, 16}, MM_ENEMY_WALK_SPEED},
     {crawler, 15, 5, {0, 0, 16, 16}, MM_CRAWL_SPEED},
     {skree, 15, 10, {0, 0, 16, 24}, 0},
     {ripper, 200, 5, {0, 0, 16, 8}, MM_RIPPER_SPEED},
-    {crawler, 15, 5, {0, 0, 16, 16}, MM_CRAWL_SPEED},
+    {alcoon, 200, 50, {0, 0, 16, 48}, 0},
     {waver, 30, 10, {0, 0, 16, 16}, MM_WAVER_SPEED}
 };
 
 void mm_enemy_pool_init(MmEnemyPool *pool)
 {
+    int i;
     pool->count = 0;
+    pool->flying = 0;
+    pool->random = 0x61;
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) pool->fireballs[i].active = 0;
 }
 
 int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
@@ -197,6 +305,10 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
     e->facing_left = (kind == MM_ENEMY_RIPPER || kind == MM_ENEMY_WAVER) && !param;
     e->state = e->timer = e->turns = e->angle = 0;
     e->back = param & 3;
+    e->home_x = e->x;
+    e->home_y = e->y;
+    e->land_y = -1;
+    e->spit = 0;
     if (def->behavior == crawler) {
         e->vx = (param >> 2 & 3) == 0 ? -def->speed : def->speed;
         e->vy = (param >> 2 & 3) == 2 ? -def->speed : def->speed;
@@ -221,6 +333,8 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
                 s->top < view->bottom + 32 && s->bottom > view->top - 32) break;
         if (i <= 0) near.solid_count = 0;
     }
+    pool->random = (pool->random * 5 + 0x11) & 0xFFFF; /* The original's generator. */
+    fireballs(w, pool);
     for (i = 0; i < pool->count; ++i) {
         MmEnemy *e = &pool->enemies[i];
         e->awake = 0;
@@ -231,8 +345,21 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
         if (e->frozen) { --e->frozen; continue; }
         if (!e->awake) continue;
         mm_enemy_defs[e->kind].behavior(&near, player, e);
+        if (e->kind == MM_ENEMY_ALCOON) {
+            if (e->turns < 0) e->turns = pool->random & 3 ? (int)(pool->random & 3) : 2;
+            if (e->spit) { spit(pool, e); e->spit = 0; }
+        }
         ++e->age;
     }
+}
+
+MmRect mm_fireball_rect(const MmFireball *f)
+{
+    int x = mm_pixel(f->x), y = mm_pixel(f->y);
+    MmRect r;
+    r.left = x - MM_FIREBALL_RADIUS; r.right = x + MM_FIREBALL_RADIUS;
+    r.top = y - MM_FIREBALL_RADIUS; r.bottom = y + MM_FIREBALL_RADIUS;
+    return r;
 }
 
 MmRect mm_enemy_rect(const MmEnemy *e)

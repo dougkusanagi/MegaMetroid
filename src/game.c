@@ -337,8 +337,7 @@ static const EnemyArt enemy_art[MM_ENEMY_KIND_COUNT] = {
      ZOOMER_DRAW_X, ZOOMER_DRAW_Y, ZOOMER_DRAW_X, ZOOMER_DRAW_Y},
     {&skree_sprite, NULL, SKREE_FRAME_COUNT, SKREE_FRAME_TICKS, SKREE_DRAW_X, SKREE_DRAW_Y, 0, 0},
     {&ripper_sprite, NULL, RIPPER_FRAME_COUNT, 0, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
-    {&geemer_sprite, &geemer_wall_sprite, GEEMER_FRAME_COUNT, GEEMER_FRAME_TICKS,
-     GEEMER_DRAW_X, GEEMER_DRAW_Y, GEEMER_WALL_DRAW_X, GEEMER_WALL_DRAW_Y},
+    {&alcoon_sprite, NULL, ALCOON_FRAME_COUNT, 0, ALCOON_DRAW_X, ALCOON_DRAW_Y, 0, 0},
     {&waver_sprite, NULL, WAVER_FRAME_COUNT, 0, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0}
 };
 
@@ -358,6 +357,16 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
     if (enemy->kind == MM_ENEMY_WAVER) {
         static const u8 spin[4] = {3, 4, 0, 1};
         return enemy->timer ? spin[(MM_WAVER_SPIN_TICKS - enemy->timer) / WAVER_SPIN_FRAME_TICKS] : 2;
+    }
+    if (enemy->kind == MM_ENEMY_ALCOON) {
+        u16 t = enemy->timer, shot = t / MM_ALCOON_SHOT_TICKS;
+        if (enemy->state == MM_ALCOON_RISE) return 8;
+        if (enemy->state == MM_ALCOON_WALK) return t / MM_ALCOON_STEP_TICKS;
+        if (enemy->state != MM_ALCOON_SPIT) return 3;
+        /* Just spat for 10 ticks (40 the last time), wing back, mouth opening, about to spit, closing. */
+        t -= shot * MM_ALCOON_SHOT_TICKS;
+        if (shot == 3 || (shot && t < 10)) return 7;
+        return t < 20 ? 4 : t < 29 ? 5 : t < 45 ? 6 : 5;
     }
     return (age / art->frame_ticks) % art->frame_count;
 }
@@ -521,7 +530,8 @@ static void render(Game *g)
         /* A room has more enemies than the sprite tiles can hold, so only the ones on screen own a sprite.
            If the tiles ever run out, the enemy shows up as soon as another one gives them back. */
         if (i >= g->enemies.count || !enemy->active || enemy->x <= left || enemy->x >= right ||
-            enemy->y <= top || enemy->y >= bottom || !enemy_art[enemy->kind].definition) {
+            enemy->y <= top || enemy->y >= bottom || !enemy_art[enemy->kind].definition ||
+            (enemy->kind == MM_ENEMY_ALCOON && enemy->state == MM_ALCOON_WAIT)) { /* Inside the ground. */
             if (sprite) { SPR_releaseSprite(sprite); g->enemy_sprites[i] = NULL; }
             continue;
         }
@@ -549,6 +559,25 @@ static void render(Game *g)
                                (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1);
         SPR_setHFlip(sprite, hflip);
         SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) - g->camera.y - draw_y);
+    }
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) {
+        const MmFireball *fireball = &g->enemies.fireballs[i];
+        Sprite *sprite = g->fireball_sprites[i];
+        s16 x, y;
+        if (!fireball->active && !sprite) continue;
+        x = mm_pixel(fireball->x) - g->camera.x - MM_FIREBALL_RADIUS; y = mm_pixel(fireball->y) - g->camera.y - MM_FIREBALL_RADIUS;
+        if (!fireball->active || x <= -8 || x >= VIEW_WIDTH || y <= -8 || y >= VIEW_HEIGHT) {
+            if (sprite) { SPR_releaseSprite(sprite); g->fireball_sprites[i] = NULL; }
+            continue;
+        }
+        if (!sprite) {
+            g->fireball_sprites[i] = sprite = SPR_addSprite(&fireball_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            if (!sprite) continue;
+            SPR_setDepth(sprite, SPR_MAX_DEPTH - 4);
+            SPR_setAutoAnimation(sprite, FALSE);
+        }
+        SPR_setFrame(sprite, (fireball->age / FIREBALL_FRAME_TICKS) & 3);
+        SPR_setPosition(sprite, x, y);
     }
     for (i = 0; i < MM_DROP_MAX; ++i) {
         const MmDrop *drop = &g->drops.drops[i];
@@ -796,6 +825,10 @@ static void release_room_sprites(Game *g)
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
     }
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) {
+        if (g->fireball_sprites[i]) SPR_releaseSprite(g->fireball_sprites[i]);
+        g->fireball_sprites[i] = NULL;
+    }
     for (i = 0; i < MM_ROOM_MAX_ITEMS; ++i) {
         if (g->item_sprites[i]) SPR_releaseSprite(g->item_sprites[i]);
         g->item_sprites[i] = NULL;
@@ -842,6 +875,7 @@ static bool create_room_sprites(Game *g)
         g->item_sprites[i] = sprite;
     }
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) g->fireball_sprites[i] = NULL;
     for (i = 0; i < MM_DROP_MAX; ++i) {
         Sprite *drop = SPR_addSprite(&drop_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
         g->drop_sprites[i] = drop;
@@ -1123,6 +1157,18 @@ static void enemy_contact(Game *g)
             continue;
         if (screw) { hurt_enemy(g, e, r, SCREW_DAMAGE, FALSE); continue; }
         if (mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, e->damage), (r.left + r.right) < (body.left + body.right)))
+            g->sounds |= MM_SOUND_HURT;
+        return;
+    }
+    if (!g->enemies.flying) return;
+    for (i = 0; i < MM_FIREBALL_MAX; ++i) {
+        MmFireball *f = &g->enemies.fireballs[i];
+        MmRect r;
+        if (!f->active) continue;
+        r = mm_fireball_rect(f);
+        if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top) continue;
+        f->active = 0;
+        if (!screw && mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, MM_FIREBALL_DAMAGE), f->vx > 0))
             g->sounds |= MM_SOUND_HURT;
         return;
     }

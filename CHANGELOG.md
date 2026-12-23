@@ -10,6 +10,28 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 13:23:00 −03:00 (America/Sao_Paulo) — Crateria 2 real, com Alcoons
+
+### Adicionado
+
+- Alcoon, com três posições da ROM original: salta de dentro do pilar quando a Samus chega perto, anda, cospe três bolas
+  de fogo e volta para o chão.
+
+### Melhorado
+
+- A Crateria 2 é a sala `93AA` do original (2×1 telas, pilares e canos roxos), com a colisão lida da ROM.
+- As melhorias provisórias ficam na nova sala. As cores delas não dependem mais da paleta de cada sala.
+
+### Removido
+
+- A sala substituta de 5×5 telas e o Geemer que só existia nela.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`), com um teste novo do ataque do Alcoon.
+- Perde 1 quadro em 300 em salto giratório atirando entre os Alcoons (B19); nenhum em saltos parados.
+- Comportamento tirado do disassembly público, sem medição quadro a quadro no original.
+
 ## 2026-12-23 12:58:00 −03:00 (America/Sao_Paulo) — Inimigos e fundos das cavernas como no original
 
 ### Adicionado

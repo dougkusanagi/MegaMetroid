@@ -1,8 +1,9 @@
-"""Read the enemy frames and cave backgrounds of the original ROM, with their own palettes.
+"""Read the enemy frames, cave backgrounds and rooms of the original ROM, with their own palettes.
 
 The outputs are versioned, so nobody needs the ROM to build the game; run this only to add art.
 Every enemy frame is assembled from the spritemap the original draws, on a sheet whose cells keep the
-enemy's centre at a fixed place. scripts/build_cave_art.py turns these files into the ones of the game.
+enemy's centre at a fixed place. A room is its art plus a mask of what is solid, slopes included.
+scripts/build_cave_art.py and scripts/build_original_rooms.py turn these files into the ones of the game.
 
   python scripts/extract_original_art.py [path to the .zip or .sfc]
 """
@@ -25,9 +26,14 @@ SHEETS = {
     'waver': (0xD63F, (16, 12), (32, 24), [(0xA3, 0x86BB, 2), (0xA3, 0x86A7, 1), (0xA3, 0x86B3, 2)]),
     'zoomer': (0xDCFF, (12, 12), (24, 24), [(0xA3, 0xE2B4, 5)]),       # standing on a floor
     'zoomer_wall': (0xDCFF, (12, 12), (24, 24), [(0xA3, 0xE27C, 5)]),  # clinging to a wall on its right
+    # Four steps, wing back, mouth opening, about to spit, just spat, looking up.
+    'alcoon': (0xE9BF, (20, 28), (40, 56), [(0xA8, 0xDBE9, 1), (0xA8, 0xDBEF, 1), (0xA8, 0xDBF5, 1), (0xA8, 0xDBFB, 1),
+                                            (0xA8, 0xDC03, 3), (0xA8, 0xDC15, 1), (0xA8, 0xDC4B, 1)]),
 }
+FIREBALL = 0xE9BF, (0x2C, 0xA02D, 0xE02C, 0x602D)  # Tiles of the Alcoon's set, with their flips.
+ROOMS = [0x93AA]
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
-CRE_TILES, CRATERIA_TILESET = (0xB9, 0x8000), 0
+CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
 
 class Rom:
@@ -115,22 +121,33 @@ def enemy_sheet(rom, header, centre, cell, lists):
     return image
 
 
-def library_background(rom, address):
-    """A 32x32 tile background; the tile set is the one of Crateria (0)."""
-    entry = rom.word(0x8F, 0xE7A7 + 2 * CRATERIA_TILESET)
+def fireball(rom, header, numbers):
+    art = tiles(rom.data[rom.at(*rom.pointer(0xA0, header + 54)):][:0x800])
+    start = rom.at(rom.data[rom.at(0xA0, header) + 12], rom.word(0xA0, header + 2))
+    image = Image.fromarray(np.hstack([flip(art[n & 0xFF], n) for n in numbers]).astype(np.uint8), 'P')
+    image.putpalette(colors(rom.data[start:start + 32]).flatten().tolist() + [0] * 720)
+    return image
+
+
+def tileset(rom, number):
+    """Tiles, palette and 16x16 block table (four tile words a block) of a tile set, common elements included."""
+    entry = rom.word(0x8F, 0xE7A7 + 2 * number)
     graphics = bytearray(0x8000)
     room, common = rom.decompress(*rom.pointer(0x8F, entry + 3)), rom.decompress(*CRE_TILES)
     graphics[:len(room)] = room
     graphics[0x5000:0x5000 + len(common)] = common
-    art, palette = tiles(bytes(graphics)), colors(rom.decompress(*rom.pointer(0x8F, entry + 6)))
-    assert rom.word(0x8F, address) == 4, 'only backgrounds that start by decompressing a tile map'
-    words = np.frombuffer(rom.decompress(*rom.pointer(0x8F, address + 2))[:0x800], '<u2')
-    image = np.zeros((256, 256), np.uint8)
-    for k, word in enumerate(words):
-        tile = flip(art[word & 0x3FF], word)
-        y, x = k // 32 * 8, k % 32 * 8
-        image[y:y + 8, x:x + 8] = np.where(tile > 0, (word >> 10 & 7) * 16 + tile, 0)
-    used = np.union1d([0], image)  # 0 stays transparent even when no pixel uses it
+    blocks = np.frombuffer(rom.decompress(*CRE_BLOCKS) + rom.decompress(*rom.pointer(0x8F, entry)), '<u2').reshape(-1, 4)
+    return tiles(bytes(graphics)), colors(rom.decompress(*rom.pointer(0x8F, entry + 6))), blocks
+
+
+def draw_tile(art, word):
+    tile = flip(art[word & 0x3FF], word)
+    return np.where(tile > 0, (word >> 10 & 7) * 16 + tile, 0)
+
+
+def compact(image, palette):
+    """An indexed image with only the colors it uses; 0 stays transparent even when no pixel uses it."""
+    used = np.union1d([0], image)
     table = np.zeros(256, np.uint8)
     table[used] = range(len(used))
     out = Image.fromarray(table[image], 'P')
@@ -138,11 +155,66 @@ def library_background(rom, address):
     return out
 
 
+def library_background(rom, address):
+    """A 32x32 tile background; the tile set is the one of Crateria (0)."""
+    art, palette, _ = tileset(rom, CRATERIA_TILESET)
+    assert rom.word(0x8F, address) == 4, 'only backgrounds that start by decompressing a tile map'
+    words = np.frombuffer(rom.decompress(*rom.pointer(0x8F, address + 2))[:0x800], '<u2')
+    image = np.zeros((256, 256), np.uint8)
+    for k, word in enumerate(words):
+        y, x = k // 32 * 8, k % 32 * 8
+        image[y:y + 8, x:x + 8] = draw_tile(art, int(word))
+    return compact(image, palette)
+
+
+def solid_block(rom, kind, bts):
+    """Mask of the solid pixels of a 16x16 block. Doors, air and scroll triggers are open; the rest, spikes
+    and blocks that a weapon breaks included, is solid."""
+    mask = np.zeros((16, 16), bool)
+    if kind in (0, 2, 3, 4, 6, 7, 9):
+        return mask
+    if kind != 1:
+        assert kind not in (5, 13), 'extension blocks outside a door are not decoded'
+        return ~mask
+    heights = rom.data[rom.at(0x94, 0x8B2B) + 16 * (bts & 31):][:16]  # First solid row of each column.
+    for x, height in enumerate(heights):
+        mask[height:, x] = True
+    return flip(mask, (bts & 0xC0) << 8)
+
+
+def room(rom, header):
+    """The art of the level layer and its solid mask, for a room with a single state."""
+    head = rom.at(0x8F, header)
+    width, height, state = rom.data[head + 4] * 16, rom.data[head + 5] * 16, header + 13
+    assert rom.word(0x8F, header + 11) == 0xE5E6, 'only rooms without conditional states'
+    data = rom.decompress(*rom.pointer(0x8F, state))
+    size = width * height
+    assert data[0] | data[1] << 8 == size * 2
+    level = np.frombuffer(data[2:2 + size * 2], '<u2').reshape(height, width)
+    bts = np.frombuffer(data[2 + size * 2:2 + size * 3], np.uint8).reshape(height, width)
+    art, palette, blocks = tileset(rom, rom.data[rom.at(0x8F, state) + 3])
+    image, solid = np.zeros((height * 16, width * 16), np.uint8), np.zeros((height * 16, width * 16), bool)
+    for y in range(height):
+        for x in range(width):
+            word, kind = int(level[y, x]), int(level[y, x]) >> 12
+            quarters = [draw_tile(art, int(w)) for w in blocks[word & 0x3FF]]
+            block = flip(np.block([quarters[:2], quarters[2:]]), (word & 0xC00) << 4)
+            image[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = block
+            door = kind == 13 or kind == 12 and bts[y, x] in range(0x40, 0x44)  # Its cap: the game draws it.
+            solid[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = solid_block(rom, 0 if door else kind, int(bts[y, x]))
+    return compact(image, palette), Image.fromarray(solid)
+
+
 if __name__ == '__main__':
     rom = Rom(load_rom(Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_ROM))
     ENEMIES.mkdir(parents=True, exist_ok=True)
     for name, spec in SHEETS.items():
         enemy_sheet(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
+    fireball(rom, *FIREBALL).save(ENEMIES / 'fireball.png', transparency=0)
     for name, address in BACKGROUNDS.items():
         library_background(rom, address).save(MAPS / name)
-    print(f'wrote {len(SHEETS)} enemy sheets and {len(BACKGROUNDS)} backgrounds')
+    for header in ROOMS:
+        art, solid = room(rom, header)
+        art.save(MAPS / f'original-{header:04X}.png', transparency=0)
+        solid.save(MAPS / f'original-{header:04X}-solid.png')
+    print(f'wrote {len(SHEETS)} enemy sheets, {len(BACKGROUNDS)} backgrounds and {len(ROOMS)} rooms')

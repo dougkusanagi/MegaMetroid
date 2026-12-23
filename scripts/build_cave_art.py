@@ -25,13 +25,17 @@ SHAFT = {2: (0, 32, 32), 4: (32, 32, 96), 5: (32, 64, 32), 6: (192, 32, 96), 7: 
          8: (128, 96, 160), 15: (224, 224, 0)}  # 92FD: Skrees, Zoomers and Rippers
 CAVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (64, 64, 128), 6: (192, 0, 64), 7: (96, 0, 32),
         8: (128, 96, 160), 15: (224, 224, 0)}  # 92B3: Wavers
+PIPES = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (192, 32, 0), 7: (128, 0, 0),
+         8: (224, 160, 0), 15: (224, 224, 0)}  # 93AA: Alcoons
 # Original palette entry -> PAL1 entry, for each sheet.
 SPRITES = {
     'skree': (SHAFT, {1: 7, 2: 7, 3: 5, 4: 1, 5: 7, 6: 7, 7: 5, 8: 5, 10: 15, 11: 15, 12: 12, 13: 14, 14: 6, 15: 12}),
     'zoomer': (SHAFT, {1: 14, 2: 8, 3: 4, 4: 1, 5: 8, 6: 8, 7: 4, 9: 11, 10: 10, 11: 9, 12: 9, 13: 15, 14: 13, 15: 12}),
     'ripper': (SHAFT, {1: 14, 2: 12, 3: 12, 4: 1, 5: 14, 6: 13, 7: 13, 8: 12, 13: 15, 14: 7, 15: 5}),
     'waver': (CAVE, {1: 14, 2: 8, 3: 4, 4: 1, 5: 8, 6: 5, 7: 5, 8: 4, 9: 6, 10: 6, 11: 7, 12: 7, 13: 11, 14: 10, 15: 9}),
+    'alcoon': (PIPES, {1: 8, 2: 5, 3: 7, 4: 1, 5: 5, 6: 6, 7: 6, 8: 7, 9: 14, 10: 13, 11: 12, 12: 3, 13: 15, 14: 8, 15: 7}),
 }
+SPRITES['fireball'] = SPRITES['alcoon']
 SPRITES['zoomer_wall'] = SPRITES['zoomer']
 # Room: background, PAL1 and the entry of each original color.
 TEAL, BLUE, LILAC, BLACK = (8, 32, 24), (40, 48, 80), (72, 64, 88), (0, 8, 8)
@@ -39,8 +43,7 @@ CAVE_COLORS = {BLACK: 1, TEAL: 2, BLUE: 4, LILAC: 4, (0, 0, 0): 1}
 BACKGROUNDS = {
     'bg-92B3.png': ('original-bg-B899.png', CAVE, CAVE_COLORS),
     'bg-92FD.png': ('original-bg-B8B4.png', SHAFT, CAVE_COLORS),
-    # Crateria 2 keeps the Landing Site's palette: its Geemer and its items were drawn for it.
-    'bg-93AA.png': ('original-bg-B8B4.png', {}, CAVE_COLORS),
+    'bg-93AA.png': ('original-bg-B8B4.png', PIPES, CAVE_COLORS),
 }
 
 

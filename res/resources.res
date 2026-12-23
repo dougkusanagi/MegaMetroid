@@ -52,18 +52,14 @@ SPRITE zoomer_wall_sprite "images/enemies/zoomer_wall.png" 3 3 NONE 0 NONE
 SPRITE skree_sprite "images/enemies/skree.png" 3 4 NONE 0 NONE
 SPRITE ripper_sprite "images/enemies/ripper.png" 3 2 NONE 0 NONE
 SPRITE waver_sprite "images/enemies/waver.png" 4 3 NONE 0 NONE
+SPRITE alcoon_sprite "images/enemies/alcoon.png" 5 7 NONE 0 NONE
+SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE
 # Drops (scripts/build_drop_sprite.py): the energy orb is the original purple small health pickup
 # animated through its four frames in the room PAL0; the missile orb (frame 0) is still provisional.
 SPRITE drop_energy_sprite "images/objects/drops_energy.png" 1 1 FAST 0 NONE
 SPRITE drop_sprite "images/objects/drops.png" 1 1 FAST 0 NONE
 # Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
 SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE
-# Geemer: purple Geemer/Zoomer variant remapped to the same PAL1 background palette
-# by scripts/build_geemer_sprite.py; its three frames loop as a walk cycle.
-SPRITE geemer_sprite "images/enemies/geemer.png" 3 4 FAST 8 NONE
-# Geemer wall strip: the floor frames rotated 90 degrees by the same script, so the legs
-# point at the wall. The other wall is served by the horizontal flip.
-SPRITE geemer_wall_sprite "images/enemies/geemer_wall.png" 4 3 FAST 8 NONE
 WAV				beam_sfx				"sound/Sound-Effects/beam_shot.wav"							XGM2
 WAV				ice_sfx				"sound/Sound-Effects/beam_ice_shot.wav"						XGM2
 WAV				wave_sfx				"sound/Sound-Effects/beam_wave_shot.wav"						XGM2

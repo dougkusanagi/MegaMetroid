@@ -104,9 +104,8 @@ def main():
                         help="SGDK's res/image/font_default.png")
     args = parser.parse_args()
     from hud_palette import reserve
-    for path in (ROOT / 'res/images/maps/landing_site/foreground.png',
-                 ROOT / 'res/images/maps/crateria/tilemap2.png'):
-        reserve(Image.open(path)).save(path, transparency=0)
+    path = ROOT / 'res/images/maps/landing_site/foreground.png'
+    reserve(Image.open(path)).save(path, transparency=0)
     OUT.mkdir(parents=True, exist_ok=True)
     build_tiles().save(OUT / 'hud_tiles.png')
     build_font(args.font).save(OUT / 'hud_font.png')

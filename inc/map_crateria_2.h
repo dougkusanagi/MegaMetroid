@@ -4,6 +4,6 @@
 
 #include "./types.h"
 
-extern const u8 map_collision_crateria_2[160][160];
+extern const u8 map_collision_crateria_2[32][64];
 
 extern const room_def room_crateria_2;

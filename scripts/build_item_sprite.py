@@ -1,14 +1,16 @@
 """Builds res/images/objects/items.png (one 16x16 two-frame row per MM_ITEM_*) and inc/item_art.h.
 
 Sources: the original pickup art in res/images/objects-original-sgdk. No palette bank is free, so each
-item is remapped to whichever fixed bank distorts its colors least: the Landing Site PAL1, which every
-room loads, or the Samus suit (PAL2). The kinds were told apart by their shape, not checked in the game.
+item is remapped to whichever fixed bank distorts its colors least: the door entries of PAL1, which are the
+same in every room, or the Samus suit (PAL2). The kinds were told apart by their shape, not checked in the game.
 """
 from pathlib import Path
 import sys
 
 import numpy as np
 from PIL import Image
+
+from build_cave_art import DOOR_ENTRIES
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'res/images/objects-original-sgdk'
@@ -38,6 +40,8 @@ def build():
         best = None
         for number, colors in banks.items():
             distance = (((art[:, :, None, :] - colors[None, None, 1:]) * weight) ** 2).sum(axis=3)
+            if number == 1:  # The other entries change with the room.
+                distance[:, :, [i - 1 for i in range(1, 16) if i not in DOOR_ENTRIES]] = np.inf
             total = distance.min(axis=2)[solid].sum()
             if best is None or total < best[0]:
                 best = total, number, (distance.argmin(axis=2) + 1) * solid

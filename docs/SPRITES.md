@@ -225,11 +225,10 @@ Como na Samus, as cores são as originais e o índice 0 é transparente. Cada ti
 
 Quadros por tira: Zoomer 6 de 24×24, Skree 7 de 24×32, Waver 5 de 32×24, Ripper 3 de 24×16, Geemer 3 de 24×32 e 6 de 24×40.
 
-O jogo não usa essas tiras para Zoomer, Skree, Ripper e Waver, e sim as de `enemies-original-rom`, montadas da ROM por
+O jogo não usa essas tiras para nenhum inimigo, e sim as de `enemies-original-rom`, montadas da ROM por
 `scripts/extract_original_art.py` com o centro do inimigo num ponto fixo da célula. `scripts/build_cave_art.py` as
 converte para a PAL1 da sala. No Skree, os quadros 0, 2, 3 e 4 giram o corpo e o 1 é o preparo. O Zoomer tem uma folha
-de chão e outra de parede. O Geemer ainda vem de `enemies_right_r12_0` (`scripts/build_geemer_sprite.py`): a folha de
-parede é a tira girada 90°, e o teto usa a do chão invertida.
+de chão e outra de parede.
 
 Ficam como referência em RGB, sem entrada no `.res` (`sgdk_ready = no` no manifesto):
 
