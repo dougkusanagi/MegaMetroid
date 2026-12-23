@@ -16,40 +16,62 @@ int mm_pixel(int fixed)
 int mm_tile(const MmWorld *w, int x, int y)
 {
     if (x < 0 || y < 0 || x >= w->columns || y >= w->rows) return 0;
-    return w->tiles[y * w->columns + x];
+    return w->tiles[(short)y * (short)w->columns + x]; /* A 16-bit multiply is one 68000 instruction. */
 }
 
+/* The hottest function of the game: 16-bit arithmetic (no room reaches 32768 px) and pointers instead of
+   indices, because every 32-bit operation takes the 68000 twice as long. */
 int mm_rect_blocked(const MmWorld *w, MmRect r)
 {
-    int tx, ty, first, last, i;
+    short left, top, right, bottom, first, count, rows, i;
+    const MmRect *s;
+    const unsigned char *row;
     if (r.left < 0 || r.top < 0 || r.right > w->columns * MM_TILE ||
         r.bottom > w->rows * MM_TILE) return 1;
-    if (r.right <= r.left || r.bottom <= r.top) return 0;
-    for (i = 0; i < w->solid_count; ++i) {
-        MmRect s = w->solids[i];
-        if (r.left < s.right && r.right > s.left && r.top < s.bottom && r.bottom > s.top) return 1;
-    }
-    first = r.left / MM_TILE;
-    last = (r.right - 1) / MM_TILE;
+    left = (short)r.left; top = (short)r.top; right = (short)r.right; bottom = (short)r.bottom;
+    if (right <= left || bottom <= top) return 0;
+    for (i = (short)w->solid_count, s = w->solids; i > 0; --i, ++s)
+        if (left < s->right && right > s->left && top < s->bottom && bottom > s->top) return 1;
+    --right; --bottom; /* The last pixels inside. */
+    first = left >> 3; /* MM_TILE is 8 and nothing is negative here. */
+    count = (right >> 3) - first;
+    rows = (bottom >> 3) - (top >> 3);
+    row = w->tiles + (top >> 3) * (short)w->columns + first;
+    bottom -= top & ~7; /* From here on, relative to the first row and column. */
+    first <<= 3;
+    left -= first; right -= first;
     /* One lookup per tile instead of repeated ROM lookups for every pixel. */
-    for (ty = r.top / MM_TILE; ty <= (r.bottom - 1) / MM_TILE; ++ty) {
-        const unsigned char *row = w->tiles + ty * w->columns;
-        for (tx = first; tx <= last; ++tx) {
-            int tile = row[tx];
-            int bottom = r.bottom - 1 - ty * MM_TILE;
+    for (;; row += w->columns, bottom -= MM_TILE) {
+        const unsigned char *cell = row;
+        for (i = 0; i <= count; ++i) {
+            unsigned char tile = *cell++;
+            if (tile == 1) continue; /* Open: most of them. */
             if (tile == 0) return 1;
             if (tile == 2) {
-                int right = r.right - 1 - tx * MM_TILE;
-                if (right > 7) right = 7;
-                if (bottom >= 7 - right) return 1;
+                short reach = right - (i << 3);
+                if (bottom >= (reach > 7 ? 0 : 7 - reach)) return 1;
             } else if (tile == 3) {
-                int left = r.left - tx * MM_TILE;
-                if (left < 0) left = 0;
-                if (bottom >= left) return 1;
-            } else if (tile >= MM_TILE_BLOCK && (!w->broken || !w->broken[tile - MM_TILE_BLOCK])) return 1;
+                short reach = left - (i << 3);
+                if (bottom >= (reach < 0 ? 0 : reach)) return 1;
+            } else if (!w->broken || !w->broken[tile - MM_TILE_BLOCK]) return 1;
         }
+        if (--rows < 0) return 0;
     }
-    return 0;
+}
+
+/* Whether the body can go from pixel x to target at height y without touching anything on the way. */
+static int clear_across(const MmWorld *w, const MmBody *b, int x, int target, int y)
+{
+    MmRect r = {(x < target ? x : target) + b->hitbox.left, y + b->hitbox.top,
+                (x > target ? x : target) + b->hitbox.right, y + b->hitbox.bottom};
+    return !mm_rect_blocked(w, r);
+}
+
+static int clear_down(const MmWorld *w, const MmBody *b, int x, int y, int target)
+{
+    MmRect r = {x + b->hitbox.left, (y < target ? y : target) + b->hitbox.top,
+                x + b->hitbox.right, (y > target ? y : target) + b->hitbox.bottom};
+    return !mm_rect_blocked(w, r);
 }
 
 int mm_blocked(const MmWorld *w, const MmBody *b, int x, int y)
@@ -185,7 +207,8 @@ void mm_move(const MmWorld *w, MmBody *b)
     int rising = b->vy < 0;
     if (rising) {
         target = mm_pixel(b->y + b->vy);
-        for (p = y; p != target;) {
+        /* The whole way at once when it is free; pixel by pixel only to find what stops it. */
+        for (p = y != target && clear_down(w, b, x, y, target) ? target : y; p != target;) {
             if (mm_blocked(w, b, x, p - 1)) { b->vy = 0; hit_y = 1; break; }
             --p;
         }
@@ -194,7 +217,7 @@ void mm_move(const MmWorld *w, MmBody *b)
     }
     target = mm_pixel(b->x + b->vx);
     step = b->vx < 0 ? -1 : 1;
-    for (p = x; p != target;) {
+    for (p = x != target && clear_across(w, b, x, target, y) ? target : x; p != target;) {
         if (mm_blocked(w, b, p + step, y)) {
             /* One pixel steps follow 45 degree slopes in both directions. */
             for (lift = 1; lift <= (was_grounded ? 1 : 0); ++lift)
@@ -209,7 +232,7 @@ void mm_move(const MmWorld *w, MmBody *b)
     target = rising ? y : mm_pixel(b->y + b->vy);
     step = b->vy < 0 ? -1 : 1;
     b->grounded = 0;
-    for (p = y; p != target;) {
+    for (p = y != target && clear_down(w, b, x, y, target) ? target : y; p != target;) {
         if (mm_blocked(w, b, x, p + step)) {
             if (step > 0) b->grounded = 1;
             b->vy = 0; hit_y = 1; break;
