@@ -959,3 +959,7 @@ jogo e fim de jogo; `game_end` devolve mapas, sprites e som. `scripts/build_titl
 184 do letreiro) da prancha 148611, sem o logotipo original, a marca registrada nem a linha de copyright: o que eles
 cobriam é refeito com a cópia apagada da cena, a simetria e os canos. O fundo foi reduzido a 16 cores. Em relação ao original faltam a
 música do título, a animação de abertura, os três jogos salvos e a animação da morte (B15).
+
+
+**8.5 Release** (2026-12-23, parcial). `src/boot/rom_head.c` passou a ser versionado, com o nome do jogo; a build
+refaz o cabeçalho quando ele muda. Falta o teste em console real, que não pode ser feito neste ambiente.

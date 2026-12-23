@@ -1,6 +1,5 @@
-# Copiados do SGDK pelo makefile.gen na primeira build (versão do SGDK instalado)
+# Copiado do SGDK na primeira build (versão do SGDK instalado). O cabeçalho da ROM, rom_head.c, é do projeto.
 src/boot/sega.s
-src/boot/rom_head.c
 
 # Artefatos de build (gerados por make -f %GDK%\makefile.gen)
 out/

@@ -116,12 +116,11 @@ if not flags.exists() or flags.read_text() != current:
 
 boot = Path('src/boot')
 boot.mkdir(parents=True, exist_ok=True)
-for name in ('sega.s', 'rom_head.c'):
-    if not (boot / name).exists():
-        shutil.copyfile(f'{sdk}/src/boot/{name}', boot / name)
+if not (boot / 'sega.s').exists():
+    shutil.copyfile(f'{sdk}/src/boot/sega.s', boot / 'sega.s')
 # sega.s includes "out/rom_head.bin" by that name, whatever the output directory is.
 head = Path('out/rom_head.bin')
-if not (out / 'sega.o').exists() or not head.exists():
+if stale(out / 'sega.o', [boot / 'rom_head.c', boot / 'sega.s', head]):
     head.parent.mkdir(exist_ok=True)
     run(f'{tools}/gcc.exe', *BASE, '-c', boot / 'rom_head.c', '-o', out / 'rom_head.o')
     run(f'{tools}/objcopy.exe', '-O', 'binary', out / 'rom_head.o', head)

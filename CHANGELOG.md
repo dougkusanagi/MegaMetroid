@@ -10,6 +10,19 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 12:14:00 −03:00 (America/Sao_Paulo) — Cabeçalho da ROM e controles
+
+### Melhorado
+
+- O cabeçalho da ROM traz o nome MEGA METROID em vez de SAMPLE PROGRAM. Emuladores que mostram ou usam esse nome passam
+  a identificar o jogo.
+- README com a tabela de controles.
+
+### Validação
+
+- Cabeçalho lido da ROM gerada; testes do núcleo e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido).
+- Não testado em console real.
+
 ## 2026-12-23 12:13:00 −03:00 (America/Sao_Paulo) — Título e fim de jogo
 
 ### Adicionado

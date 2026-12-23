@@ -36,7 +36,8 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 **Próxima tarefa:**
 
-1. **8.5 Release**.
+1. **Fechar o marco A:** playtest do usuário (15 min) e, conforme a decisão dele, a troca da Crateria 2 pela sala real (B10)
+   e a referência do fundo das salas 2, 3 e 4 (B11).
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
 
@@ -47,7 +48,7 @@ Detalhes em `HISTORICO.md`.
 
 | # | Etapa | Falta | Teste |
 |---|-------|-------|-------|
-| 8.5 | Release | ROM final, README com controles | BlastEm e hardware real |
+| 8.5 | Release | Testar em console real (cabeçalho, ROM e controles no README prontos) | Hardware real |
 
 ## Próximos marcos
 

@@ -39,7 +39,7 @@ Para forçar uma build limpa, apague `out/` antes de rodar.
 
 ## Arquivos gerados pelo makefile
 
-- `src/boot/sega.s` e `src/boot/rom_head.c` são copiados do SGDK na primeira build. Estão no `.gitignore` e não devem ser editados aqui: a versão do projeto deve ser a do SGDK instalado.
+- `src/boot/sega.s` é copiado do SGDK na primeira build, está no `.gitignore` e não deve ser editado aqui. `src/boot/rom_head.c` é o cabeçalho da ROM (nome do jogo, SRAM) e é do projeto; tamanho e soma são preenchidos por `scripts/finalize_rom.py`.
 - `res/*.rs` e `res/*.d` são intermediários do `rescomp` e são removidos ao fim da build.
 
 ## Emulador

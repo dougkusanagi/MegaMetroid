@@ -57,7 +57,19 @@ No título, **↑/↓** escolhem e **START**, **A** ou **C** confirmam. CONTINUA
 não apaga o save, que só muda quando você salva de novo. Sem energia, o jogo acaba e oferece continuar do último save
 (ou recomeçar, se não houver) ou voltar ao título.
 
-Controles da build atual (Mega Drive): direcional para andar, **B segurado**
+| Botão | No jogo |
+|---|---|
+| Direcional | Andar, mirar, agachar (↓), virar bola (↓ duas vezes) |
+| A | Atirar; em bola, soltar bomba |
+| B (segurar) | Correr |
+| C | Pular |
+| Y / Z | Mirar na diagonal acima / abaixo (6 botões) |
+| MODE ou X | Trocar de arma (6 botões) |
+| ↓ embaixo da nave | Salvar e recarregar |
+
+Em controles de 3 botões não há troca de arma nem mira diagonal parada.
+
+Detalhes dos controles (Mega Drive): direcional para andar, **B segurado**
 para correr, **C** para pular (soltar C na subida para a subida na hora, como no Super Metroid; não dá para pular depois de sair de uma borda), **C** durante o pulo
 giratório, encostado numa parede e com o direcional apontando para longe dela, faz pulo de parede, e **A** para atirar. **MODE** (o SELECT do SNES; ou **X**) troca a arma: Power Beam,
 míssil e super míssil (os compartimentos vazios são pulados). No teclado
