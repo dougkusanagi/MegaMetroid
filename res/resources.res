@@ -59,10 +59,11 @@ SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE
 # Rain of the Landing Site (scripts/extract_original_art.py): five frames of four 32x32 sprites, tiles in the
 # order of a sprite.
 TILESET rain_tiles "images/maps/crateria/original-rain.png" NONE NONE COLUMN
-# Drops (scripts/build_drop_sprite.py): the energy orb is the original purple small health pickup
-# animated through its four frames in the room PAL0; the missile orb (frame 0) is still provisional.
-SPRITE drop_energy_sprite "images/objects/drops_energy.png" 1 1 FAST 0 NONE
-SPRITE drop_sprite "images/objects/drops.png" 1 1 FAST 0 NONE
+# Drops, explosions and smoke of the original (scripts/extract_original_art.py). A row of the drops per kind:
+# energy, big energy, missiles and supers; which palette each drawing uses is in render_drops().
+SPRITE drop_sprite "images/objects/drops.png" 2 2 NONE 0 NONE
+SPRITE explosion_sprite "images/objects/explosion.png" 4 4 NONE 0 NONE
+SPRITE smoke_sprite "images/objects/smoke.png" 1 1 NONE 0 NONE
 # Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
 SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE
 WAV				beam_sfx				"sound/Sound-Effects/beam_shot.wav"							XGM2

@@ -10,6 +10,29 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 19:27:00 −03:00 (America/Sao_Paulo) — Drops, explosões e fumaça do original
+
+### Adicionado
+
+- Explosão do míssil e do super míssil, com som, e rastro de fumaça.
+- Explosão dos inimigos ao morrer; Alcoon e Yapping Maw morrem numa série de explosões. O drop só aparece no fim dela.
+- Drop de energia grande (20) e de super míssil (1).
+
+### Melhorado
+
+- As chances de cada drop são as do original para cada inimigo, inclusive a de não vir nada. O que a Samus já tem cheio
+  não vem, e com menos de 30 de energia só vem energia, até ela voltar a 50.
+- O drop de míssil tem o desenho e o piscar do original. Os drops duram 400 quadros e são pegos a 16 px de distância.
+
+### Removido
+
+- O piscar dos drops antes de sumir, que era do porte: no original eles somem de uma vez.
+
+O super míssil usa a mesma explosão do míssil; no original ela é maior. Comparação: `docs/capturas/2026-12-23-drops.png`.
+
+Validação: testes do host (chances contadas nos 255 sorteios) e smoke completo no BlastEm (GDB, acelerado, sem áudio,
+headless): PASS, zero quadros perdidos nos 11 cenários. Os sons não foram ouvidos, só conferido o disparo deles.
+
 ## 2026-12-23 19:15:00 −03:00 (America/Sao_Paulo) — Chuva em dois tons e à frente da Samus
 
 ### Melhorado

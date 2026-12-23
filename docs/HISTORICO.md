@@ -1031,3 +1031,9 @@ nave é o valor 16 (`MM_MAP_SHIP`) na grade gerada por `export_rooms.py`. O espa
 **Chuva** (2026-12-23, B27). O SGDK reescreve a entrada 0 da tabela a cada `SPR_update` e o VDP sempre começa por ela; a
 chuva só fica na frente trocando a entrada 0 com a 29. O tom por fundo é calculado uma fila de sprites por quadro, e a
 fila que acaba de voltar ao topo passa na frente, senão ela aparece por alguns quadros com o tom da rocha.
+
+**Drops e explosões** (2026-12-23, B29). Regras lidas no disassembly público: sorteio `$86:F106`, duração e coleta
+`$86:EFE0`, listas de desenhos `$86:ED69` e `$93:A039`, fumaça `$90:B5A1`; tabelas de chances no banco B4 da ROM. Antes o
+porte alternava energia e míssil, com valores provisórios. As bombas de força não existem no porte, e a parte delas vai
+para "nada". O custo dos novos laços foi compensado: sem drops nem efeitos vivos, nada é percorrido, e a chuva lê a linha
+do mapa uma vez por fila. A menor folga dos cenários subiu de 7 para 18 linhas.

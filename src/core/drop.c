@@ -1,22 +1,56 @@
 #include "core/drop.h"
+#include "core/enemy.h"
+
+/* Out of 255, per MM_DROP_*. Power bombs do not exist here: like in the original, what she cannot hold does not
+   come. The walker is ours. */
+static const unsigned char chances[MM_ENEMY_KIND_COUNT][MM_DROP_KIND_COUNT] = {
+    [MM_ENEMY_WALKER] = {55, 25, 170, 0, 5}, [MM_ENEMY_ZOOMER] = {55, 25, 170, 0, 5}, [MM_ENEMY_SKREE] = {20, 3, 85, 137, 5},
+    [MM_ENEMY_RIPPER] = {80, 20, 80, 65, 5}, [MM_ENEMY_ALCOON] = {1, 0, 0, 0, 0}, [MM_ENEMY_WAVER] = {60, 60, 60, 5, 60},
+    [MM_ENEMY_MAW] = {80, 80, 80, 5, 5}
+};
 
 void mm_drop_init(MmDropPool *pool)
 {
     int i;
     for (i = 0; i < MM_DROP_MAX; ++i) pool->drops[i].active = 0;
-    pool->kills = 0;
+    pool->live = pool->critical = 0;
 }
 
-int mm_drop_spawn(MmDropPool *pool, const MmWeapon *weapon, MmRect box)
+int mm_drop_roll(MmDropPool *pool, int enemy, int random, const MmHealth *health, const MmWeapon *weapon)
 {
-    int i, kind = (pool->kills++ & 1) ? MM_DROP_MISSILE : MM_DROP_ENERGY;
-    if (kind == MM_DROP_MISSILE && weapon->missiles_max <= 0) kind = MM_DROP_ENERGY;
+    const unsigned char *chance = chances[enemy];
+    unsigned short minor = 0, major = 255, sum = 0;
+    int kind, open = 1 << MM_DROP_NOTHING;
+    random &= 255;
+    if (!random) random = 1;
+    if (health->energy < MM_DROP_LOW_ENERGY) pool->critical = 1;
+    else if (health->energy >= MM_DROP_SAFE_ENERGY) pool->critical = 0;
+    if (pool->critical) open = 1 << MM_DROP_ENERGY | 1 << MM_DROP_BIG_ENERGY;
+    else {
+        if (health->energy != health->energy_max) open |= 1 << MM_DROP_ENERGY | 1 << MM_DROP_BIG_ENERGY;
+        if (weapon->missiles != weapon->missiles_max) open |= 1 << MM_DROP_MISSILE;
+        if (weapon->supers != weapon->supers_max) { open |= 1 << MM_DROP_SUPER; major -= chance[MM_DROP_SUPER]; }
+    }
+    for (kind = 0; kind <= MM_DROP_NOTHING; ++kind) if (open >> kind & 1) minor += chance[kind];
+    /* Small and common drops share what the supers leave; those keep their own chance. */
+    for (kind = 0; minor && kind <= MM_DROP_NOTHING; ++kind) {
+        if (!(open >> kind & 1)) continue;
+        sum += (unsigned short)(major * chance[kind]) / minor;
+        if (sum >= random) return kind;
+    }
+    if (open >> MM_DROP_SUPER & 1 && sum + chance[MM_DROP_SUPER] >= random) return MM_DROP_SUPER;
+    return MM_DROP_NOTHING;
+}
+
+int mm_drop_spawn(MmDropPool *pool, int kind, int x, int y)
+{
+    int i;
     for (i = 0; i < MM_DROP_MAX; ++i) {
         MmDrop *d = &pool->drops[i];
         if (d->active) continue;
         d->active = 1; d->kind = kind; d->life = MM_DROP_LIFE_TICKS;
-        d->x = (box.left + box.right - MM_DROP_BOX) / 2;
-        d->y = (box.top + box.bottom - MM_DROP_BOX) / 2;
+        d->x = x; d->y = y;
+        ++pool->live;
         return i;
     }
     return -1;
@@ -25,32 +59,31 @@ int mm_drop_spawn(MmDropPool *pool, const MmWeapon *weapon, MmRect box)
 void mm_drop_tick(MmDropPool *pool)
 {
     int i;
+    if (!pool->live) return;
     for (i = 0; i < MM_DROP_MAX; ++i)
-        if (pool->drops[i].active && --pool->drops[i].life <= 0) pool->drops[i].active = 0;
+        if (pool->drops[i].active && --pool->drops[i].life <= 0) { pool->drops[i].active = 0; --pool->live; }
 }
 
-MmRect mm_drop_rect(const MmDrop *d)
+static void add(short *amount, short max, int n)
 {
-    MmRect r = {d->x, d->y, d->x + MM_DROP_BOX, d->y + MM_DROP_BOX};
-    return r;
+    *amount += n;
+    if (*amount > max) *amount = max;
 }
 
 int mm_drop_collect(MmDropPool *pool, MmRect b, MmHealth *health, MmWeapon *weapon)
 {
     int i, taken = 0;
+    if (!pool->live) return 0;
     for (i = 0; i < MM_DROP_MAX; ++i) {
         MmDrop *d = &pool->drops[i];
-        MmRect r;
-        if (!d->active) continue;
-        r = mm_drop_rect(d);
-        if (r.left >= b.right || r.right <= b.left || r.top >= b.bottom || r.bottom <= b.top) continue;
-        if (d->kind == MM_DROP_ENERGY) {
-            mm_health_heal(health, MM_DROP_ENERGY_AMOUNT);
-        } else {
-            weapon->missiles += MM_DROP_MISSILE_AMOUNT;
-            if (weapon->missiles > weapon->missiles_max) weapon->missiles = weapon->missiles_max;
-        }
+        if (!d->active || d->x - MM_DROP_RADIUS >= b.right || d->x + MM_DROP_RADIUS <= b.left ||
+            d->y - MM_DROP_RADIUS >= b.bottom || d->y + MM_DROP_RADIUS <= b.top) continue;
+        if (d->kind == MM_DROP_ENERGY) mm_health_heal(health, 5);
+        else if (d->kind == MM_DROP_BIG_ENERGY) mm_health_heal(health, 20);
+        else if (d->kind == MM_DROP_MISSILE) add(&weapon->missiles, weapon->missiles_max, 2);
+        else add(&weapon->supers, weapon->supers_max, 1);
         d->active = 0;
+        --pool->live;
         taken |= 1 << d->kind;
     }
     return taken;

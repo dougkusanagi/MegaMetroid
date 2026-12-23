@@ -467,6 +467,60 @@ static bool on_screen(const Game *g, int x, int y)
     return x > -64 && x < VIEW_WIDTH && y > -64 && y < VIEW_HEIGHT;
 }
 
+/* A sprite that lives only while its thing is on screen: there are tiles for few of them. Returns NULL when it
+   is not, or when no tiles are left; it then shows up as soon as something gives them back. */
+static Sprite *passing_sprite(Sprite **slot, const SpriteDefinition *definition, bool shown, u16 depth)
+{
+    if (*slot && (!shown || (*slot)->definition != definition)) { SPR_releaseSprite(*slot); *slot = NULL; }
+    if (!shown) return NULL;
+    if (!*slot) {
+        *slot = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        if (*slot) { SPR_setDepth(*slot, depth); SPR_setAutoAnimation(*slot, FALSE); }
+    }
+    return *slot;
+}
+
+static void render_drops(Game *g)
+{
+    /* Row, drawings and ticks of each, per MM_DROP_*. The drawings on PAL0 are bits of room. */
+    static const struct { u8 row, frames, ticks, room; } looks[MM_DROP_KIND_COUNT] = {
+        [MM_DROP_ENERGY] = {0, 4, 8, 15}, [MM_DROP_BIG_ENERGY] = {1, 4, 8, 15}, [MM_DROP_MISSILE] = {2, 2, 5, 1}, [MM_DROP_SUPER] = {3, 2, 5, 0}
+    };
+    u16 i, frame;
+    if (!g->drops_shown && !g->drops.live) return;
+    g->drops_shown = g->drops.live; /* One frame more, to give the sprites back. */
+    for (i = 0; i < MM_DROP_MAX; ++i) {
+        const MmDrop *drop = &g->drops.drops[i];
+        Sprite *sprite;
+        if (!drop->active && !g->drop_sprites[i]) continue;
+        sprite = passing_sprite(&g->drop_sprites[i], &drop_sprite, drop->active && on_screen(g, drop->x, drop->y), SPR_MAX_DEPTH - 3);
+        if (!sprite) continue;
+        frame = modu(divu(MM_DROP_LIFE_TICKS - drop->life, looks[drop->kind].ticks), looks[drop->kind].frames);
+        SPR_setAnimAndFrame(sprite, looks[drop->kind].row, frame);
+        SPR_setPalette(sprite, looks[drop->kind].room >> frame & 1 ? PAL0 : PAL2);
+        SPR_setPosition(sprite, drop->x - g->camera.x - 8, drop->y - g->camera.y - 8);
+    }
+}
+
+static void render_effects(Game *g)
+{
+    u16 i;
+    if (!g->effects_shown && !g->effects.live) return;
+    g->effects_shown = g->effects.live;
+    for (i = 0; i < MM_EFFECT_MAX; ++i) {
+        const MmEffect *effect = &g->effects.effects[i];
+        bool smoke = effect->kind == MM_EFFECT_SMOKE;
+        Sprite *sprite;
+        if (effect->kind == MM_EFFECT_NONE && !g->effect_sprites[i]) continue;
+        sprite = passing_sprite(&g->effect_sprites[i], smoke ? &smoke_sprite : &explosion_sprite,
+                                effect->kind != MM_EFFECT_NONE && effect->kind != MM_EFFECT_BIG_DEATH &&
+                                on_screen(g, effect->x, effect->y), SPR_MAX_DEPTH - 3);
+        if (!sprite) continue;
+        SPR_setFrame(sprite, mm_effect_frame(effect));
+        SPR_setPosition(sprite, effect->x - g->camera.x - (smoke ? 4 : 16), effect->y - g->camera.y - (smoke ? 4 : 16));
+    }
+}
+
 /* The glow grows at the cannon tip and blinks; a tap never shows it. */
 #define CHARGE_SHOWN_TICKS 16
 static void render_charge(Game *g, u16 row)
@@ -578,27 +632,14 @@ static void start_rain(Game *g)
     draw_rain(g, 0);
 }
 
-/* What is behind the middle of the sprites of a row, one row a tick: they move a sprite's height in five.
-   The row that has just come back to the top goes first. */
-static void shade_rain(const Game *g)
-{
-    u16 row = modu(g->frame, RAIN_ROWS), top = modu(VIEW_HEIGHT + 31 - g->rain_y, VIEW_HEIGHT) >> 5, i;
-    VDPSprite *sprite;
-    s16 tile_y;
-    if (vdpSpriteCache[RAIN_FIRST + top * RAIN_COLUMNS].y < 0x80 + 6) row = top;
-    sprite = &vdpSpriteCache[RAIN_FIRST + row * RAIN_COLUMNS];
-    for (i = 0; i < RAIN_COLUMNS; ++i, ++sprite) {
-        u16 *attributes = i || row ? &sprite->attribut : &rain_front;
-        tile_y = (g->camera.y + sprite->y - 0x80 + 16) >> 3;
-        *attributes = (*attributes & ~TILE_ATTR_PALETTE_MASK) |
-            TILE_ATTR(mm_tile(&g->world, (g->camera.x + (s16)sprite->x - 0x80 + 16) >> 3, tile_y) == 1 ? PAL0 : PAL1, FALSE, FALSE, FALSE);
-    }
-}
-
 static void render_rain(Game *g)
 {
     VDPSprite *sprite = vdpSpriteCache, front;
-    u16 row, i, x, y;
+    /* A row in four a tick, as a sprite takes five to fall its own height; the ones that wrap do not wait. */
+    u16 row, i, x, y, turn = g->frame;
+    s16 to_room = g->camera.x - 0x80 + 16, bottom = g->world.rows - 1;
+    u16 *attributes;
+    bool shade;
     g->rain_y += 6;
     if (g->rain_y >= VIEW_HEIGHT) g->rain_y -= VIEW_HEIGHT;
     g->rain_x += g->rain_speed;
@@ -616,16 +657,28 @@ static void render_rain(Game *g)
     for (row = 0; row < RAIN_ROWS; ++row) {
         x = g->rain_x + 0x80 - 32;
         if (row & 1) x += RAIN_SPACING / 2;
+        /* The palette of a sprite comes from the tile behind its middle. */
+        const u8 *tiles;
+        s16 tile_y = (g->camera.y + y - 0x80 + 16) >> 3;
+        tiles = &g->world.tiles[(u16)(tile_y < bottom ? tile_y : bottom) * (u16)g->world.columns];
+        shade = !((row + turn) & 3) || (u16)sprite[1].y > y;
         for (i = 0; i < RAIN_COLUMNS; ++i, ++sprite) {
+            u16 moved;
             if (x >= RAIN_WIDTH + 0x80 - 32) x -= RAIN_WIDTH;
+            moved = x - sprite->x + 8;
             sprite->y = y;
             sprite->x = x;
+            if (shade || moved > 16) {
+                s16 column = (s16)(to_room + x) >> 3;
+                attributes = i || row ? &sprite->attribut : &rain_front;
+                *attributes = (*attributes & ~TILE_ATTR_PALETTE_MASK) |
+                    ((u16)column >= (u16)g->world.columns || tiles[column] == 1 ? TILE_ATTR(PAL0, FALSE, FALSE, FALSE) : TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            }
             x += RAIN_SPACING;
         }
         y += 32;
         if (y >= VIEW_HEIGHT + 0x80) y -= VIEW_HEIGHT;
     }
-    shade_rain(g);
     front = vdpSpriteCache[0];
     vdpSpriteCache[0] = vdpSpriteCache[RAIN_FIRST];
     vdpSpriteCache[0].size = SPRITE_SIZE(4, 4);
@@ -834,24 +887,8 @@ static void render(Game *g)
         SPR_setFrame(sprite, (fireball->age / FIREBALL_FRAME_TICKS) & 3);
         SPR_setPosition(sprite, x, y);
     }
-    for (i = 0; i < MM_DROP_MAX; ++i) {
-        const MmDrop *drop = &g->drops.drops[i];
-        Sprite *sprite = g->drop_sprites[i];
-        int frame;
-        if (!sprite) continue;
-        /* Blinks for the last two seconds, like the original's fading drops. */
-        if (!drop->active || (drop->life < 120 && (drop->life & 4))) { hide(sprite); continue; }
-        /* The energy orb spins through its four original frames; the missile orb is fixed. */
-        frame = drop->kind == MM_DROP_ENERGY ?
-            ((MM_DROP_LIFE_TICKS - drop->life) / 8) % 4 : 0;
-        if (sprite->definition != (drop->kind == MM_DROP_ENERGY ? &drop_energy_sprite : &drop_sprite)) {
-            SPR_setDefinition(sprite, drop->kind == MM_DROP_ENERGY ? &drop_energy_sprite : &drop_sprite);
-            SPR_setPalette(sprite, drop->kind == MM_DROP_ENERGY ? PAL0 : PAL2);
-        }
-        SPR_setVisibility(sprite, AUTO_FAST);
-        SPR_setFrame(sprite, frame);
-        SPR_setPosition(sprite, drop->x - g->camera.x, drop->y - g->camera.y);
-    }
+    render_drops(g);
+    render_effects(g);
     for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
         Sprite *sprite = g->item_sprites[i];
         if (!sprite) continue;
@@ -908,7 +945,6 @@ static void render(Game *g)
             mm_beam_point(beam, &shot_x, &shot_y);
             if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
             SPR_setAutoAnimation(sprite, FALSE);
-            /* Missiles leave no explosion art yet, so an impact simply hides them. */
             SPR_setFrame(sprite, hit ? (MM_IMPACT_TICKS - beam->impact_ticks) / 2 : orb ? 1 + (beam->age >> 1 & 1) :
                 shot_direction(beam) + (beam->kind == MM_SHOT_SUPER ? 8 : 0));
             SPR_setPosition(sprite, (hit ? beam->impact_x : shot_x) - g->camera.x - offset,
@@ -979,6 +1015,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_enemy_pool_init(&g->enemies);
     g->held = FALSE;
     mm_drop_init(&g->drops);
+    mm_effects_init(&g->effects);
     for (i = 0; i < room->enemy_spawn_count && i < MM_ENEMY_MAX; ++i)
         mm_enemy_spawn(&g->enemies, room->enemy_spawns[i].kind,
                        room->enemy_spawns[i].position.x, room->enemy_spawns[i].position.y,
@@ -1120,10 +1157,14 @@ static void release_room_sprites(Game *g)
         if (g->drop_sprites[i]) SPR_releaseSprite(g->drop_sprites[i]);
         g->drop_sprites[i] = NULL;
     }
+    for (i = 0; i < MM_EFFECT_MAX; ++i) {
+        if (g->effect_sprites[i]) SPR_releaseSprite(g->effect_sprites[i]);
+        g->effect_sprites[i] = NULL;
+    }
 }
 
-/* Sprites the room needs: its doors (32 tiles each, so only as many as it has), items and drops.
-   Enemies get theirs in render(). Returns FALSE when a door or an item does not fit. */
+/* Sprites the room needs: its doors (32 tiles each, so only as many as it has) and items.
+   Enemies, drops and effects get theirs in render(). Returns FALSE when a door or an item does not fit. */
 static bool create_room_sprites(Game *g)
 {
     u16 i;
@@ -1160,14 +1201,8 @@ static bool create_room_sprites(Game *g)
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) g->fireball_sprites[i] = NULL;
     memset(g->maw_sprites, 0, sizeof g->maw_sprites);
-    for (i = 0; i < MM_DROP_MAX; ++i) {
-        Sprite *drop = SPR_addSprite(&drop_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
-        g->drop_sprites[i] = drop;
-        if (!drop) continue;
-        SPR_setDepth(drop, SPR_MAX_DEPTH - 3);
-        SPR_setAutoAnimation(drop, FALSE);
-        SPR_setVisibility(drop, HIDDEN);
-    }
+    for (i = 0; i < MM_DROP_MAX; ++i) g->drop_sprites[i] = NULL;
+    for (i = 0; i < MM_EFFECT_MAX; ++i) g->effect_sprites[i] = NULL;
     return complete;
 }
 
@@ -1416,8 +1451,46 @@ static void door_shots(Game *g)
 static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage, bool ice)
 {
     if (!mm_enemy_hurt(e, damage, ice)) { g->sounds |= MM_SOUND_ENEMY_HURT; return; }
-    g->sounds |= MM_SOUND_ENEMY_DEATH;
-    mm_drop_spawn(&g->drops, &g->weapon, box);
+    mm_effect_add(&g->effects, e->kind == MM_ENEMY_MAW || e->kind == MM_ENEMY_ALCOON ? MM_EFFECT_BIG_DEATH : MM_EFFECT_DEATH,
+                  (box.left + box.right) >> 1, (box.top + box.bottom) >> 1, e->kind);
+}
+
+/* The original's generator, the same the enemies use. */
+static u16 next_random(Game *g)
+{
+    return g->enemies.random = (g->enemies.random * 5 + 0x11) & 0xFFFF;
+}
+
+/* Smoke behind the missiles, their explosions and the ones of the enemies, which end in a drop. */
+static void tick_effects(Game *g)
+{
+    u16 i, ended;
+    for (i = 0; i < MM_BEAM_COUNT; ++i) {
+        const MmBeam *shot = &g->weapon.beams[i];
+        if (shot->kind == MM_SHOT_BEAM) continue;
+        if (shot->active && (shot->age & 3) == 3)
+            mm_effect_add(&g->effects, MM_EFFECT_SMOKE, mm_pixel(shot->x), mm_pixel(shot->y), 0);
+        if (!shot->active && shot->impact_ticks == MM_IMPACT_TICKS - 1) { /* Door hits and enemy hits have it by now. */
+            mm_effect_add(&g->effects, MM_EFFECT_EXPLOSION, shot->impact_x, shot->impact_y, 0);
+            g->sounds |= MM_SOUND_BLAST;
+        }
+    }
+    if (!g->effects.live) return;
+    ended = mm_effects_tick(&g->effects);
+    for (i = 0; i < MM_EFFECT_MAX; ++i) {
+        const MmEffect *effect = &g->effects.effects[i];
+        s16 x = effect->x, y = effect->y;
+        if (effect->kind == MM_EFFECT_DEATH && effect->age == MM_DEATH_SOUND_AGE) g->sounds |= MM_SOUND_ENEMY_DEATH;
+        if (effect->kind == MM_EFFECT_BIG_DEATH && (effect->age & (MM_BIG_DEATH_STEP - 1)) == 1) {
+            u16 random = next_random(g);
+            mm_effect_add(&g->effects, MM_EFFECT_EXPLOSION, x + (random & 31) - 16, y + (random >> 8 & 31) - 16, 0);
+            g->sounds |= MM_SOUND_BLAST;
+        }
+        if (ended >> i & 1) {
+            int kind = mm_drop_roll(&g->drops, effect->enemy, next_random(g), &g->health, &g->weapon);
+            if (kind != MM_DROP_NOTHING) mm_drop_spawn(&g->drops, kind, x, y);
+        }
+    }
 }
 
 /* Whether an enemy's hitbox overlaps a box, a side at a time: most of them are out on the first one. */
@@ -1673,6 +1746,7 @@ void game_update(Game *g, MmInput input)
         bomb_blasts(g);
         /* A beam that stopped on a door cap is that door's shot. */
         shot_enemies(g);
+        tick_effects(g);
         mm_drop_tick(&g->drops);
         {
             int px = mm_pixel(g->player.x), py = mm_pixel(g->player.y);
@@ -1680,8 +1754,8 @@ void game_update(Game *g, MmInput input)
                            px + g->player.hitbox.right, py + g->player.hitbox.bottom};
             {
                 int taken = mm_drop_collect(&g->drops, body, &g->health, &g->weapon);
-                if (taken & (1 << MM_DROP_ENERGY)) g->sounds |= MM_SOUND_ENERGY;
-                if (taken & (1 << MM_DROP_MISSILE)) g->sounds |= MM_SOUND_AMMO;
+                if (taken & (1 << MM_DROP_ENERGY | 1 << MM_DROP_BIG_ENERGY)) g->sounds |= MM_SOUND_ENERGY;
+                if (taken & (1 << MM_DROP_MISSILE | 1 << MM_DROP_SUPER)) g->sounds |= MM_SOUND_AMMO;
             }
             collect_items(g, body);
         }

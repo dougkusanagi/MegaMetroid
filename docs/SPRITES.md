@@ -255,6 +255,11 @@ O fundo de 256×1280 vem dos cinco mapas de tiles do céu na ROM (`original-sky-
 alternam, pixel a pixel, um cinza e a entrada azulada mais próxima (`SKY_COLORS` em `build_landing_site.py`). Cores lisas
 a um degrau do cinza foram testadas e saem verdes, roxas ou azuis demais; misturar só cinzas deixa grão visível.
 
+**Explosões, fumaça e drops.** Desenhos comuns de sprite do original (`$9A:D200`), extraídos por `EFFECT_SHEETS` em
+`scripts/extract_original_art.py`. Explosões, fumaça e super míssil usam a PAL2 (Samus); os drops de energia e o míssil
+usam as entradas da PAL0 reservadas ao HUD, iguais em todas as salas. Enquanto a Samus brilha com o tiro carregado, as
+explosões brilham junto. Só o que está na tela ocupa memória de vídeo (`passing_sprite` em `src/game.c`).
+
 **Chuva.** No original é uma terceira camada (BG3), somada à imagem; o Mega Drive só tem duas. O porte usa 35 sprites
 de 32×32 (`render_rain` em `src/game.c`), escritos direto na tabela de sprites, à frente dos do SGDK. A entrada 0 é sempre a
 da frente: por isso ela troca de lugar com a 29, e a chuva ocupa a 0 e as 30 a 63. Numa linha cheia, somem os sprites de trás. Em salas com céu, o SGDK fica com as entradas 0 a 28;

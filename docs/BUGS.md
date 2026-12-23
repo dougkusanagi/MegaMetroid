@@ -20,6 +20,6 @@ Impressões de playtest do usuário também entram aqui.
 | B22 | baixa | O Alcoon não tem os sons de sair do chão e de cuspir fogo | 5.2 | Disassembly público |
 | B23 | baixa | A Yapping Maw não tem o som do ataque, e as cores dela na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
+| B31 | baixa | O super míssil usa a explosão do míssil; a do original é maior (48×48) | 4.x | `$93:A0C1` no disassembly público |
 | B28 | média | O jogo não tem pausa nem a tela de mapa e equipamento: START não faz nada durante a partida | B | `src/title.c` é o único código que lê START |
-| B29 | média | O míssil e o super míssil não têm explosão (o projétil só some) nem rastro de fumaça | 4.x | `src/game.c`, desenho dos projéteis |
 | B30 | baixa | Pegar um item não interrompe o jogo nem toca a fanfarra do original: há só um som curto e o nome na barra | B | `src/game.c`, coleta de itens |

@@ -10,6 +10,7 @@
 #include "core/health.h"
 #include "core/enemy.h"
 #include "core/drop.h"
+#include "core/effect.h"
 #include "core/item.h"
 #include "core/save.h"
 #include "core/bomb.h"
@@ -2140,32 +2141,74 @@ static void blocks(void) {
     puts("PASS blocks: solid until their weapon breaks them, then open");
 }
 
+/* How many of the 255 random numbers give each kind. */
+static void drop_counts(MmDropPool *pool, int enemy, const MmHealth *h, const MmWeapon *w, int counts[MM_DROP_KIND_COUNT]) {
+    int random;
+    memset(counts, 0, MM_DROP_KIND_COUNT * sizeof *counts);
+    for (random = 1; random < 256; ++random) ++counts[mm_drop_roll(pool, enemy, random | 0x300, h, w)];
+}
+
 static void drops(void) {
-    MmDropPool pool; MmHealth h; MmWeapon w; MmBody b; MmRect dead_box = {100, 100, 116, 116}, touch, away;
-    int i;
-    mm_drop_init(&pool); mm_health_init(&h); mm_weapon_init(&w); memset(&b, 0, sizeof b);
-    /* Kills alternate energy and missile; the drop is centered on the enemy. */
-    assert(mm_drop_spawn(&pool, &w, dead_box) == 0 && pool.drops[0].kind == MM_DROP_ENERGY);
-    assert(pool.drops[0].x == 104 && pool.drops[0].y == 104);
-    assert(mm_drop_spawn(&pool, &w, dead_box) == 1 && pool.drops[1].kind == MM_DROP_MISSILE);
-    /* Pickup: energy heals up to the cap, missiles stop at the capacity. */
-    mm_health_hit(&h, &b, 30, 1); h.invulnerable = 0;
-    touch = (MmRect){110, 110, 130, 130}; away = (MmRect){0, 0, 20, 20};
+    MmDropPool pool; MmHealth h; MmWeapon w; MmRect touch = {110, 110, 130, 130}, away = {137, 110, 150, 130};
+    int i, n[MM_DROP_KIND_COUNT];
+    mm_drop_init(&pool); mm_health_init(&h); mm_weapon_init(&w);
+    /* Full of everything: nothing comes. */
+    w.missiles = w.missiles_max = 5; w.supers = w.supers_max = 0;
+    drop_counts(&pool, MM_ENEMY_ZOOMER, &h, &w, n);
+    assert(n[MM_DROP_NOTHING] == 255);
+    /* Missing energy and missiles: 55, 25 and 170 of 255, the share of the supers spread among them. */
+    h.energy = 60; w.missiles = 0;
+    drop_counts(&pool, MM_ENEMY_ZOOMER, &h, &w, n);
+    assert(n[MM_DROP_ENERGY] == 56 && n[MM_DROP_BIG_ENERGY] == 25 && n[MM_DROP_MISSILE] == 173 && n[MM_DROP_SUPER] == 0);
+    /* With supers to take, all the chances are the ones of the table; the Skree often leaves nothing. */
+    w.supers_max = 5;
+    drop_counts(&pool, MM_ENEMY_SKREE, &h, &w, n);
+    assert(n[MM_DROP_ENERGY] == 20 && n[MM_DROP_BIG_ENERGY] == 3 && n[MM_DROP_SUPER] == 5 && n[MM_DROP_MISSILE] >= 85 && n[MM_DROP_MISSILE] <= 87);
+    /* Below 30 only energy comes, and it goes on until she has 50. */
+    h.energy = 29;
+    drop_counts(&pool, MM_ENEMY_SKREE, &h, &w, n);
+    assert(n[MM_DROP_ENERGY] + n[MM_DROP_BIG_ENERGY] >= 254 && !n[MM_DROP_MISSILE] && !n[MM_DROP_SUPER]);
+    h.energy = 49; drop_counts(&pool, MM_ENEMY_WAVER, &h, &w, n); assert(!n[MM_DROP_MISSILE]);
+    h.energy = 50; drop_counts(&pool, MM_ENEMY_WAVER, &h, &w, n); assert(n[MM_DROP_MISSILE]);
+    /* Taken from 16 px away; amounts of 5, 20, 2 and 1, up to the capacities. */
+    assert(mm_drop_spawn(&pool, MM_DROP_ENERGY, 120, 120) == 0 && mm_drop_spawn(&pool, MM_DROP_BIG_ENERGY, 120, 120) == 1);
+    assert(mm_drop_spawn(&pool, MM_DROP_MISSILE, 120, 120) == 2 && mm_drop_spawn(&pool, MM_DROP_SUPER, 120, 120) == 3);
     assert(mm_drop_collect(&pool, away, &h, &w) == 0);
-    w.missiles = w.missiles_max - 1;
-    assert(mm_drop_collect(&pool, touch, &h, &w) == (1 << MM_DROP_ENERGY | 1 << MM_DROP_MISSILE));
-    assert(h.energy == 69 + MM_DROP_ENERGY_AMOUNT && w.missiles == w.missiles_max);
-    assert(mm_drop_collect(&pool, touch, &h, &w) == 0);
-    /* Without missile capacity, a missile drop is energy. */
-    w.missiles_max = 0; pool.kills = 1;
-    assert(mm_drop_spawn(&pool, &w, dead_box) >= 0);
-    for (i = 0; i < MM_DROP_MAX; ++i) if (pool.drops[i].active) assert(pool.drops[i].kind == MM_DROP_ENERGY);
+    w.missiles = 4;
+    assert(mm_drop_collect(&pool, touch, &h, &w) == (1 << MM_DROP_ENERGY | 1 << MM_DROP_BIG_ENERGY | 1 << MM_DROP_MISSILE | 1 << MM_DROP_SUPER));
+    assert(h.energy == 75 && w.missiles == 5 && w.supers == 1);
+    away.left = 135;
+    assert(mm_drop_spawn(&pool, MM_DROP_ENERGY, 120, 120) == 0 && mm_drop_collect(&pool, away, &h, &w));
     /* Drops expire; a full pool refuses more. */
-    for (i = 0; i < MM_DROP_LIFE_TICKS; ++i) mm_drop_tick(&pool);
+    for (i = 0; i < MM_DROP_MAX; ++i) assert(mm_drop_spawn(&pool, MM_DROP_ENERGY, 0, 0) == i);
+    assert(mm_drop_spawn(&pool, MM_DROP_ENERGY, 0, 0) == -1);
+    for (i = 1; i < MM_DROP_LIFE_TICKS; ++i) mm_drop_tick(&pool);
+    assert(pool.drops[0].active);
+    mm_drop_tick(&pool);
     for (i = 0; i < MM_DROP_MAX; ++i) assert(!pool.drops[i].active);
-    for (i = 0; i < MM_DROP_MAX; ++i) assert(mm_drop_spawn(&pool, &w, dead_box) == i);
-    assert(mm_drop_spawn(&pool, &w, dead_box) == -1);
-    puts("PASS drops: alternate kinds, pickup caps, expiry, full pool");
+    puts("PASS drops: original chances, low energy, reach, amounts, expiry, full pool");
+}
+
+static void effects(void) {
+    MmEffects pool;
+    int i, ended = 0, last = -1;
+    mm_effects_init(&pool);
+    assert(mm_effect_add(&pool, MM_EFFECT_DEATH, 10, 20, MM_ENEMY_SKREE) == 0);
+    for (i = 0; !ended; ++i) {
+        int frame = mm_effect_frame(&pool.effects[0]);
+        assert(frame == last || frame == last + 1);
+        last = frame;
+        ended = mm_effects_tick(&pool);
+    }
+    assert(i == 31 && last == 5 && ended == 1 && pool.effects[0].enemy == MM_ENEMY_SKREE && pool.effects[0].kind == MM_EFFECT_NONE);
+    /* An explosion takes the place of the oldest smoke; smoke waits for a free slot. */
+    for (i = 0; i < MM_EFFECT_MAX; ++i) { assert(mm_effect_add(&pool, MM_EFFECT_SMOKE, 0, 0, 0) == i); if (i < 2) mm_effects_tick(&pool); }
+    assert(mm_effect_add(&pool, MM_EFFECT_SMOKE, 0, 0, 0) == -1);
+    assert(mm_effect_add(&pool, MM_EFFECT_EXPLOSION, 0, 0, 0) == 0);
+    for (i = 0; i < 16; ++i) mm_effects_tick(&pool);
+    for (i = 1; i < MM_EFFECT_MAX; ++i) assert(pool.effects[i].kind == MM_EFFECT_NONE);
+    assert(pool.effects[0].kind == MM_EFFECT_EXPLOSION && mm_effect_frame(&pool.effects[0]) == 5);
+    puts("PASS effects: timing of the drawings, end of a death, smoke gives way");
 }
 
 static void health_rules(void) {
@@ -2631,6 +2674,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -1727,7 +1727,6 @@ static int sprite_budget(Game *g)
     mm_smoke_sprites[2] = 0xFFFF;
     for (room = 0; room < ROOM_COUNT; ++room) {
         if (!game_change_room(g, room, room_get(room)->player_initial_pos, -1)) return 1;
-        for (i = 0; i < MM_DROP_MAX; ++i) if (!g->drop_sprites[i]) failed = 1;
         for (frame = 0; frame < 120; ++frame) {
             game_update(g, (MmInput){.axis = frame < 60 ? -1 : 1, .shoot_held = 1, .shoot_pressed = frame % 10 == 0});
             count_sprites();
@@ -1740,10 +1739,9 @@ static int sprite_budget(Game *g)
     return failed;
 }
 
-/* Etapa 5.4: a shot kills a Zoomer (the crouch beam meets the 16x16 body), the dead enemy
-   leaves its small drop (the purple energy orb spinning through its original frames in PAL0)
-   on screen at the enemy centre, and touching it collects it: energy heals to the cap and
-   missiles rise to the capacity. Kills alternate energy and missile, and the third drop expires. */
+/* Etapa 5.4: a shot kills a Zoomer (the crouch beam meets the 16x16 body); it explodes for 31 ticks, with its
+   sound halfway, and leaves a drop where it was: energy when she is low, missiles when only those are missing.
+   Touching it collects it, and the third one expires. */
 static int drops_on_screen(Game *g)
 {
     int failed = 0, kill, frame, slot, dx, dy;
@@ -1762,10 +1760,11 @@ static int drops_on_screen(Game *g)
     if (!g->player.grounded) failed |= 2048;
     e = &g->enemies.enemies[slot];
     for (kill = 0; kill < 3; ++kill) {
-        int kind = kill % 2 ? MM_DROP_MISSILE : MM_DROP_ENERGY;
         int count = 0, killed = 0;
         MmDrop *drop;
         Sprite *sprite;
+        g->health.energy = kill == 1 ? g->health.energy_max : 20;
+        g->weapon.missiles = g->weapon.missiles_max - 1;
         e->active = 1; e->health = 15; e->damage = 5; e->kind = MM_ENEMY_ZOOMER;
         e->facing_left = 0; e->state = 0; e->timer = 0;
         e->x = (mm_pixel(g->player.x) + 60) * MM_UNIT; e->y = 1216 * MM_UNIT;
@@ -1780,45 +1779,50 @@ static int drops_on_screen(Game *g)
             game_update(g, (MmInput){0});
             SYS_doVBlankProcess();
             killed = !e->active;
-            if (killed && !(g->sounds & MM_SOUND_ENEMY_DEATH)) failed |= 2048;
         }
         if (!killed) { failed |= 2048; continue; }
+        /* The tick of the shot is the first one of the explosion. */
+        for (frame = 1; frame < 31; ++frame) {
+            Sprite *blast = g->effect_sprites[0];
+            if (g->effects.effects[0].kind != MM_EFFECT_DEATH || g->effects.effects[0].age != frame) failed |= 2048;
+            if (!blast || blast->definition != &explosion_sprite || blast->frameInd != mm_effect_frame(&g->effects.effects[0])) failed |= 4096;
+            if ((frame == MM_DEATH_SOUND_AGE) != ((g->sounds & MM_SOUND_ENEMY_DEATH) != 0)) failed |= 2048;
+            idle(g, 1);
+        }
+        if (g->effect_sprites[0]) failed |= 4096;
         slot = -1;
         for (frame = 0; frame < MM_DROP_MAX; ++frame) {
             if (!g->drops.drops[frame].active) continue;
             ++count;
             slot = frame;
-            if (g->drops.drops[frame].kind != kind ||
-                g->drops.drops[frame].life > MM_DROP_LIFE_TICKS || g->drops.drops[frame].life <= 0) failed |= 2048;
         }
         if (count != 1 || slot < 0) failed |= 2048;
         if (slot >= 0) {
+            int missile;
             drop = &g->drops.drops[slot];
+            missile = drop->kind == MM_DROP_MISSILE;
+            if (missile != (kill == 1) || (!missile && drop->kind > MM_DROP_BIG_ENERGY)) failed |= 2048;
             sprite = g->drop_sprites[slot];
             dx = drop->x; dy = drop->y;
-            if (!sprite ||
-                sprite->definition != (kind ? &drop_sprite : &drop_energy_sprite) ||
-                SPR_getVisibility(sprite) != AUTO_FAST ||
-                sprite->frameInd != (kind ? 0 : ((MM_DROP_LIFE_TICKS - drop->life) / 8) % 4) ||
-                sprite->x != dx - g->camera.x + 0x80 || sprite->y != dy - g->camera.y + 0x80 ||
+            if (!sprite || sprite->definition != &drop_sprite || sprite->animInd != (missile ? 2 : drop->kind) ||
+                sprite->x != dx - 8 - g->camera.x + 0x80 || sprite->y != dy - 8 - g->camera.y + 0x80 ||
                 sprite->depth >= g->sprite->depth) failed |= 4096;
             if (kill < 2) {
                 /* Pick it up: energy reaches the cap, missiles rise up to the capacity. */
-                if (!kind) g->health.energy = g->health.energy_max - 2;
-                else g->weapon.missiles = g->weapon.missiles_max - 1;
+                if (!missile) g->health.energy = g->health.energy_max - 2;
                 mm_samus_init(&g->player, dx - 20, 1184);
                 game_update(g, (MmInput){0});
                 SYS_doVBlankProcess();
-                if (drop->active || SPR_getVisibility(sprite) != HIDDEN) failed |= 8192;
+                if (drop->active || g->drop_sprites[slot]) failed |= 8192;
                 /* 8.2: each pickup has its own sound, on Samus's channel. */
-                if (g->sounds != (kind ? MM_SOUND_AMMO : MM_SOUND_ENERGY)) failed |= 8192;
-                if (!kind && g->health.energy != g->health.energy_max) failed |= 8192;
-                if (kind && g->weapon.missiles != g->weapon.missiles_max) failed |= 8192;
+                if (g->sounds != (missile ? MM_SOUND_AMMO : MM_SOUND_ENERGY)) failed |= 8192;
+                if (!missile && g->health.energy != g->health.energy_max) failed |= 8192;
+                if (missile && g->weapon.missiles != g->weapon.missiles_max) failed |= 8192;
             } else {
-                /* The third drop ages out of its 600 ticks and disappears. */
+                /* The third drop ages out of its 400 ticks and disappears. */
                 drop->life = 2;
                 idle(g, 5);
-                if (drop->active || SPR_getVisibility(sprite) != HIDDEN) failed |= 16384;
+                if (drop->active || g->drop_sprites[slot]) failed |= 16384;
             }
         }
         idle(g, 20);

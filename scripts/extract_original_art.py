@@ -46,6 +46,24 @@ RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
 RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is no rain.
 RAIN_CLUSTERS = 4
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
+# Effects and drops: drawings in the common sprite tiles ($9A:D200), as (tile, x, y, flips) from their centre, one row
+# of a sheet for each kind. The slots are the ones of the port's palettes closest to the original's colors.
+def ring(tile, size): return [(tile, x, y, flips) for x, y, flips in ((-size, -size, 0), (0, -size, 1), (-size, 0, 2), (0, 0, 3))]
+SAMUS_SLOTS = [0, 6, 2, 10, 14, 9, 15, 15, 4, 4, 13, 7, 8, 5, 3, 3]        # PAL2
+ROOM_SLOTS = [0, 3, 3, 13, 8, 4, 8, 1, 13, 13, 8, 13, 8, 8, 1, 1]         # PAL0, the entries of the status bar
+ORB_SLOTS = [0, 3, 3, 13, 8, 4, 4, 8, 13, 13, 8, 13, 8, 8, 1, 1]          # PAL0 too: a small drop with the pinks lighter
+FLASH_SLOTS = [0, 14, 2, 3, 4, 5, 6, 7, 8, 4, 14, 14, 12, 5, 6, 3]         # PAL2, for the drops that blink
+EFFECTS = ROOT / 'res/images/objects'
+EFFECT_SHEETS = {
+    'explosion': (32, [[(ring(t, 16) if t >= 0x90 else ring(t, 8) if t == 0x8A else [(t, -4, -4, 0)], SAMUS_SLOTS)
+                        for t in (0x5F, 0x8A, 0x90, 0x92, 0x94, 0x96)]]),
+    'smoke': (8, [[([(t, -4, -4, 0)], SAMUS_SLOTS) for t in (0x48, 0x49, 0x4A, 0x4B)]]),
+    'drops': (16, [
+        [([(t, -4, -4, 0)], ORB_SLOTS) for t in (0x3E, 0x3D, 0x41, 0x42)],
+        [(ring(t, 8), ROOM_SLOTS) for t in (0x44, 0x45, 0x46)] + [([(0x42, -4, -4, 0)], ORB_SLOTS)],
+        [([(0x59, -3, -9, 0), (0x5A, -3, -1, 0)], slots) for slots in (ROOM_SLOTS, FLASH_SLOTS)],
+        [([(0x69, -4, -8, 0), (0x6A, -4, 0, 0)], slots) for slots in (SAMUS_SLOTS, FLASH_SLOTS)]]),
+}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
 
@@ -225,6 +243,25 @@ def rain(rom, tile_map, frames, first):
     return image
 
 
+def effect_sheet(rom, size, rows):
+    """A sheet of cells of size x size. Tiles from 0x90 on are 16x16 and the rest 8x8, as the drawings use them."""
+    def tile(n):
+        planes = np.frombuffer(rom.data[rom.at(0x9A, 0xD200) + 32 * n:][:32], np.uint8).reshape(2, 8, 2)
+        bits = np.unpackbits(planes, axis=2).reshape(2, 8, 2, 8)
+        return bits[0, :, 0] + 2 * bits[0, :, 1] + 4 * bits[1, :, 0] + 8 * bits[1, :, 1]
+    sheet = np.zeros((len(rows) * size, max(map(len, rows)) * size), np.uint8)
+    for v, row in enumerate(rows):
+        for u, (parts, slots) in enumerate(row):
+            for n, x, y, flips in parts:
+                art = tile(n) if n < 0x90 else np.block([[tile(n), tile(n + 1)], [tile(n + 16), tile(n + 17)]])
+                art = flip(np.array(slots, np.uint8)[art], flips << 14)
+                top, left = v * size + size // 2 + y, u * size + size // 2 + x
+                clip = max(0, v * size - top)  # The nose of the missile is a pixel taller than its cell.
+                cell = sheet[top + clip:top + len(art), left:left + len(art)]
+                cell[art[clip:] > 0] = art[clip:][art[clip:] > 0]
+    return Image.fromarray(sheet, 'P')
+
+
 def solid_block(rom, kind, bts):
     """Mask of the solid pixels of a 16x16 block. Doors, air and scroll triggers are open; the rest, spikes
     and blocks that a weapon breaks included, is solid."""
@@ -292,6 +329,10 @@ if __name__ == '__main__':
         enemy_sheet(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
     for name, spec in PARTS.items():
         enemy_part(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
+    for name, spec in EFFECT_SHEETS.items():
+        sheet = effect_sheet(rom, *spec)
+        sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
+        sheet.save(EFFECTS / f'{name}.png', transparency=0)
     for name, address in BACKGROUNDS.items():
         library_background(rom, address).save(MAPS / name)
     scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])

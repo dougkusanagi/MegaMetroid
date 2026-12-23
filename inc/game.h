@@ -6,6 +6,7 @@
 #include "core/hud.h"
 #include "core/health.h"
 #include "core/drop.h"
+#include "core/effect.h"
 #include "core/enemy.h"
 #include "core/item.h"
 #include "core/bomb.h"
@@ -81,11 +82,14 @@ typedef struct {
     Sprite *charge_sprite; /* Glow at the cannon while a shot charges. */
     const char *door_prompt; /* Text on the HUD message row while Samus is at a door; NULL otherwise. */
     u16 door_prompt_ticks; /* Transient notice: 120 rendered frames, rearmed after leaving. */
-    MmDropPool drops; /* Small energy and missile drops from dead enemies (5.4). */
+    MmDropPool drops; /* Energy and ammo from dead enemies (5.4). */
+    MmEffects effects; /* Smoke and explosions. */
     MmHealth health; /* Energy, tanks and hit invulnerability (5.3); damage sources come with the enemies (5.2). */
     bool held; /* By a Yapping Maw. */
     MmEnemyPool enemies; /* Simulated enemies; art and animation arrive in 5.2. */
-    Sprite *drop_sprites[MM_DROP_MAX]; /* One per drop slot, hidden while the slot is free. */
+    Sprite *drop_sprites[MM_DROP_MAX]; /* NULL while the slot is free or off screen. */
+    Sprite *effect_sprites[MM_EFFECT_MAX]; /* The same. */
+    s16 drops_shown, effects_shown; /* How many there were in the last frame. */
     MmProgress progress; /* Collected items and abilities; lasts until a new game. */
     Sprite *item_sprites[MM_ROOM_MAX_ITEMS]; /* NULL for collected items and empty slots. */
     const char *item_message; /* Name of the item just collected, shown on the message row. */
