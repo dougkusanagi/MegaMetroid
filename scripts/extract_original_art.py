@@ -37,6 +37,10 @@ SHEETS = {
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]])}
 ROOMS = [0x93AA]
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
+# Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
+# the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
+RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
+RAIN_COLOR, RAIN_CLUSTERS = 13, 4
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
@@ -185,6 +189,34 @@ def scrolling_sky(rom, table, screens):
     return compact(image, palette)
 
 
+def rain(rom, tile_map, frames, first):
+    """The densest pieces of 4x4 tiles of the rain that do not overlap, side by side, for each of the frames.
+    Those have nearly twice its average, which makes up for the sprites that cover half of the screen."""
+    words = np.frombuffer(rom.data[rom.at(0x8A, tile_map) + 64:][:0x800], '<u2').reshape(32, 32)
+    wet = (words & 0x3FF) - first < 5
+    count = sum(np.roll(wet, (-y, -x), (0, 1)) for y in range(4) for x in range(4))[:29, :29]
+    places = []
+    for place in np.argsort(-count, axis=None, kind='stable'):
+        y, x = divmod(int(place), 29)
+        if all(abs(y - v) >= 4 or abs(x - u) >= 4 for v, u in places):
+            places.append((y, x))
+        if len(places) == RAIN_CLUSTERS:
+            break
+    sheet = np.zeros((32, 5 * RAIN_CLUSTERS * 32), np.uint8)
+    for frame in range(5):
+        address = rom.at(0x87, rom.word(0x87, frames + 4 * frame + 2))
+        planes = np.frombuffer(rom.data[address:address + 80], np.uint8).reshape(5, 8, 2)
+        dots = np.unpackbits(planes, axis=2).reshape(5, 8, 2, 8).min(axis=2) == 0  # Color 3 is no rain.
+        for k, (y, x) in enumerate(places):
+            for v, u in np.ndindex(4, 4):
+                word, left = int(words[y + v, x + u]), ((frame * RAIN_CLUSTERS + k) * 4 + u) * 8
+                if wet[y + v, x + u]:
+                    sheet[v * 8:v * 8 + 8, left:left + 8] = flip(dots[(word & 0x3FF) - first], word & 0xC000) * RAIN_COLOR
+    image = Image.fromarray(sheet, 'P')
+    image.putpalette([0] * 3 * RAIN_COLOR + [144] * 3 + [0] * 3 * (15 - RAIN_COLOR))
+    return image
+
+
 def solid_block(rom, kind, bts):
     """Mask of the solid pixels of a 16x16 block. Doors, air and scroll triggers are open; the rest, spikes
     and blocks that a weapon breaks included, is solid."""
@@ -233,8 +265,9 @@ if __name__ == '__main__':
     for name, address in BACKGROUNDS.items():
         library_background(rom, address).save(MAPS / name)
     scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])
+    rain(rom, *RAIN[1:]).save(MAPS / RAIN[0], transparency=0)
     for header in ROOMS:
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)
         solid.save(MAPS / f'original-{header:04X}-solid.png')
-    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds and {len(ROOMS)} rooms')
+    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds, the rain and {len(ROOMS)} rooms')

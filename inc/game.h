@@ -67,6 +67,8 @@ typedef struct {
     s16 sky_row; /* First row of the sky in the plane; -1 before the first. */
     u16 sky_drift[5]; /* Of each speed, in 1/256 px; the whole sky is 256 px wide. */
     u16 lightning; /* Ticks into its cycle. */
+    s16 rain_speed; /* Sideways, picked when she enters the room. */
+    u16 rain_x, rain_y, rain_frame, rain_ticks; /* Of the whole pattern; ticks left of its frame. */
     Sprite *sprite;
     MmWeapon weapon;
     Sprite *beam_sprites[MM_BEAM_COUNT];

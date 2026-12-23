@@ -10,6 +10,23 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 14:42:00 −03:00 (America/Sao_Paulo) — Chuva no Landing Site
+
+### Adicionado
+
+- Chuva no Landing Site, com o desenho, a velocidade e a direção sorteada da ROM original. Ela cai na frente do céu, da
+  nave e do terreno.
+
+### Validação
+
+- Desenho decodificado da ROM e conferido com as capturas arquivadas do original: 298 dos 319 pontos claros coincidem.
+- Teste novo na ROM: os 35 sprites caem 6 px por quadro, andam de lado a uma das velocidades do original, chegam à
+  memória de vídeo e não aparecem em outra sala.
+- Núcleo no host, smoke completo no BlastEm (GDB, acelerado, sem áudio, headless) e `--capture-scenes`: PASS. Landing Site
+  sem quadros perdidos nos seis cenários; no máximo 42 de 64 sprites por quadro e 10 de 16 por linha.
+- Limites: um só tom, atrás da Samus (B27).
+- Capturas em `docs/capturas/2026-12-23-landing-site-chuva.png`.
+
 ## 2026-12-23 14:05:00 −03:00 (America/Sao_Paulo) — Landing Site fiel à ROM original
 
 ### Corrigido

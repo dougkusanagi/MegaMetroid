@@ -249,7 +249,16 @@ editada anterior. O manifesto registra a prancha, checksum e recorte
 (4615,1,2304,1248). O azul da prancha é transparência, não a cor do céu.
 
 O fundo de 256×1280 vem dos cinco mapas de tiles do céu na ROM (`original-sky-91F8.png`, gerado por
-`extract_original_art.py`), com os cinzas vistos na tela do original; ver o ADR 0006. Não há chuva.
+`extract_original_art.py`), com os cinzas vistos na tela do original; ver o ADR 0006.
+
+**Chuva.** No original é uma terceira camada (BG3), somada à imagem; o Mega Drive só tem duas. O porte usa 35 sprites
+de 32×32 (`render_rain` em `src/game.c`), escritos direto nas entradas 29 a 63 da tabela de sprites, depois das do SGDK.
+Por virem por último, são os primeiros a sumir numa linha cheia. Em salas com céu, o SGDK fica com as entradas 0 a 28;
+se passar disso, a chuva não aparece naquele quadro. O desenho (`original-rain.png`) são os quatro trechos mais densos do
+mapa de tiles da ROM, com os cinco quadros da animação: cerca de 1.560 pontos por tela, contra 1.700 no original.
+Medidos no original: 6 px por quadro para baixo e ±4 ou ±6 px para o lado, sorteados ao entrar na sala, presos à tela e
+não à sala. A cor é a entrada 13 da PAL0, reservada pelo HUD. Não foi reproduzido o deslocamento de um quadro que o
+original aplica quando a câmera muda de velocidade.
 
 As portas usam o primeiro quadro fechado de `doors_door_r00`, espelhado na
 parede direita: (0,608), (0,1120), (2272,352), (2272,1120). A nave usa

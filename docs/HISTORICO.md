@@ -990,3 +990,9 @@ próprio, que só roda quando a sala tem alguma. Restam o som e as cores exatas 
 limite de DMA do smoke nos saltos passou de 2.048 para 2.816 bytes por isso; o pico medido foi 2.120. Nos cenários do
 Landing Site, a menor folga por quadro caiu de 30 para 20 linhas de varredura, sem quadro perdido. O alto da
 parede esquerda, a nave, o teto e os blocos foram copiados dos dados da ROM; os demais tetos inclinados, não (B24).
+
+**B25 Chuva do Landing Site** ✅ (2026-12-23). Pedido do usuário: simular a chuva com outra técnica. Foram avaliadas a troca
+de cores da paleta (sem entradas livres) e pontos desenhados nos tiles do céu (1 a 1,5 KB de DMA por quadro, e só sobre o
+céu). Ficaram sprites de 32×32 escritos depois dos do SGDK: custam 280 bytes de DMA e cobrem o terreno. A primeira versão
+reescrevia os quatro campos de cada sprite, e a menor folga caiu de 20 para 2 linhas de varredura; agora só a posição muda
+por quadro, e a folga é de 9. Um travamento do smoke durante o trabalho era do teste novo, que estourava a pilha.

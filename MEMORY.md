@@ -16,3 +16,4 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - Heap livre é ~18 KB: tileset compactado grande não carrega (descompacta na heap); o `fg` das salas usa `NONE`. O mapa salvo de Crateria está 5 telas à esquerda das coordenadas de `rooms/world.json`, e a grade de blocos dele começa em (6, 1) px.
 - As coordenadas de inimigos na ROM original são centros e as caixas são raios; as salas 92B3 e 92FD do porte coincidem com as da ROM sem deslocamento.
 - Captura do original com a câmera ou a Samus reposicionada à força não serve de referência do fundo: o jogo só atualiza as linhas perto da câmera, e o resto é sobra. Confira com os dados da ROM.
+- A pilha do SGDK tem 2.560 bytes: vetores locais grandes nos testes da ROM (256 bytes já bastaram) travam o smoke com timeout do GDB. Declare-os `static`.

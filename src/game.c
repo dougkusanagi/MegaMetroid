@@ -509,6 +509,75 @@ static void sync_lightning(Game *g)
     PAL_setColors(16 + 6, colors, 2, DMA_QUEUE);
 }
 
+/* The rain of the Landing Site. The original has a third layer for it; here it is a set of hardware sprites
+   written after the ones of the engine, so a line with too many loses rain first. It covers the terrain too,
+   and like the original it is fixed to the screen: 6 px down and 4 or 6 px sideways a tick. Each sprite
+   wraps on its own, under the status bar and past the sides. */
+#define RAIN_COLUMNS 5
+#define RAIN_ROWS (VIEW_HEIGHT / 32)
+#define RAIN_SPRITES (RAIN_COLUMNS * RAIN_ROWS)
+#define RAIN_FIRST (64 - RAIN_SPRITES) /* The engine keeps the entries below it. */
+#define RAIN_SPACING 58
+#define RAIN_WIDTH (RAIN_COLUMNS * RAIN_SPACING) /* The screen and a sprite. */
+#define RAIN_FRAMES 5
+#define RAIN_FRAME_TICKS 10
+
+/* Everything but the positions: it only changes with the frame. */
+static void draw_rain(const Game *g, u16 frame)
+{
+    VDPSprite *sprite = &vdpSpriteCache[RAIN_FIRST];
+    u16 i, tile = TILE_USER_INDEX + g->room->tileset_fg->numTile + g->room->tileset_bg->numTile + frame * 4 * 16;
+    for (i = 0; i < RAIN_SPRITES; ++i, ++sprite) {
+        sprite->size = SPRITE_SIZE(4, 4);
+        sprite->link = i < RAIN_SPRITES - 1 ? RAIN_FIRST + 1 + i : 0;
+        sprite->attribut = TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, tile + (i & 3) * 16);
+    }
+}
+
+static void start_rain(Game *g)
+{
+    static const s16 speeds[4] = {6, -6, 4, -4};
+    g->rain_speed = speeds[random() & 3];
+    g->rain_x = g->rain_y = g->rain_frame = 0;
+    g->rain_ticks = RAIN_FRAME_TICKS;
+    draw_rain(g, 0);
+}
+
+static void render_rain(Game *g)
+{
+    VDPSprite *sprite = vdpSpriteCache;
+    u16 row, i, x, y;
+    g->rain_y += 6;
+    if (g->rain_y >= VIEW_HEIGHT) g->rain_y -= VIEW_HEIGHT;
+    g->rain_x += g->rain_speed;
+    if ((s16)g->rain_x < 0) g->rain_x += RAIN_WIDTH;
+    else if (g->rain_x >= RAIN_WIDTH) g->rain_x -= RAIN_WIDTH;
+    if (!--g->rain_ticks) {
+        g->rain_ticks = RAIN_FRAME_TICKS;
+        if (++g->rain_frame == RAIN_FRAMES) g->rain_frame = 0;
+        draw_rain(g, g->rain_frame);
+    }
+    while (sprite->link) ++sprite; /* The engine writes its entries in order. */
+    if (sprite >= &vdpSpriteCache[RAIN_FIRST]) return;
+    sprite->link = RAIN_FIRST;
+    sprite = &vdpSpriteCache[RAIN_FIRST];
+    y = g->rain_y + 0x80;
+    for (row = 0; row < RAIN_ROWS; ++row) {
+        x = g->rain_x + 0x80 - 32;
+        if (row & 1) x += RAIN_SPACING / 2;
+        for (i = 0; i < RAIN_COLUMNS; ++i, ++sprite) {
+            if (x >= RAIN_WIDTH + 0x80 - 32) x -= RAIN_WIDTH;
+            sprite->y = y;
+            sprite->x = x;
+            x += RAIN_SPACING;
+        }
+        y += 32;
+        if (y >= VIEW_HEIGHT + 0x80) y -= VIEW_HEIGHT;
+    }
+    DMA_queueDmaFast(DMA_VRAM, &vdpSpriteCache[RAIN_FIRST], VDP_SPRITE_TABLE + RAIN_FIRST * sizeof(VDPSprite),
+                     RAIN_SPRITES * sizeof(VDPSprite) / 2, 2);
+}
+
 static void draw_sky_row(const Game *g, u16 row, TransferMethod method)
 {
     const u16 *tiles = &g->room->sky->tilemap[row * 32];
@@ -785,6 +854,7 @@ static void render(Game *g)
     draw_hud(g, FALSE);
     draw_map(g, FALSE);
     SPR_update();
+    if (g->room->sky) render_rain(g);
 #if MM_DEBUG_OVERLAY
     draw_debug_overlay(g);
 #endif
@@ -850,7 +920,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
    setup from queuing data across buffer resizing; interrupts are off around the call. */
 bool game_room_fits_vram(const room_def *room)
 {
-    return room->tileset_fg->numTile + room->tileset_bg->numTile <= TILE_USER_LENGTH - MM_HUD_TILE_COUNT;
+    return room->tileset_fg->numTile + room->tileset_bg->numTile + (room->sky ? rain_tiles.numTile : 0) <= TILE_USER_LENGTH - MM_HUD_TILE_COUNT;
 }
 
 /* The full 32x64 frame of a horizontal door is foreground, including the
@@ -933,6 +1003,10 @@ static bool load_room_maps(Game *g)
     if (g->foreground) MAP_setDataPatchCallback(g->foreground, patch_map);
     tile += g->room->tileset_fg->numTile;
     VDP_loadTileSet(g->room->tileset_bg, tile, CPU);
+    if (g->room->sky) {
+        VDP_loadTileSet(&rain_tiles, tile + g->room->tileset_bg->numTile, CPU);
+        start_rain(g);
+    }
     /* Each line of a sky scrolls on its own. */
     VDP_setScrollingMode(g->room->sky ? HSCROLL_LINE : HSCROLL_PLANE, VSCROLL_PLANE);
     g->sky_row = -1;

@@ -69,6 +69,7 @@ extern const SpriteDefinition alcoon_sprite;
 extern const SpriteDefinition maw_sprite;
 extern const SpriteDefinition maw_body_sprite;
 extern const SpriteDefinition fireball_sprite;
+extern const TileSet rain_tiles;
 extern const SpriteDefinition drop_energy_sprite;
 extern const SpriteDefinition drop_sprite;
 extern const SpriteDefinition items_sprite;

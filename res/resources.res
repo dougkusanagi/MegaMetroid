@@ -56,6 +56,9 @@ SPRITE alcoon_sprite "images/enemies/alcoon.png" 5 7 NONE 0 NONE
 SPRITE maw_sprite "images/enemies/maw.png" 6 6 NONE 0 NONE
 SPRITE maw_body_sprite "images/enemies/maw_body.png" 2 2 NONE 0 NONE
 SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE
+# Rain of the Landing Site (scripts/extract_original_art.py): five frames of four 32x32 sprites, tiles in the
+# order of a sprite.
+TILESET rain_tiles "images/maps/crateria/original-rain.png" NONE NONE COLUMN
 # Drops (scripts/build_drop_sprite.py): the energy orb is the original purple small health pickup
 # animated through its four frames in the room PAL0; the missile orb (frame 0) is still provisional.
 SPRITE drop_energy_sprite "images/objects/drops_energy.png" 1 1 FAST 0 NONE

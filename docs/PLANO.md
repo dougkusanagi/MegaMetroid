@@ -38,7 +38,7 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 1. **Fechar o marco A:** novo playtest do usuário. O de 2026-12-23 aprovou o som e apontou os inimigos e o fundo das
    cavernas, corrigidos no mesmo dia; as quatro Yapping Maws da Crateria 3 também entraram. Depois, ele apontou o
-   céu repetido do Landing Site, corrigido com a nave, os blocos de bomba e as cores (ADR 0006).
+   céu repetido do Landing Site, corrigido com a nave, os blocos de bomba e as cores (ADR 0006); depois entrou a chuva (B25).
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
 

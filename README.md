@@ -23,7 +23,7 @@ Histórico de correções, melhorias e adições: [`CHANGELOG.md`](CHANGELOG.md)
 
 O Landing Site usa a arte nova de Crateria: paredes e vegetação restauradas,
 quatro portas azuis fechadas e a nave. O céu é o da ROM original, com as cinco telas de altura, as faixas de nuvens que
-deslizam e os relâmpagos; falta a chuva. Blocos de bomba fecham a passagem sob a torre, como no original.
+deslizam, os relâmpagos e a chuva. Blocos de bomba fecham a passagem sob a torre, como no original.
 As portas azuis abrem com um tiro e só deixam passar depois de terminar a abertura; a porta
 do outro lado já fica aberta quando Samus chega. A tampa usa os cinco quadros originais da
 abertura. O jogo começa em cima da nave. Na escotilha dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
