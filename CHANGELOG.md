@@ -10,6 +10,23 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 13:44:00 −03:00 (America/Sao_Paulo) — Yapping Maws na Crateria 3
+
+### Adicionado
+
+- Yapping Maw, nas quatro posições da ROM original da Crateria 3: a planta lança a cabeça em arco até 64 px, agarra a
+  Samus sem tirar energia, recolhe e a solta cerca de um segundo depois. Presa, a Samus só pode atirar. O gelo e a morte
+  da planta também a soltam.
+
+### Validação
+
+- Núcleo no host: alcance nas quatro direções, tempo de captura, distâncias mínima e máxima, gelo e morte; em 109 posições
+  da sala real, a Samus nunca termina dentro de uma parede.
+- Smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS. No máximo 17 sprites por quadro e 8 por linha.
+- Quadros perdidos em 300, no pior caso de cada sala: 5 na Crateria 3 (antes 0) e 6 na Crateria 4 (antes 4); ver B19.
+- Tempos e curva vêm do disassembly público; não foram medidos quadro a quadro no original.
+- Capturas de antes e depois em `docs/capturas/2026-12-23-yapping-maw.png`.
+
 ## 2026-12-23 13:23:00 −03:00 (America/Sao_Paulo) — Crateria 2 real, com Alcoons
 
 ### Adicionado

@@ -22,7 +22,7 @@ assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
 assert rooms[0]['scroll'] == 512 and rooms[1]['scroll'] == 0 and rooms[2]['scroll'] == 0 and rooms[3]['scroll'] == 0
 assert len(rooms[0]['doors']) == 4 and len(rooms[0]['zones']) == 2
 assert rooms[2]['node'] == '92B3' and len(rooms[2]['doors']) == 2 and len(rooms[2]['zones']) == 1
-assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5]  # Wavers; the original's population
+assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5, 6, 6, 6, 6]  # Wavers and Yapping Maws; the original's population
 assert sorted(e[0] for e in rooms[3]['enemies']) == [1] * 11 + [2] * 3 + [3] * 2
 assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 1
 assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.

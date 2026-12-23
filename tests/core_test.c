@@ -2346,6 +2346,82 @@ static void enemy_waver(void) {
     puts("PASS Waver: 1.5 px/tick on a wave, spins at its ends, turns at walls and bounces off floors");
 }
 
+/* Yapping Maw: throws its head at Samus up to 64 px away, holds her without damage, through open space only,
+   and lets her go 65 ticks after it is back home. */
+static void enemy_maw(void) {
+    static MmEnemyPool pool;
+    MmEnemy *e = &pool.enemies[0];
+    MmBody player;
+    int i, side, out, back, far, held;
+    enemy_values(MM_ENEMY_MAW, 1600, 0, 32, 32);
+    reset();
+    mm_enemy_pool_init(&pool);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_MAW, 200, 100, 0) == 0 && e->back == 4);
+    mm_samus_init(&player, 0, 0);
+    for (side = 0; side < 4; ++side) { /* Right, left, below and above; 60 px from center to center. */
+        static const int at[4][3] = {{60, 0, 2}, {-60, 0, 6}, {0, 60, 4}, {0, -60, 0}};
+        int cx = 216 + at[side][0] - (player.hitbox.left + player.hitbox.right) / 2;
+        int cy = 116 + at[side][1] - (player.hitbox.top + player.hitbox.bottom) / 2;
+        mm_enemy_pool_init(&pool);
+        mm_enemy_spawn(&pool, MM_ENEMY_MAW, 200, 100, 0);
+        player.x = cx * MM_UNIT; player.y = cy * MM_UNIT;
+        for (i = out = back = far = held = 0; i < 400; ++i) {
+            int dx, dy, d;
+            mm_enemy_tick(&world, &player, &pool, NULL);
+            if (mm_maw_hold(&world, &player, &pool)) ++held;
+            else if (held) break;
+            dx = mm_pixel(e->x) - 200; dy = mm_pixel(e->y) - 100;
+            d = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+            if (d > far) { far = d; out = i; }
+            if (e->state == MM_MAW_ATTACK) { back = i; assert(e->back == at[side][2]); }
+            if (held) { /* Her center stays in the pincers. */
+                static const int grip[8][2] = {{0, -16}, {8, -8}, {16, 0}, {8, 8}, {0, 16}, {-8, 8}, {-16, 0}, {-8, -8}};
+                assert(mm_pixel(player.x) + (player.hitbox.left + player.hitbox.right) / 2 == mm_pixel(e->x) + 16 + grip[e->back][0]);
+                assert(mm_pixel(player.y) + (player.hitbox.top + player.hitbox.bottom) / 2 == mm_pixel(e->y) + 16 + grip[e->back][1]);
+            }
+        }
+        printf("maw side %d: far %d at %d, back at %d, held %d until %d\n", side, far, out, back, held, i);
+        assert(far >= 48 && far <= 68 && back > out && back < 100 && held > MM_MAW_COOL_TICKS && i < 400);
+        assert(e->state == MM_MAW_WAIT && e->rest > 0 && abs(mm_pixel(e->x) - 200) <= 6 && abs(mm_pixel(e->y) - 100) <= 6);
+        assert(!mm_maw_hold(&world, &player, &pool));
+    }
+    /* Too close or too far: it waits. */
+    player.x = 210 * MM_UNIT; player.y = 90 * MM_UNIT;
+    for (i = 0; i < 100; ++i) { mm_enemy_tick(&world, &player, &pool, NULL); assert(e->state == MM_MAW_WAIT && !mm_maw_hold(&world, &player, &pool)); }
+    player.x = 360 * MM_UNIT;
+    for (i = 0; i < 100; ++i) { mm_enemy_tick(&world, &player, &pool, NULL); assert(e->state == MM_MAW_WAIT); }
+    /* Ice makes it let go, and so does its death. */
+    for (side = 0; side < 2; ++side) {
+        mm_enemy_pool_init(&pool);
+        mm_enemy_spawn(&pool, MM_ENEMY_MAW, 200, 100, 0);
+        player.x = 256 * MM_UNIT; player.y = 92 * MM_UNIT;
+        for (i = held = 0; i < 200 && !held; ++i) { mm_enemy_tick(&world, &player, &pool, NULL); held = mm_maw_hold(&world, &player, &pool); }
+        assert(held && mm_enemy_hurt(e, side ? 1600 : 1, !side) == side && !mm_maw_hold(&world, &player, &pool));
+    }
+    /* In the real room, from every place around each one, she never ends inside a wall. */
+    {
+        static const short homes[4][3] = {{0x408, 0x38, 0}, {0x2F8, 0xC8, 1}, {0x1F8, 0x38, 0}, {0x108, 0xC8, 1}};
+        MmWorld room = {&real_map_3[0][0], 160, 32, 0, 0};
+        int k, dx, dy, tries = 0, caught = 0;
+        for (k = 0; k < 4; ++k) for (dx = -100; dx <= 100; dx += 20) for (dy = -100; dy <= 100; dy += 20) {
+            mm_samus_init(&player, homes[k][0] + dx - 8, homes[k][1] + dy - 24);
+            if (mm_blocked(&room, &player, mm_pixel(player.x), mm_pixel(player.y))) continue;
+            ++tries;
+            mm_enemy_pool_init(&pool);
+            mm_enemy_spawn(&pool, MM_ENEMY_MAW, homes[k][0] - 16, homes[k][1] - 16, homes[k][2]);
+            for (i = held = 0; i < 200; ++i) {
+                mm_enemy_tick(&room, &player, &pool, NULL);
+                held |= mm_maw_hold(&room, &player, &pool);
+                assert(!mm_blocked(&room, &player, mm_pixel(player.x), mm_pixel(player.y)));
+            }
+            caught += held;
+        }
+        printf("maw room: %d of %d places caught\n", caught, tries);
+        assert(tries > 100 && caught > 20);
+    }
+    puts("PASS Yapping Maw: reaches 64 px, holds Samus without damage and lets her go; ice and death free her");
+}
+
 /* The first Alcoon of room 93AA: inside the pillar until Samus comes near, out through its top, a few
    steps, three fireballs, and back in when it gets too far from it. */
 static void enemy_alcoon(void) {
@@ -2464,6 +2540,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

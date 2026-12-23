@@ -53,6 +53,8 @@ SPRITE skree_sprite "images/enemies/skree.png" 3 4 NONE 0 NONE
 SPRITE ripper_sprite "images/enemies/ripper.png" 3 2 NONE 0 NONE
 SPRITE waver_sprite "images/enemies/waver.png" 4 3 NONE 0 NONE
 SPRITE alcoon_sprite "images/enemies/alcoon.png" 5 7 NONE 0 NONE
+SPRITE maw_sprite "images/enemies/maw.png" 6 6 NONE 0 NONE
+SPRITE maw_body_sprite "images/enemies/maw_body.png" 2 2 NONE 0 NONE
 SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE
 # Drops (scripts/build_drop_sprite.py): the energy orb is the original purple small health pickup
 # animated through its four frames in the room PAL0; the missile orb (frame 0) is still provisional.

@@ -13,10 +13,10 @@ Impressões de playtest do usuário também entram aqui.
 | B13 | baixa | Cores do gelo e da onda, desenho do tiro carregado, largura da onda e escolha dos sons são do porte; falta referência do original | 4.4 | `HISTORICO.md`, 4.4 |
 | B14 | baixa | O alarme sonoro de pouca energia não toca: o canal 2 já leva o giro e as coletas | 8.2 | `HISTORICO.md`, 3.3 |
 | B15 | baixa | A tela de título não tem música: a faixa original do título não está no projeto. O fim de jogo não tem a animação da morte da Samus | 8.3 | `HISTORICO.md`, 8.3 |
-| B16 | média | A Crateria 3 não tem as quatro Yapping Maws do original (plantas presas ao teto e ao chão que agarram a Samus): faltam a arte e o comportamento | 5.2 | ROM original, população da `92B3` |
 | B17 | baixa | O Skree não solta os quatro fragmentos ao enterrar e ao morrer, nem tem os sons do mergulho e do impacto | 5.2 | Disassembly público |
 | B18 | baixa | O Ripper sai marrom-rosado em vez de laranja: a PAL1 da `92FD` não tem entrada livre | 5.2 | ADR 0004 |
-| B19 | baixa | Quadros perdidos em 300, sempre em salto giratório atirando sem parar: 4 entre os Zoomers do fundo da `92FD`, 1 sob os Skrees e 1 entre os Alcoons da `93AA` | 5.5 | Smoke, cenários 7, 9 e 10 |
+| B19 | baixa | Quadros perdidos em 300, sempre em salto giratório atirando sem parar: 6 entre os Zoomers do fundo da `92FD`, 5 na `92B3` com a Yapping Maw e os Wavers em cena, 1 sob os Skrees e 1 entre os Alcoons da `93AA` | 5.5 | Smoke, cenários 7 a 10 |
 | B20 | média | A sala `93AA` guarda a bomba de força no original. A arma não existe no porte; no pedestal há um tanque de mísseis, e a sala reúne as melhorias provisórias | B | ROM original, itens da `93AA` |
 | B21 | baixa | As garras presas ao teto da `93AA` são sólidas, mas não ferem a Samus (no original são blocos de espinho) | B | ROM original, blocos da `93AA` |
 | B22 | baixa | O Alcoon não tem os sons de sair do chão e de cuspir fogo | 5.2 | Disassembly público |
+| B23 | baixa | A Yapping Maw não tem o som do ataque, e as cores dela na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |

@@ -268,6 +268,124 @@ static void fireballs(const MmWorld *w, MmEnemyPool *pool)
     }
 }
 
+/* Magnitude of the original's 16-bit sine, upper byte, for a quarter of a turn. */
+static const unsigned char sines[65] = {
+    0, 3, 6, 9, 12, 15, 18, 21, 24, 28, 31, 34, 37, 40, 43, 46, 48, 51, 54, 57, 60, 63, 65, 68, 71, 73, 76, 78,
+    81, 83, 85, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 109, 111, 112, 114, 115, 117, 118, 119, 120, 121,
+    122, 123, 124, 124, 125, 126, 126, 127, 127, 127, 127, 127, 127
+};
+/* 16.16 speeds of the maw's swing, faster each tick; the original's table, with its two odd entries. */
+static const int swing_speeds[] = {
+    0, 265, 795, 1590, 2650, 3975, 5565, 7420, 9540, 11925, 14575, 17490, 20670, 24115, 27825, 31800, 36040,
+    40545, 45315, 50350, 55650, 61215, 1509, 70836, 77196, 83821, 90711, 97866, 105286, 112971, 120921, 129136,
+    135312, 144057, 153067, 162342, 171882, 181687, 191757, 199788, 210388, 221253, 232383, 243778, 255438,
+    265059, 277249, 289704, 302424, 315409, 263123, 339870, 353650, 367695, 382005, 394276, 409116, 424221,
+    439591, 455226, 468822, 484987, 501417, 518112, 532768, 549993, 567483, 585238, 600954, 619239, 637789,
+    591068, 673380, 692725, 712335
+};
+#define SWING_SPEEDS ((int)(sizeof swing_speeds / sizeof *swing_speeds))
+
+/* radius * -sin(angle), 256 to a turn: screen coordinates grow downward. Even, rounded down as the original's. */
+static int sine(int angle, int radius)
+{
+    int k = (256 - angle) & 0xFF, half = k & 0x7F;
+    int product = (short)sines[half > 64 ? 128 - half : half] * (short)radius;
+    return k > 128 ? -((product + 255) >> 8) * 2 : (product >> 8) * 2;
+}
+
+static int cosine(int angle, int radius) { return sine(angle - 64, radius); }
+
+static int absolute(int v) { return v < 0 ? -v : v; }
+
+/* Angle of (dx, dy) in 256ths of a turn, counterclockwise from the right; straight lines between octants. */
+static int angle_of(int dx, int dy)
+{
+    int x = absolute(dx), y = absolute(dy), angle;
+    if (!x && !y) return 0;
+    angle = x >= y ? y * 32 / x : 64 - x * 32 / y;
+    if (dx < 0) angle = 128 - angle;
+    return (dy > 0 ? -angle : angle) & 0xFF;
+}
+
+/* The segments and the head on their arc: each one is a quarter further along the swing than the one before. */
+static void maw_pose(MmEnemy *e)
+{
+    int k, quarter = (e->swing >> 16) >> 2, turn = e->aim >= 128 ? quarter : -quarter;
+    int origin_x = cosine(128, e->length), origin_y = sine(128, e->length >> 1);
+    for (k = 1; k <= MM_MAW_SEGMENTS; ++k) {
+        int angle = 128 + k * turn, x = cosine(angle, e->length) - origin_x, y = sine(angle, e->length >> 1) - origin_y;
+        y += sine(e->aim, x);
+        x += cosine(e->aim, x) - cosine(0, x);
+        if (k < MM_MAW_SEGMENTS) { e->joints[k][0] = (signed char)x; e->joints[k][1] = (signed char)y; }
+        else { e->x = e->home_x + x * MM_UNIT; e->y = e->home_y + y * MM_UNIT; }
+    }
+}
+
+static void maw(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int dx, dy, distance;
+    (void)w;
+    if (e->rest >= 0) --e->rest;
+    if (e->state == MM_MAW_WAIT) {
+        dx = mm_pixel(player->x) + (player->hitbox.left + player->hitbox.right) / 2 - mm_pixel(e->x) - 16;
+        dy = mm_pixel(player->y) + (player->hitbox.top + player->hitbox.bottom) / 2 - mm_pixel(e->y) - 16;
+        if (absolute(dx) >= MM_MAW_SIGHT || absolute(dy) >= MM_MAW_SIGHT) return;
+        e->aim = (short)angle_of(dx, dy);
+        distance = cosine(e->aim, absolute(dx)) * (dx < 0 ? -1 : 1) + sine(e->aim, absolute(dy)) * (dy < 0 ? -1 : 1);
+        if (distance < MM_MAW_BLIND) { e->rest = MM_MAW_REST_TICKS; return; }
+        if (distance >= MM_MAW_SIGHT) return;
+        e->length = (short)((distance < MM_MAW_REACH ? distance : MM_MAW_REACH) >> 1);
+        e->back = ((64 - e->aim + 16) & 0xFF) >> 5;
+        e->swing = e->step = 0;
+        e->age = -1;
+        e->state = MM_MAW_ATTACK;
+    } else if (e->state == MM_MAW_ATTACK) {
+        maw_pose(e);
+        /* The table goes out with its first half and back with the second, from where it is. */
+        e->swing += e->turns ? -swing_speeds[e->step] : swing_speeds[e->step];
+        if (e->step < SWING_SPEEDS - 1) ++e->step;
+        if (e->swing < 0) {
+            e->state = MM_MAW_COOL;
+            e->rest = MM_MAW_REST_TICKS;
+            e->timer = MM_MAW_COOL_TICKS;
+            e->turns = 0;
+            /* From the side it turns home in two steps. */
+            e->back = e->back == 2 ? (e->facing_left ? 1 : 3) : e->back == 6 ? (e->facing_left ? 7 : 5) : e->facing_left ? 0 : 4;
+            e->age = 7;
+        } else if (e->swing >= 128 << 16) { e->swing = 128 << 16; e->turns = 1; }
+    } else {
+        if ((e->back & 1) && e->timer <= MM_MAW_COOL_TICKS - 4) { e->back = e->facing_left ? 0 : 4; e->age = 7; }
+        if (--e->timer <= 0) { e->state = MM_MAW_WAIT; e->holding = 0; e->rest = MM_MAW_REST_TICKS; }
+    }
+}
+
+int mm_maw_hold(const MmWorld *w, MmBody *player, MmEnemyPool *pool)
+{
+    static const signed char grip[8][2] = {{0, -16}, {8, -8}, {16, 0}, {8, 8}, {0, 16}, {-8, 8}, {-16, 0}, {-8, -8}};
+    int i, held = 0;
+    if (!pool->maws) return 0;
+    for (i = 0; i < pool->count && !held; ++i) {
+        MmEnemy *e = &pool->enemies[i];
+        MmRect r, body;
+        if (e->kind != MM_ENEMY_MAW || !e->active || e->frozen || !e->awake) continue;
+        if (!e->holding) {
+            if (e->rest >= 0 || e->state == MM_MAW_WAIT) continue;
+            r = mm_enemy_rect(e);
+            body.left = mm_pixel(player->x) + player->hitbox.left; body.right = mm_pixel(player->x) + player->hitbox.right;
+            body.top = mm_pixel(player->y) + player->hitbox.top; body.bottom = mm_pixel(player->y) + player->hitbox.bottom;
+            if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top) continue;
+            e->holding = 1;
+        }
+        held = 1;
+        player->spin_jumping = 0;
+        player->vx = e->x + (16 + grip[e->back][0] - (player->hitbox.left + player->hitbox.right) / 2) * MM_UNIT - player->x;
+        player->vy = e->y + (16 + grip[e->back][1] - (player->hitbox.top + player->hitbox.bottom) / 2) * MM_UNIT - player->y;
+        mm_move(w, player);
+        player->vx = player->vy = player->speed = player->run_extra = 0;
+    }
+    return held;
+}
+
 /* The original header gives radii, so its 8x12 Skree is 16x24 pixels. */
 const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
     {walker, 10, 10, {0, 0, 16, 16}, MM_ENEMY_WALK_SPEED},
@@ -275,14 +393,15 @@ const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
     {skree, 15, 10, {0, 0, 16, 24}, 0},
     {ripper, 200, 5, {0, 0, 16, 8}, MM_RIPPER_SPEED},
     {alcoon, 200, 50, {0, 0, 16, 48}, 0},
-    {waver, 30, 10, {0, 0, 16, 16}, MM_WAVER_SPEED}
+    {waver, 30, 10, {0, 0, 16, 16}, MM_WAVER_SPEED},
+    {maw, 1600, 0, {0, 0, 32, 32}, 0}
 };
 
 void mm_enemy_pool_init(MmEnemyPool *pool)
 {
     int i;
     pool->count = 0;
-    pool->flying = 0;
+    pool->flying = pool->maws = 0;
     pool->random = 0x61;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) pool->fireballs[i].active = 0;
 }
@@ -291,6 +410,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
 {
     MmEnemy *e;
     const MmEnemyDef *def;
+    int i;
     if (pool->count >= MM_ENEMY_MAX || kind < 0 || kind >= MM_ENEMY_KIND_COUNT) return -1;
     def = &mm_enemy_defs[kind];
     e = &pool->enemies[pool->count];
@@ -309,6 +429,13 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
     e->home_y = e->y;
     e->land_y = -1;
     e->spit = 0;
+    e->swing = e->length = e->aim = e->step = e->holding = e->rest = 0;
+    for (i = 0; i < MM_MAW_SEGMENTS; ++i) e->joints[i][0] = e->joints[i][1] = 0;
+    if (kind == MM_ENEMY_MAW) { /* On the floor, facing up, or on the ceiling. */
+        e->facing_left = param != 0;
+        e->back = param ? 0 : 4;
+        ++pool->maws;
+    }
     if (def->behavior == crawler) {
         e->vx = (param >> 2 & 3) == 0 ? -def->speed : def->speed;
         e->vy = (param >> 2 & 3) == 2 ? -def->speed : def->speed;
@@ -376,6 +503,7 @@ int mm_enemy_hurt(MmEnemy *e, int damage, int ice)
 {
     if (ice && !e->frozen) {
         e->frozen = MM_FREEZE_TICKS;
+        e->holding = 0;
         if (damage >= e->health) return 0;
     }
     e->health -= damage;

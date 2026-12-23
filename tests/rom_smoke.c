@@ -398,7 +398,7 @@ static int room_transitions(Game *g)
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 1216 || py != 112 || g->door_locks[1].state != MM_DOOR_OPEN ||
         g->world.solid_count != 1 || !door_art(g, 1) ||
-        g->enemies.count != 3) failed |= 2;
+        g->enemies.count != 7) failed |= 2;
     /* Back east through the paired door, arriving in the Landing Site's upper west strip. */
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
@@ -963,7 +963,8 @@ static int enemy_drawn(const Game *g, int i)
         {&skree_sprite, NULL, SKREE_DRAW_X, SKREE_DRAW_Y, 0, 0},
         {&ripper_sprite, NULL, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
         {&alcoon_sprite, NULL, ALCOON_DRAW_X, ALCOON_DRAW_Y, 0, 0},
-        {&waver_sprite, NULL, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0}
+        {&waver_sprite, NULL, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0},
+        {&maw_sprite, NULL, MAW_DRAW, MAW_DRAW, 0, 0}
     };
     const MmEnemy *e = &g->enemies.enemies[i];
     const Sprite *s = g->enemy_sprites[i];
@@ -971,7 +972,8 @@ static int enemy_drawn(const Game *g, int i)
     return s && s->definition == (wall ? kinds[e->kind].wall : kinds[e->kind].art) && s->visibility &&
         s->x == mm_pixel(e->x) - g->camera.x - (wall ? kinds[e->kind].wall_x : kinds[e->kind].x) + 0x80 &&
         s->y == mm_pixel(e->y) - g->camera.y - (wall ? kinds[e->kind].wall_y : kinds[e->kind].y) + 0x80 &&
-        (s->attribut >> 13 & 3) == PAL1 && !(s->attribut & TILE_ATTR_VFLIP_MASK) == !(crawls && e->back == MM_BACK_DOWN);
+        (s->attribut >> 13 & 3) == PAL1 && !(s->attribut & TILE_ATTR_VFLIP_MASK) ==
+            !(e->kind == MM_ENEMY_MAW ? e->back >= 3 && e->back <= 5 : crawls && e->back == MM_BACK_DOWN);
 }
 
 static int enemy_in_view(const Game *g, int i)
@@ -988,7 +990,7 @@ static void count_sprites(void);
    drawn. Off screen they own no sprite. */
 static int cave_enemies(Game *g)
 {
-    static const u8 rooms[2] = {ROOM_CRATERIA_3, ROOM_CRATERIA_4}, counts[2] = {3, 16};
+    static const u8 rooms[2] = {ROOM_CRATERIA_3, ROOM_CRATERIA_4}, counts[2] = {7, 16};
     int r, i, j, frame, failed = 0, kinds = 0;
     for (r = 0; r < 2; ++r) {
         if (!game_change_room(g, rooms[r], room_get(rooms[r])->player_initial_pos, -1)) return 1;
@@ -1007,7 +1009,41 @@ static int cave_enemies(Game *g)
         }
     }
     mm_health_init(&g->health);
-    return failed || kinds != (1 << MM_ENEMY_ZOOMER | 1 << MM_ENEMY_SKREE | 1 << MM_ENEMY_RIPPER | 1 << MM_ENEMY_WAVER);
+    return failed || kinds != (1 << MM_ENEMY_ZOOMER | 1 << MM_ENEMY_SKREE | 1 << MM_ENEMY_RIPPER | 1 << MM_ENEMY_WAVER | 1 << MM_ENEMY_MAW);
+}
+
+/* The Yapping Maw over the middle of Crateria 3 catches Samus: its chain is drawn, she can shoot but not
+   walk away, loses no energy, and is free again later. */
+static int maw_attack(Game *g)
+{
+    MmEnemy *e;
+    int frame, i, k, failed = 0, held = 0, walked = 0, shots = 0, released = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_3, (Vect2D_s16){0x1F8 + 40, 0x38 + 30}, -1)) return 1;
+    for (k = 0; k < g->enemies.count; ++k) if (g->enemies.enemies[k].home_x == (0x1F8 - 16) * MM_UNIT) break;
+    e = &g->enemies.enemies[k];
+    if (k == g->enemies.count || e->kind != MM_ENEMY_MAW) return 1;
+    for (i = 0; i < 3; ++i) g->enemies.enemies[i].active = 0; /* The Wavers. */
+    mm_health_init(&g->health);
+    for (frame = 0; frame < 300; ++frame) {
+        if (!held) mm_samus_init(&g->player, 0x1F8 + 40, 0x38 + 30);
+        game_update(g, (MmInput){.axis = 1, .shoot_pressed = frame % 20 == 0, .shoot_held = frame % 20 == 0});
+        count_sprites();
+        if (g->held) {
+            ++held;
+            if (mm_pixel(g->player.x) > 0x1F8 + 80) ++walked;
+            for (i = 0; i < MM_BEAM_COUNT; ++i) shots |= g->weapon.beams[i].active;
+        } else if (held) released = 1;
+        if (enemy_in_view(g, k)) {
+            if (!enemy_drawn(g, k)) failed = 1;
+            for (i = 0; i < MAW_PARTS; ++i) if (!g->maw_sprites[2 * MAW_PARTS + i]) failed = 1;
+        }
+        SYS_doVBlankProcess();
+    }
+    if (held <= MM_MAW_COOL_TICKS || walked || !shots || !released || g->health.energy != 99) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
+    for (i = 0; i < MAW_ROOM_MAX * MAW_PARTS; ++i) if (g->maw_sprites[i]) failed = 1;
+    mm_health_init(&g->health);
+    return failed;
 }
 
 /* Etapa 5.2: an Alcoon of Crateria 2 has no sprite inside its pillar, comes out, spits fireballs that are
@@ -1589,7 +1625,7 @@ static int sprite_budget(Game *g)
             SYS_doVBlankProcess();
         }
     }
-    if (cave_enemies(g) || alcoon_attack(g)) failed = 1;
+    if (cave_enemies(g) || alcoon_attack(g) || maw_attack(g)) failed = 1;
     if (mm_smoke_sprites[0] > 64 || mm_smoke_sprites[1] > 16) failed = 1;
     return failed;
 }

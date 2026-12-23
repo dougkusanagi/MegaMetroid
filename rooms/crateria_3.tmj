@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 7,
- "nextobjectid": 39,
+ "nextobjectid": 43,
  "properties": [
   {
    "name": "fg_image",
@@ -292,6 +292,92 @@
        "name": "kind",
        "type": "int",
        "value": 5
+      }
+     ]
+    },
+    {
+     "id": 39,
+     "name": "yapping_maw",
+     "type": "enemy",
+     "x": 1016,
+     "y": 40,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "name": "yapping_maw",
+     "type": "enemy",
+     "x": 744,
+     "y": 184,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "direction",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "kind",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "name": "yapping_maw",
+     "type": "enemy",
+     "x": 488,
+     "y": 40,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "name": "yapping_maw",
+     "type": "enemy",
+     "x": 248,
+     "y": 184,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "direction",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "kind",
+       "type": "int",
+       "value": 6
       }
      ]
     }

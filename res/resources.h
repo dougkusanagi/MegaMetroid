@@ -66,6 +66,8 @@ extern const SpriteDefinition skree_sprite;
 extern const SpriteDefinition ripper_sprite;
 extern const SpriteDefinition waver_sprite;
 extern const SpriteDefinition alcoon_sprite;
+extern const SpriteDefinition maw_sprite;
+extern const SpriteDefinition maw_body_sprite;
 extern const SpriteDefinition fireball_sprite;
 extern const SpriteDefinition drop_energy_sprite;
 extern const SpriteDefinition drop_sprite;

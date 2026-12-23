@@ -977,3 +977,9 @@ tela foi aproximada: aqui eles param.
 Alcoon e as bolas de fogo estão em `src/core/enemy.c`; o tipo 4 de inimigo, antes do Geemer, passou a ser dele. A busca
 do ponto de pouso, pixel a pixel, custava um quadro quando o inimigo entrava na tela; agora anda de tile em tile. Na
 `93AA` faltam a bomba de força (B20), o dano das garras (B21) e os sons (B22).
+
+**B16 Yapping Maw** ✅ (2026-12-23). Comportamento em `src/core/enemy.c` (`maw`, `maw_pose`, `mm_maw_hold`), com a tabela
+de seno e a de velocidade do original. A cabeça é um sprite de 48×48; a corrente são cinco de 16×16, criados só com a
+planta em cena. Diferença proposital do original: a Samus presa é movida com colisão, para nunca terminar dentro de uma
+parede. O teste por inimigo dentro do laço de desenho custava quadros nas salas sem plantas; por isso elas têm um laço
+próprio, que só roda quando a sala tem alguma. Restam o som e as cores exatas (B23).

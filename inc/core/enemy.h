@@ -10,6 +10,7 @@
 /* Kinds index mm_enemy_defs. The Zoomer crawls along floors, walls and ceilings. */
 enum {
     MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENEMY_ALCOON, MM_ENEMY_WAVER,
+    MM_ENEMY_MAW,
     MM_ENEMY_KIND_COUNT
 };
 
@@ -55,6 +56,15 @@ enum { MM_BACK_RIGHT, MM_BACK_LEFT, MM_BACK_DOWN, MM_BACK_UP };
 #define MM_ALCOON_STEP 512
 #define MM_ALCOON_SHOT_TICKS 48 /* Between one fireball and the next: ahead, up, down. */
 #define MM_ALCOON_SPIT_TICKS 184
+/* Yapping Maw: a plant that throws its head at Samus along an arc, holds her without hurting her and lets
+   her go some time after the head is back. States: waiting, attacking and cooling down. */
+enum { MM_MAW_WAIT = MM_ENEMY_STATE_IDLE, MM_MAW_ATTACK, MM_MAW_COOL };
+#define MM_MAW_SEGMENTS 4
+#define MM_MAW_SIGHT 112 /* Distance from its center to hers... */
+#define MM_MAW_BLIND 32 /* ...closer than this it does nothing. */
+#define MM_MAW_REACH 64
+#define MM_MAW_COOL_TICKS 65
+#define MM_MAW_REST_TICKS 48 /* After an attack it passes through her. */
 #define MM_FIREBALL_MAX 6
 #define MM_FIREBALL_RADIUS 4
 #define MM_FIREBALL_DAMAGE 20
@@ -76,6 +86,11 @@ typedef struct {
     int angle; /* Waver: step of its wave, 0..255. */
     int home_x, home_y; /* Spawn position; the Alcoon returns to it. */
     int land_y; /* Alcoon: where its jump lands, in pixels; -1 until the first tick finds out. */
+    int swing; /* Maw: 16.16 progress of the attack, up to 128. */
+    short length, aim, step; /* Maw: half its reach, the angle of the attack (256 a turn,
+                                counterclockwise from the right) and the index of its speed. */
+    short holding, rest; /* Maw: has Samus; ticks in which it cannot catch her. Its back is where it looks, clockwise in eighths from up. */
+    signed char joints[MM_MAW_SEGMENTS][2]; /* Maw: offsets of its segments from home, px. */
     int spit; /* Set for one tick by an Alcoon: 1 ahead, 2 up, 3 down. */
     int age, frame; /* Ticks alive and the animation frame chosen by the game layer. */
     int active;
@@ -93,6 +108,7 @@ typedef struct MmEnemyPool {
     MmEnemy enemies[MM_ENEMY_MAX];
     int count;
     MmFireball fireballs[MM_FIREBALL_MAX];
+    int maws; /* How many of them are Yapping Maws, dead ones included. */
     int flying; /* Active fireballs at the last tick. */
     unsigned random;
 } MmEnemyPool;
@@ -117,6 +133,9 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param);
    still, as the original does with these ones off screen; an attack already started runs to its end. NULL simulates all of them. */
 void mm_enemy_tick(const MmWorld *world, const MmBody *player, MmEnemyPool *pool, const MmRect *view);
 MmRect mm_fireball_rect(const MmFireball *fireball);
+/* Catches Samus with a maw that touches her and moves her with the one that has her, through open space
+   only. Returns 1 while she is held. Call it after mm_enemy_tick. */
+int mm_maw_hold(const MmWorld *world, MmBody *player, MmEnemyPool *pool);
 /* World-space bounds of the enemy's hitbox, for contact and shot checks. */
 MmRect mm_enemy_rect(const MmEnemy *enemy);
 /* Takes damage from a shot; returns 1 if it dies. Ice freezes, and a blow that would kill an enemy

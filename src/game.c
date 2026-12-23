@@ -338,7 +338,8 @@ static const EnemyArt enemy_art[MM_ENEMY_KIND_COUNT] = {
     {&skree_sprite, NULL, SKREE_FRAME_COUNT, SKREE_FRAME_TICKS, SKREE_DRAW_X, SKREE_DRAW_Y, 0, 0},
     {&ripper_sprite, NULL, RIPPER_FRAME_COUNT, 0, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
     {&alcoon_sprite, NULL, ALCOON_FRAME_COUNT, 0, ALCOON_DRAW_X, ALCOON_DRAW_Y, 0, 0},
-    {&waver_sprite, NULL, WAVER_FRAME_COUNT, 0, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0}
+    {&waver_sprite, NULL, WAVER_FRAME_COUNT, 0, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0},
+    {&maw_sprite, NULL, MAW_FRAME_COUNT, 0, MAW_DRAW, MAW_DRAW, 0, 0}
 };
 
 static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
@@ -358,6 +359,11 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
         static const u8 spin[4] = {3, 4, 0, 1};
         return enemy->timer ? spin[(MM_WAVER_SPIN_TICKS - enemy->timer) / WAVER_SPIN_FRAME_TICKS] : 2;
     }
+    if (enemy->kind == MM_ENEMY_MAW) {
+        static const u8 view[8] = {0, 3, 6, 3, 0, 3, 6, 3};
+        age %= MAW_LOOP_TICKS;
+        return view[enemy->back] + (age < 5 ? 0 : age < 8 || age >= 88 ? 1 : 2);
+    }
     if (enemy->kind == MM_ENEMY_ALCOON) {
         u16 t = enemy->timer, shot = t / MM_ALCOON_SHOT_TICKS;
         if (enemy->state == MM_ALCOON_RISE) return 8;
@@ -369,6 +375,39 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
         return t < 20 ? 4 : t < 29 ? 5 : t < 45 ? 6 : 5;
     }
     return (age / art->frame_ticks) % art->frame_count;
+}
+
+/* The chain between a maw's base, 8 px into the wall, and its head; it shows with the head. */
+static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Sprite *head)
+{
+    u16 i;
+    if (!head && !parts[0]) return;
+    for (i = 0; i < MAW_PARTS; ++i) {
+        s16 x = mm_pixel(enemy->home_x) + 8 - g->camera.x, y = mm_pixel(enemy->home_y) + 8 - g->camera.y;
+        if (!head) {
+            if (parts[i]) SPR_releaseSprite(parts[i]);
+            parts[i] = NULL;
+            continue;
+        }
+        if (!parts[i]) {
+            parts[i] = SPR_addSprite(&maw_body_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, enemy->facing_left, FALSE));
+            if (!parts[i]) continue;
+            SPR_setDepth(parts[i], SPR_MAX_DEPTH - 2);
+            SPR_setAutoAnimation(parts[i], FALSE);
+        }
+        if (i < MM_MAW_SEGMENTS) { x += enemy->joints[i][0]; y += enemy->joints[i][1]; }
+        else y += enemy->facing_left ? 8 : -8;
+        SPR_setPalette(parts[i], head->attribut >> 13 & 3);
+        SPR_setPosition(parts[i], x, y);
+    }
+}
+
+static void render_maws(Game *g)
+{
+    u16 i, maw = 0;
+    for (i = 0; i < g->enemies.count && maw < MAW_ROOM_MAX; ++i)
+        if (g->enemies.enemies[i].kind == MM_ENEMY_MAW)
+            render_maw(g, &g->enemies.enemies[i], &g->maw_sprites[maw++ * MAW_PARTS], g->enemy_sprites[i]);
 }
 
 /* Fuses blink faster near the end; a blast plays its five frames once. */
@@ -551,15 +590,16 @@ static void render(Game *g)
             vflip = enemy->back == MM_BACK_DOWN;
             if (hflip || enemy->back == MM_BACK_LEFT) { definition = art->wall; draw_x = art->wall_x; draw_y = art->wall_y; }
         }
+        else if (enemy->kind == MM_ENEMY_MAW) { hflip = enemy->back > 4; vflip = enemy->back >= 3 && enemy->back <= 5; }
         if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
         SPR_setFrame(sprite, enemy_frame(enemy, art));
         SPR_setVFlip(sprite, vflip);
         /* The ice palette mirrors the room's, entry by entry; the last second blinks as a warning. */
-        SPR_setPalette(sprite, g->shot_colors == beam_ice_sprite.palette->data &&
-                               (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1);
+        SPR_setPalette(sprite, g->shot_colors == beam_ice_sprite.palette->data && (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1);
         SPR_setHFlip(sprite, hflip);
         SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) - g->camera.y - draw_y);
     }
+    if (g->enemies.maws) render_maws(g);
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         const MmFireball *fireball = &g->enemies.fireballs[i];
         Sprite *sprite = g->fireball_sprites[i];
@@ -716,6 +756,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_samus_init(&g->player, x, y);
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
     mm_enemy_pool_init(&g->enemies);
+    g->held = FALSE;
     mm_drop_init(&g->drops);
     for (i = 0; i < room->enemy_spawn_count && i < MM_ENEMY_MAX; ++i)
         mm_enemy_spawn(&g->enemies, room->enemy_spawns[i].kind,
@@ -825,6 +866,10 @@ static void release_room_sprites(Game *g)
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
     }
+    for (i = 0; i < MAW_ROOM_MAX * MAW_PARTS; ++i) {
+        if (g->maw_sprites[i]) SPR_releaseSprite(g->maw_sprites[i]);
+        g->maw_sprites[i] = NULL;
+    }
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         if (g->fireball_sprites[i]) SPR_releaseSprite(g->fireball_sprites[i]);
         g->fireball_sprites[i] = NULL;
@@ -876,6 +921,7 @@ static bool create_room_sprites(Game *g)
     }
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) g->fireball_sprites[i] = NULL;
+    memset(g->maw_sprites, 0, sizeof g->maw_sprites);
     for (i = 0; i < MM_DROP_MAX; ++i) {
         Sprite *drop = SPR_addSprite(&drop_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
         g->drop_sprites[i] = drop;
@@ -1351,6 +1397,10 @@ void game_update(Game *g, MmInput input)
         mm_health_tick(&g->health);
         for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
         sync_solids(g);
+        if (g->held) { /* In a maw's pincers she can only shoot. */
+            input.axis = input.aim_y = input.aim_diagonal = 0;
+            input.jump_pressed = input.jump_held = input.down_pressed = input.up_pressed = 0;
+        }
         if (g->health.stun > 0) input.axis = 0; /* Thrown by a hit: no steering. */
         {
             /* Letting go of a full charge is a shot: it ends a spin and shows the shooting pose. */
@@ -1364,6 +1414,7 @@ void game_update(Game *g, MmInput input)
             MmRect view = {g->camera.x, g->camera.y, g->camera.x + VIEW_WIDTH, g->camera.y + VIEW_HEIGHT};
             mm_enemy_tick(&g->world, &g->player, &g->enemies, &view);
         }
+        g->held = mm_maw_hold(&g->world, &g->player, &g->enemies);
         enemy_contact(g);
         if (input.weapon_pressed) mm_weapon_cycle(&g->weapon);
         /* The shot leaves from the cannon of the pose that will be on screen. */

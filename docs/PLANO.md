@@ -36,9 +36,8 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 **Próxima tarefa:**
 
-1. **Yapping Maw** na Crateria 3 (B16).
-2. **Fechar o marco A:** novo playtest do usuário. O de 2026-12-23 aprovou o som e apontou os inimigos e o fundo das
-   cavernas, corrigidos no mesmo dia.
+1. **Fechar o marco A:** novo playtest do usuário. O de 2026-12-23 aprovou o som e apontou os inimigos e o fundo das
+   cavernas, corrigidos no mesmo dia; as quatro Yapping Maws da Crateria 3 também entraram.
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
 

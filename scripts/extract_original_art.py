@@ -29,8 +29,12 @@ SHEETS = {
     # Four steps, wing back, mouth opening, about to spit, just spat, looking up.
     'alcoon': (0xE9BF, (20, 28), (40, 56), [(0xA8, 0xDBE9, 1), (0xA8, 0xDBEF, 1), (0xA8, 0xDBF5, 1), (0xA8, 0xDBFB, 1),
                                             (0xA8, 0xDC03, 3), (0xA8, 0xDC15, 1), (0xA8, 0xDC4B, 1)]),
+    # Pincers open, half open and closed: facing up, up and right, right.
+    'maw': (0xE7BF, (24, 24), (48, 48), [(0xA8, 0x9F6F, 2), (0xA8, 0x9F79, 1), (0xA8, 0x9F85, 2), (0xA8, 0x9F8F, 1),
+                                         (0xA8, 0x9F9B, 2), (0xA8, 0x9FA5, 1)]),
 }
-FIREBALL = 0xE9BF, (0x2C, 0xA02D, 0xE02C, 0x602D)  # Tiles of the Alcoon's set, with their flips.
+# Parts drawn apart from the enemy: tiles of its set, with their flips.
+PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]])}
 ROOMS = [0x93AA]
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
@@ -121,10 +125,10 @@ def enemy_sheet(rom, header, centre, cell, lists):
     return image
 
 
-def fireball(rom, header, numbers):
+def enemy_part(rom, header, rows):
     art = tiles(rom.data[rom.at(*rom.pointer(0xA0, header + 54)):][:0x800])
     start = rom.at(rom.data[rom.at(0xA0, header) + 12], rom.word(0xA0, header + 2))
-    image = Image.fromarray(np.hstack([flip(art[n & 0xFF], n) for n in numbers]).astype(np.uint8), 'P')
+    image = Image.fromarray(np.block([[flip(art[n & 0xFF], n) for n in row] for row in rows]).astype(np.uint8), 'P')
     image.putpalette(colors(rom.data[start:start + 32]).flatten().tolist() + [0] * 720)
     return image
 
@@ -210,11 +214,12 @@ if __name__ == '__main__':
     ENEMIES.mkdir(parents=True, exist_ok=True)
     for name, spec in SHEETS.items():
         enemy_sheet(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
-    fireball(rom, *FIREBALL).save(ENEMIES / 'fireball.png', transparency=0)
+    for name, spec in PARTS.items():
+        enemy_part(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
     for name, address in BACKGROUNDS.items():
         library_background(rom, address).save(MAPS / name)
     for header in ROOMS:
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)
         solid.save(MAPS / f'original-{header:04X}-solid.png')
-    print(f'wrote {len(SHEETS)} enemy sheets, {len(BACKGROUNDS)} backgrounds and {len(ROOMS)} rooms')
+    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS)} backgrounds and {len(ROOMS)} rooms')

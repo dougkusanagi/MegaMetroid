@@ -42,6 +42,12 @@
 #define ALCOON_DRAW_X 12
 #define ALCOON_DRAW_Y 4
 #define FIREBALL_FRAME_TICKS 3
+/* Yapping Maw: open, half open and closed pincers facing up, up and right, and right; flips do the rest. */
+#define MAW_FRAME_COUNT 9
+#define MAW_DRAW 8
+#define MAW_LOOP_TICKS 91 /* Open 5, half 3, closed 80, half 3. */
+#define MAW_ROOM_MAX 4
+#define MAW_PARTS (MM_MAW_SEGMENTS + 1) /* Its segments and its base. */
 
 /* What happened in a tick that makes a sound (Game.sounds). */
 enum {
@@ -72,6 +78,7 @@ typedef struct {
     u16 door_prompt_ticks; /* Transient notice: 120 rendered frames, rearmed after leaving. */
     MmDropPool drops; /* Small energy and missile drops from dead enemies (5.4). */
     MmHealth health; /* Energy, tanks and hit invulnerability (5.3); damage sources come with the enemies (5.2). */
+    bool held; /* By a Yapping Maw. */
     MmEnemyPool enemies; /* Simulated enemies; art and animation arrive in 5.2. */
     Sprite *drop_sprites[MM_DROP_MAX]; /* One per drop slot, hidden while the slot is free. */
     MmProgress progress; /* Collected items and abilities; lasts until a new game. */
@@ -79,6 +86,7 @@ typedef struct {
     const char *item_message; /* Name of the item just collected, shown on the message row. */
     u16 item_message_ticks;
     Sprite *enemy_sprites[MM_ENEMY_MAX]; /* NULL for enemies without art yet. */
+    Sprite *maw_sprites[MAW_ROOM_MAX * MAW_PARTS]; /* Bodies of the maws, in room order; NULL off screen. */
     Sprite *fireball_sprites[MM_FIREBALL_MAX]; /* NULL while the slot is free. */
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */
