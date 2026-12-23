@@ -483,16 +483,17 @@ static const struct { u16 top, drift; } sky_bands[] = {
 static u32 sky_scroll[VIEW_HEIGHT - SKY_FIRST_LINE]; /* Plane A and plane B of each line. */
 
 /* The lightning, as the original times it: two flashes, then a shorter one, every 240 ticks, and only while
-   Samus is low in the room. It lights entries 6 and 7 of PAL1, the clouds. */
+   Samus is low in the room. It lights entries 5 to 7 of PAL1, the clouds. */
 #define LIGHTNING_LOW 896
 #define LIGHTNING_WAIT 240
 #define LIGHTNING_CYCLE (2 * LIGHTNING_WAIT + 18 + 5)
-static const u16 cloud_flash[4][2] = {{0x666, 0x888}, {0xAAA, 0xAAA}, {0xCCC, 0xEEE}, {0xEEE, 0xEEE}};
+static const u16 cloud_flash[4][3] = {{0x866, 0x666, 0x888}, {0xCAA, 0xAAA, 0xAAA}, {0xECC, 0xCCC, 0xEEE},
+                                         {0xEEE, 0xEEE, 0xEEE}};
 
 static void sync_lightning(Game *g)
 {
     static const u8 first[9] = {1, 1, 2, 3, 4, 3, 2, 1, 1}, last[5] = {4, 3, 2, 1, 1};
-    const u16 *colors = &g->room->palette_bg->data[6];
+    const u16 *colors = &g->room->palette_bg->data[5];
     u16 tick = g->lightning, level = 0;
     if (mm_pixel(g->player.y) + 24 < LIGHTNING_LOW) {
         if (tick <= LIGHTNING_WAIT) { g->lightning = 0; return; }
@@ -506,7 +507,7 @@ static void sync_lightning(Game *g)
         else if (tick > 18) return;
     }
     if (level) colors = cloud_flash[level - 1];
-    PAL_setColors(16 + 6, colors, 2, DMA_QUEUE);
+    PAL_setColors(16 + 5, colors, 3, DMA_QUEUE);
 }
 
 /* The rain of the Landing Site. The original has a third layer for it; here it is a set of hardware sprites

@@ -251,6 +251,10 @@ editada anterior. O manifesto registra a prancha, checksum e recorte
 O fundo de 256×1280 vem dos cinco mapas de tiles do céu na ROM (`original-sky-91F8.png`, gerado por
 `extract_original_art.py`), com os cinzas vistos na tela do original; ver o ADR 0006.
 
+**Tons do céu.** O original tem sete cinzas com um leve azul na tela; o VDP tem três cinzas nessa faixa. Os outros quatro
+alternam, pixel a pixel, um cinza e a entrada azulada mais próxima (`SKY_COLORS` em `build_landing_site.py`). Cores lisas
+a um degrau do cinza foram testadas e saem verdes, roxas ou azuis demais; misturar só cinzas deixa grão visível.
+
 **Chuva.** No original é uma terceira camada (BG3), somada à imagem; o Mega Drive só tem duas. O porte usa 35 sprites
 de 32×32 (`render_rain` em `src/game.c`), escritos direto nas entradas 29 a 63 da tabela de sprites, depois das do SGDK.
 Por virem por último, são os primeiros a sumir numa linha cheia. Em salas com céu, o SGDK fica com as entradas 0 a 28;

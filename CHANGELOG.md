@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 15:24:00 −03:00 (America/Sao_Paulo) — Mais tons no céu do Landing Site
+
+### Melhorado
+
+- O céu do Landing Site tem sete tons em vez de três: os intermediários misturam, ponto a ponto, um cinza com um cinza
+  azulado. As nuvens ganham bordas suaves, e a serra do horizonte volta a aparecer.
+
+### Validação
+
+- Tons comparados com as cores de tela das capturas arquivadas do original.
+- Verificações de arte, smoke completo no BlastEm (GDB, acelerado, sem áudio, headless) e `--capture-scenes`: PASS. Sem
+  custo por quadro: só mudou o desenho do fundo.
+- Capturas em `docs/capturas/2026-12-23-ceu-tons.png`.
+
 ## 2026-12-23 15:23:00 −03:00 (America/Sao_Paulo) — Tetos inclinados como no original
 
 ### Corrigido

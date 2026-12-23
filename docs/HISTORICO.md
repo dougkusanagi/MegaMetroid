@@ -1001,3 +1001,7 @@ por quadro, e a folga é de 9. Um travamento do smoke durante o trabalho era do 
 fazia uma conta a mais por linha de tiles em `mm_rect_blocked` e perdia quadros no Landing Site: os tipos raros saíram do
 laço para `rare_tile`. A subida e a queda pixel a pixel passaram a testar só a linha nova da caixa depois do primeiro passo
 livre. O mesmo corte nas colunas não rendeu nada e foi desfeito.
+
+**B26 Tons do céu** (2026-12-23). Pergunta do usuário: usar alguma cor neutra para variar os tons. Comparadas cores lisas,
+mistura de cinzas e mistura de cinza com azulado; ficou a última, com cores que já estavam na PAL1. O relâmpago passou a
+acender também a entrada 5. A entrada 4 é do horizonte e não acende.

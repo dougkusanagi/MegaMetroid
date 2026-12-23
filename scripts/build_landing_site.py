@@ -31,18 +31,24 @@ def save_indexed(data, colors, path):
 
 
 # The sky of the ROM (extract_original_art.py), color by color. The greys are the ones on screen: the game
-# lightens them while no lightning strikes. 6 and 7 are the clouds' alone: src/game.c flashes them.
-SKY_COLORS = {(0, 8, 8): 1, (16, 16, 0): 1, (8, 32, 24): 2, (24, 40, 24): 3, (8, 8, 8): 3, (40, 48, 80): 4, (16, 8, 8): 3,
-              (72, 64, 88): 5, (48, 40, 40): 6, (24, 16, 16): 6, (40, 32, 32): 6, (56, 48, 48): 7, (64, 56, 56): 7,
-              (48, 64, 24): 8, (72, 96, 56): 8}
+# lightens them while no lightning strikes. The VDP has three greys where the original has seven, all slightly blue
+# on screen; a pair alternates its two entries pixel by pixel, a grey with a bluish one, for the tones between.
+# 5, 6 and 7 are the clouds' alone: src/game.c flashes them.
+SKY_COLORS = {(0, 8, 8): 1, (16, 16, 0): 1, (8, 32, 24): 2, (24, 40, 24): 3, (40, 48, 80): 4, (72, 64, 88): 4,
+              (48, 64, 24): 8, (72, 96, 56): 8,
+              (8, 8, 8): 3, (16, 8, 8): (3, 4), (24, 16, 16): (6, 4), (40, 32, 32): 6, (48, 40, 40): (6, 5),
+              (56, 48, 48): (7, 5), (64, 56, 56): 7}
 SKY_BANK = [(0, 0, 0), (0, 0, 0), (0, 1, 1), (1, 1, 1), (1, 1, 2), (2, 2, 3), (2, 2, 2), (3, 3, 3), (1, 2, 1)]
 
 
 def build_sky():
     art = np.array(Image.open(ROOT / 'res/images/maps/crateria/original-sky-91F8.png').convert('RGB'))
     out = np.zeros(art.shape[:2], np.uint8)
+    odd = np.indices(out.shape).sum(axis=0) % 2
     for color, index in SKY_COLORS.items():
-        out[(art == color).all(2)] = index
+        pair = index if isinstance(index, tuple) else (index, index)
+        here = (art == color).all(2)
+        out[here] = np.where(odd, pair[1], pair[0])[here]
     assert out.all(), 'a color of the sky is not in SKY_COLORS'
     return out
 
@@ -101,7 +107,7 @@ def main():
     for number,bank in enumerate(banks):
         diff=pixels[:,:,None,:]-bank[None,None,1:,:]
         distance=(diff.astype(np.int32)**2 * [3,4,2]).sum(axis=3)
-        if number==1:distance[:,:,5:7]=1000  # They flash with the sky.
+        if number==1:distance[:,:,4:7]=1000  # They flash with the sky.
         indices=distance.argmin(axis=2)+1
         error=distance.min(axis=2);error[transparent]=0
         results.append(indices);errors.append(error.sum(axis=1))
@@ -125,7 +131,7 @@ def main():
         'palette_tile_counts':np.bincount(chosen[inverse],minlength=4).tolist(),
         'limits':['Door underlay preserved; full doors rendered by sprites. Ship is static.',
                   'Per-tile palette choice approximates object colors to four CRAM banks.',
-                  'Original beam colors preserved at 3-bit VDP precision; sky shades reduced to three greys.',
+                  'Original beam colors preserved at 3-bit VDP precision; sky shades reduced to three greys and mixes with bluish ones.',
                   'Existing collision grid retained; ship is decorative.']}
     (OUT/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')
     # A view composed from the actual indexed resources, useful for source-art QA.

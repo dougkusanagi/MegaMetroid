@@ -21,4 +21,4 @@ Impressões de playtest do usuário também entram aqui.
 | B22 | baixa | O Alcoon não tem os sons de sair do chão e de cuspir fogo | 5.2 | Disassembly público |
 | B23 | baixa | A Yapping Maw não tem o som do ataque, e as cores dela na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
 | B27 | baixa | A chuva do Landing Site tem um só tom, um pouco mais forte que o original sobre as rochas escuras, e passa atrás da Samus. No original são dois tons somados à imagem | B | `SPRITES.md`, Landing Site |
-| B26 | baixa | O céu do Landing Site tem quatro cinzas em vez de oito, e nuvens vizinhas de tons próximos se misturam | B | Precisão de cor do VDP |
+| B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
