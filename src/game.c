@@ -540,14 +540,17 @@ static void sync_lightning(Game *g)
     PAL_setColors(16 + 5, colors, 3, DMA_QUEUE);
 }
 
-/* The rain of the Landing Site. The original has a third layer for it; here it is a set of hardware sprites
-   written after the ones of the engine, so a line with too many loses rain first. It covers the terrain too,
-   and like the original it is fixed to the screen: 6 px down and 4 or 6 px sideways a tick. Each sprite
+/* The rain of the Landing Site. The original has a third layer for it, added to the picture; here it is a set of
+   hardware sprites in front of the ones of the engine, Samus included. Their two tones are the original's; as they
+   cannot be added to what is behind, each sprite takes them from PAL0 over the sky and, darker, from PAL1 over
+   the rock. Like the original it is fixed to the screen: 6 px down and 4 or 6 px sideways a tick. Each sprite
    wraps on its own, under the status bar and past the sides. */
 #define RAIN_COLUMNS 5
 #define RAIN_ROWS (VIEW_HEIGHT / 32)
 #define RAIN_SPRITES (RAIN_COLUMNS * RAIN_ROWS)
-#define RAIN_FIRST (64 - RAIN_SPRITES) /* The engine keeps the entries below it. */
+#define RAIN_FIRST (64 - RAIN_SPRITES) /* The engine keeps the entries below it. Entry 0 is always the front one,
+    so the first sprite of the rain and the engine's first one trade places. */
+static u16 rain_front; /* Attributes of that sprite of the rain. */
 #define RAIN_SPACING 58
 #define RAIN_WIDTH (RAIN_COLUMNS * RAIN_SPACING) /* The screen and a sprite. */
 #define RAIN_FRAMES 5
@@ -560,9 +563,10 @@ static void draw_rain(const Game *g, u16 frame)
     u16 i, tile = TILE_USER_INDEX + g->room->tileset_fg->numTile + g->room->tileset_bg->numTile + frame * 4 * 16;
     for (i = 0; i < RAIN_SPRITES; ++i, ++sprite) {
         sprite->size = SPRITE_SIZE(4, 4);
-        sprite->link = i < RAIN_SPRITES - 1 ? RAIN_FIRST + 1 + i : 0;
-        sprite->attribut = TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, tile + (i & 3) * 16);
+        sprite->link = i < RAIN_SPRITES - 1 ? RAIN_FIRST + 1 + i : RAIN_FIRST;
+        sprite->attribut = (sprite->attribut & TILE_ATTR_PALETTE_MASK) | (tile + (i & 3) * 16);
     }
+    rain_front = (rain_front & TILE_ATTR_PALETTE_MASK) | tile;
 }
 
 static void start_rain(Game *g)
@@ -574,9 +578,26 @@ static void start_rain(Game *g)
     draw_rain(g, 0);
 }
 
+/* What is behind the middle of the sprites of a row, one row a tick: they move a sprite's height in five.
+   The row that has just come back to the top goes first. */
+static void shade_rain(const Game *g)
+{
+    u16 row = modu(g->frame, RAIN_ROWS), top = modu(VIEW_HEIGHT + 31 - g->rain_y, VIEW_HEIGHT) >> 5, i;
+    VDPSprite *sprite;
+    s16 tile_y;
+    if (vdpSpriteCache[RAIN_FIRST + top * RAIN_COLUMNS].y < 0x80 + 6) row = top;
+    sprite = &vdpSpriteCache[RAIN_FIRST + row * RAIN_COLUMNS];
+    for (i = 0; i < RAIN_COLUMNS; ++i, ++sprite) {
+        u16 *attributes = i || row ? &sprite->attribut : &rain_front;
+        tile_y = (g->camera.y + sprite->y - 0x80 + 16) >> 3;
+        *attributes = (*attributes & ~TILE_ATTR_PALETTE_MASK) |
+            TILE_ATTR(mm_tile(&g->world, (g->camera.x + (s16)sprite->x - 0x80 + 16) >> 3, tile_y) == 1 ? PAL0 : PAL1, FALSE, FALSE, FALSE);
+    }
+}
+
 static void render_rain(Game *g)
 {
-    VDPSprite *sprite = vdpSpriteCache;
+    VDPSprite *sprite = vdpSpriteCache, front;
     u16 row, i, x, y;
     g->rain_y += 6;
     if (g->rain_y >= VIEW_HEIGHT) g->rain_y -= VIEW_HEIGHT;
@@ -590,7 +611,6 @@ static void render_rain(Game *g)
     }
     while (sprite->link) ++sprite; /* The engine writes its entries in order. */
     if (sprite >= &vdpSpriteCache[RAIN_FIRST]) return;
-    sprite->link = RAIN_FIRST;
     sprite = &vdpSpriteCache[RAIN_FIRST];
     y = g->rain_y + 0x80;
     for (row = 0; row < RAIN_ROWS; ++row) {
@@ -605,6 +625,13 @@ static void render_rain(Game *g)
         y += 32;
         if (y >= VIEW_HEIGHT + 0x80) y -= VIEW_HEIGHT;
     }
+    shade_rain(g);
+    front = vdpSpriteCache[0];
+    vdpSpriteCache[0] = vdpSpriteCache[RAIN_FIRST];
+    vdpSpriteCache[0].size = SPRITE_SIZE(4, 4);
+    vdpSpriteCache[0].link = RAIN_FIRST + 1;
+    vdpSpriteCache[0].attribut = rain_front;
+    vdpSpriteCache[RAIN_FIRST] = front;
     DMA_queueDmaFast(DMA_VRAM, &vdpSpriteCache[RAIN_FIRST], VDP_SPRITE_TABLE + RAIN_FIRST * sizeof(VDPSprite),
                      RAIN_SPRITES * sizeof(VDPSprite) / 2, 2);
 }

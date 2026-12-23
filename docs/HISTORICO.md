@@ -1027,3 +1027,7 @@ do marcador, era sobrescrito pelo primeiro sprite criado (visível na Crateria 3
 tile. O segundo era o desenho. Referência: capturas de `tests/reference/super_metroid/landing_sky/`. A célula acesa é um
 tile regravado a cada troca de tela, na PAL1 (15 e 12, iguais ou próximas em todas as salas); a PAL0 não tem amarelo. A
 nave é o valor 16 (`MM_MAP_SHIP`) na grade gerada por `export_rooms.py`. O espaço para tiles de sala caiu de 950 para 945.
+
+**Chuva** (2026-12-23, B27). O SGDK reescreve a entrada 0 da tabela a cada `SPR_update` e o VDP sempre começa por ela; a
+chuva só fica na frente trocando a entrada 0 com a 29. O tom por fundo é calculado uma fila de sprites por quadro, e a
+fila que acaba de voltar ao topo passa na frente, senão ela aparece por alguns quadros com o tom da rocha.

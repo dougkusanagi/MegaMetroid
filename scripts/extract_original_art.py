@@ -43,7 +43,8 @@ SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of th
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
 RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
-RAIN_COLOR, RAIN_CLUSTERS = 13, 4
+RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is no rain.
+RAIN_CLUSTERS = 4
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
@@ -209,14 +210,18 @@ def rain(rom, tile_map, frames, first):
     for frame in range(5):
         address = rom.at(0x87, rom.word(0x87, frames + 4 * frame + 2))
         planes = np.frombuffer(rom.data[address:address + 80], np.uint8).reshape(5, 8, 2)
-        dots = np.unpackbits(planes, axis=2).reshape(5, 8, 2, 8).min(axis=2) == 0  # Color 3 is no rain.
+        bits = np.unpackbits(planes, axis=2).reshape(5, 8, 2, 8)
+        dots = np.array(RAIN_COLORS, np.uint8)[bits[:, :, 0] + 2 * bits[:, :, 1]]
         for k, (y, x) in enumerate(places):
             for v, u in np.ndindex(4, 4):
                 word, left = int(words[y + v, x + u]), ((frame * RAIN_CLUSTERS + k) * 4 + u) * 8
                 if wet[y + v, x + u]:
-                    sheet[v * 8:v * 8 + 8, left:left + 8] = flip(dots[(word & 0x3FF) - first], word & 0xC000) * RAIN_COLOR
+                    sheet[v * 8:v * 8 + 8, left:left + 8] = flip(dots[(word & 0x3FF) - first], word & 0xC000)
     image = Image.fromarray(sheet, 'P')
-    image.putpalette([0] * 3 * RAIN_COLOR + [144] * 3 + [0] * 3 * (15 - RAIN_COLOR))
+    colors = [0] * 48
+    for color, shade in zip(RAIN_COLORS[1:3], (160, 96)):
+        colors[color * 3:color * 3 + 3] = [shade] * 3
+    image.putpalette(colors)
     return image
 
 

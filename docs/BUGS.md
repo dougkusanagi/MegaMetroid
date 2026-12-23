@@ -19,7 +19,6 @@ Impressões de playtest do usuário também entram aqui.
 | B21 | baixa | As garras presas ao teto da `93AA` são sólidas, mas não ferem a Samus (no original são blocos de espinho) | B | ROM original, blocos da `93AA` |
 | B22 | baixa | O Alcoon não tem os sons de sair do chão e de cuspir fogo | 5.2 | Disassembly público |
 | B23 | baixa | A Yapping Maw não tem o som do ataque, e as cores dela na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
-| B27 | baixa | A chuva do Landing Site tem um só tom, um pouco mais forte que o original sobre as rochas escuras, e passa atrás da Samus. No original são dois tons somados à imagem | B | `SPRITES.md`, Landing Site |
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B28 | média | O jogo não tem pausa nem a tela de mapa e equipamento: START não faz nada durante a partida | B | `src/title.c` é o único código que lê START |
 | B29 | média | O míssil e o super míssil não têm explosão (o projétil só some) nem rastro de fumaça | 4.x | `src/game.c`, desenho dos projéteis |

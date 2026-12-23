@@ -256,12 +256,14 @@ alternam, pixel a pixel, um cinza e a entrada azulada mais próxima (`SKY_COLORS
 a um degrau do cinza foram testadas e saem verdes, roxas ou azuis demais; misturar só cinzas deixa grão visível.
 
 **Chuva.** No original é uma terceira camada (BG3), somada à imagem; o Mega Drive só tem duas. O porte usa 35 sprites
-de 32×32 (`render_rain` em `src/game.c`), escritos direto nas entradas 29 a 63 da tabela de sprites, depois das do SGDK.
-Por virem por último, são os primeiros a sumir numa linha cheia. Em salas com céu, o SGDK fica com as entradas 0 a 28;
+de 32×32 (`render_rain` em `src/game.c`), escritos direto na tabela de sprites, à frente dos do SGDK. A entrada 0 é sempre a
+da frente: por isso ela troca de lugar com a 29, e a chuva ocupa a 0 e as 30 a 63. Numa linha cheia, somem os sprites de trás. Em salas com céu, o SGDK fica com as entradas 0 a 28;
 se passar disso, a chuva não aparece naquele quadro. O desenho (`original-rain.png`) são os quatro trechos mais densos do
 mapa de tiles da ROM, com os cinco quadros da animação: cerca de 1.560 pontos por tela, contra 1.700 no original.
 Medidos no original: 6 px por quadro para baixo e ±4 ou ±6 px para o lado, sorteados ao entrar na sala, presos à tela e
-não à sala. A cor é a entrada 13 da PAL0, reservada pelo HUD. Não foi reproduzido o deslocamento de um quadro que o
+não à sala. São dois tons, nas entradas 13 e 8. Como o Mega Drive não
+soma cores, cada sprite escolhe a paleta pelo bloco atrás do seu centro: PAL0 sobre o céu e PAL1, mais escura, sobre a
+rocha (`shade_rain`). A escolha vale para o sprite inteiro, então na borda da rocha alguns pontos ficam no tom vizinho. Não foi reproduzido o deslocamento de um quadro que o
 original aplica quando a câmera muda de velocidade.
 
 As portas usam o primeiro quadro fechado de `doors_door_r00`, espelhado na

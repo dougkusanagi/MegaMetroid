@@ -10,6 +10,19 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 19:15:00 −03:00 (America/Sao_Paulo) — Chuva em dois tons e à frente da Samus
+
+### Melhorado
+
+- A chuva do Landing Site tem os dois tons do original, fica mais fraca sobre as rochas escuras e cai na frente da Samus,
+  da nave e dos inimigos.
+
+O Mega Drive não soma cores: na borda entre céu e rocha, alguns pontos ficam no tom do vizinho.
+Comparação: `docs/capturas/2026-12-23-chuva.png`.
+
+Validação: testes do host e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS, com zero quadros
+perdidos nos 11 cenários.
+
 ## 2026-12-23 19:10:00 −03:00 (America/Sao_Paulo) — Minimapa como no original
 
 ### Corrigido

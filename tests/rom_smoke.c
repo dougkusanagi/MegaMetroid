@@ -1024,23 +1024,24 @@ static u16 vram_word(u16 address)
     return value;
 }
 
-/* The rain follows the sprites of the engine, falls 6 px a tick, goes sideways at one of the speeds of the
+/* The rain comes before the sprites of the engine, falls 6 px a tick, goes sideways at one of the speeds of the
    original and never leaves its tiles; no other room has it. */
 static int rain_falls(Game *g)
 {
     u16 first = TILE_USER_INDEX + room_crateria_1.tileset_fg->numTile + room_crateria_1.tileset_bg->numTile;
-    int frame, i, count, failed = 0, sideways = 0;
+    int frame, i, count, last, failed = 0, sideways = 0;
     static s16 x[64], y[64];
     if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
     if (!vram_holds(&rain_tiles, first)) failed = 1;
     for (frame = 0; frame < 120; ++frame) {
         idle(g, 1);
-        for (i = 0, count = 0; (i = vdpSpriteCache[i].link) != 0;) {
+        i = count = last = 0;
+        do {
             const VDPSprite *s = &vdpSpriteCache[i];
             u16 tile = s->attribut & TILE_INDEX_MASK;
             int dx = s->x - x[i], dy = s->y - y[i];
-            if (tile < first) continue; /* One of the engine's: its tiles are above the room's. */
-            if (tile >= first + rain_tiles.numTile) { if (count) failed = 1; continue; }
+            if (tile >= first + rain_tiles.numTile) { last = 1; continue; } /* One of the engine's: its tiles are above the room's. */
+            if (last) failed = 1; /* The rain goes in front. */
             ++count;
             if (vram_word(VDP_SPRITE_TABLE + i * 8) != (u16)s->y || vram_word(VDP_SPRITE_TABLE + i * 8 + 6) != (u16)s->x ||
                 tile + 16 > first + rain_tiles.numTile || (s->attribut & TILE_ATTR_PRIORITY_MASK)) failed = 1;
@@ -1052,7 +1053,7 @@ static int rain_falls(Game *g)
                 sideways = dx;
             }
             x[i] = s->x; y[i] = s->y;
-        }
+        } while ((i = vdpSpriteCache[i].link) != 0);
         if (count != 35) failed = 1;
     }
     if (!game_change_room(g, ROOM_CRATERIA_3, room_crateria_3.player_initial_pos, -1)) return 1;
