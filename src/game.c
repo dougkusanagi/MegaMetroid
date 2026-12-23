@@ -169,6 +169,26 @@ static bool missile_palette(const Game *g)
     return g->weapon.selected != MM_WEAPON_BEAM;
 }
 
+/* Ticks after a hit in which Samus flashes white, every other tick. */
+#define HURT_FLASH_TICKS 7
+
+/* PAL2: the suit she wears, replaced for a tick at a time by the original glow palettes. */
+static const u16 *suit_colors(const Game *g)
+{
+    bool varia = mm_has(&g->progress, MM_ITEM_VARIA);
+    if (g->health.invulnerable > MM_HIT_INVULNERABLE_TICKS - HURT_FLASH_TICKS && (g->health.invulnerable & 1))
+        return varia ? pal_samus_varia_white_5.data : pal_samus_power_white_5.data;
+    return varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
+}
+
+static void sync_suit_palette(Game *g)
+{
+    const u16 *colors = suit_colors(g);
+    if (colors == g->suit_colors) return;
+    g->suit_colors = colors;
+    PAL_setPalette(PAL2, colors, DMA_QUEUE);
+}
+
 static void sync_shot_palette(Game *g)
 {
     bool missiles = missile_palette(g);
@@ -283,6 +303,10 @@ static void render(Game *g)
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
     sync_shot_palette(g);
+    sync_suit_palette(g);
+    /* Once she has control again, Samus blinks for as long as nothing can hurt her. */
+    SPR_setVisibility(g->sprite, g->health.invulnerable > 0 && !g->health.stun && (g->health.invulnerable & 1) ?
+                                 HIDDEN : VISIBLE);
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
     /* MAP wraps source blocks itself. Modulo here makes a one-pixel crossing
        look like a 511-pixel teleport and queues a full plane redraw. */
@@ -707,7 +731,8 @@ bool game_init(Game *g, u16 room_index)
     PAL_setPalette(PAL0, g->room->palette_fg->data, CPU);
     PAL_setPalette(PAL1, g->room->palette_bg->data, CPU);
     load_room_maps(g);
-    PAL_setPalette(PAL2, pal_samus_power_suit.data, CPU);
+    g->suit_colors = suit_colors(g);
+    PAL_setPalette(PAL2, g->suit_colors, CPU);
     doors_ready = create_room_sprites(g);
     /* Explicit depths keep the complete door frame in front of Samus and shots. */
     g->sprite = SPR_addSprite(&player_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
@@ -824,7 +849,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     SYS_doVBlankProcess(); /* Flushes the first full redraw of both planes while still black. */
     memcpy(&colors[0], room->palette_fg->data, 16 * sizeof(u16));
     memcpy(&colors[16], room->palette_bg->data, 16 * sizeof(u16));
-    memcpy(&colors[32], pal_samus_power_suit.data, 16 * sizeof(u16));
+    memcpy(&colors[32], g->suit_colors, 16 * sizeof(u16));
     memcpy(&colors[48], g->missile_palette ? missile_sprite.palette->data :
                                            beam_sprite.palette->data, 16 * sizeof(u16));
     PAL_fadeInAll(colors, ROOM_FADE_FRAMES, FALSE);

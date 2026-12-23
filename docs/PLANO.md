@@ -48,7 +48,7 @@ Detalhes em `HISTORICO.md`.
 | # | Etapa | Falta | Teste |
 |---|-------|-------|-------|
 | 3.3 | Animações completas | Moonwalk no salto (sem arte BF/C0), pouco HP, space jump, screw attack (diagonal feito) | Todas visíveis em sequência |
-| 3.6 | Paletas da Samus | Varia/Gravity e ciclos (carga, speed booster, screw, dano), separando a barra do HUD da PAL2 | Ciclos sem trocar tiles |
+| 3.6 | Paletas da Samus | Brilhos da carga (com a 4.4) e do screw attack (com a 3.3); Varia e dano prontos | Ciclos sem trocar tiles |
 | 4.4 | Beams | Charge, ice, wave | Cada beam altera sprite e dano |
 | 7.1 | HUD | Mini-mapa | HUD estável durante o scroll |
 | 7.4 | Save em SRAM | Itens, posição e flags | Salvar, resetar, continuar |

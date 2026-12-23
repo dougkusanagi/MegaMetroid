@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 11:52:00 −03:00 (America/Sao_Paulo) — Cor do traje Varia e reação a golpes
+
+### Adicionado
+
+- O traje Varia muda a cor da Samus, com a paleta original.
+- Um golpe faz a Samus brilhar em branco por um instante; depois ela pisca enquanto está invulnerável.
+
+### Validação
+
+- Smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido), com leitura das cores na CRAM.
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-traje-varia-e-dano.png`.
+
 ## 2026-12-23 11:49:00 −03:00 (America/Sao_Paulo) — Blocos destrutíveis e porta no chão
 
 ### Adicionado

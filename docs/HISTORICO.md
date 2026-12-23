@@ -912,3 +912,10 @@ ar. O desenho some do plano na hora (`erase_block`) e, no que entra pelo scroll,
 (`patch_map`). Um tiro quebra um bloco; uma explosão, todos os que tocar. O tipo dos blocos das duas salas foi
 deduzido do desenho e do caminho, não medido no original. Quebrado, o bloco não volta com o tempo e não tem
 animação de quebra. A porta vertical é a horizontal girada 90°. Fecha o B7: a bola atravessa a porta como bola.
+
+
+**3.6 Paletas da Samus, primeira parte** ✅ (2026-12-23). `suit_colors` escolhe o que vai para a PAL2: traje ou um
+passo dos brilhos originais; a troca é só de paleta, pela fila de DMA. O brilho de 7 ticks e o piscar em ticks
+alternados seguem o que se conhece do disassembly público, sem medição neste projeto; qual ciclo branco o original
+usa no golpe também não foi medido. O B4 deixou de existir: a barra do HUD usa a PAL0 desde a ADR 0001. Bombas,
+alguns itens e o drop de míssil também usam a PAL2 e acompanham a cor do traje.

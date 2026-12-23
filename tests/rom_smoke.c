@@ -1299,6 +1299,34 @@ static int upgrades(Game *g)
     return failed;
 }
 
+static u16 pal2(int index) { u16 c; SYS_disableInts(); c = PAL_getColor(32 + index); SYS_enableInts(); return c; }
+
+/* Etapa 3.6: the Varia recolors Samus at once and across rooms; a hit flashes and then blinks her. */
+static int suit_palettes(Game *g)
+{
+    int failed = 0, i, flashes = 0, hidden = 0;
+    const Vect2D_s16 spawn = {288, 112};
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    idle(g, 2);
+    if (pal2(2) != (pal_samus_power_suit.data[2] & 0xEEE)) failed = 1;
+    g->progress.abilities |= 1 << MM_ITEM_VARIA;
+    idle(g, 2);
+    if (pal2(2) != (pal_samus_varia_suit.data[2] & 0xEEE)) failed = 1;
+    mm_health_hit(&g->health, &g->player, 5, 0);
+    for (i = 0; i < 100; ++i) {
+        idle(g, 1);
+        flashes += pal2(1) != (pal_samus_varia_suit.data[1] & 0xEEE);
+        hidden += g->sprite->visibility == 0;
+    }
+    if (flashes < 3 || flashes > 4 || hidden < 40 || hidden > 48) failed = 1;
+    if (g->sprite->visibility == 0 || pal2(1) != (pal_samus_varia_suit.data[1] & 0xEEE)) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1) || pal2(2) != (pal_samus_varia_suit.data[2] & 0xEEE)) failed = 1;
+    mm_progress_init(&g->progress);
+    mm_health_init(&g->health);
+    return failed;
+}
+
 static u16 plane_a_tile(u16 x, u16 y)
 {
     u16 value;
@@ -1723,6 +1751,7 @@ int main(bool hardReset)
         if (item_pickups(&g)) mm_smoke_world_failure |= 1;
         if (upgrades(&g)) mm_smoke_world_failure |= 2;
         if (bomb_blocks(&g)) mm_smoke_world_failure |= 4;
+        if (suit_palettes(&g)) mm_smoke_world_failure |= 8;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();

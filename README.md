@@ -74,6 +74,7 @@ independentemente do tempo segurado. Para levantar, dê um novo toque de ↑, an
 desde que haja espaço.
 Dois toques de ↓ em até 1/3 de segundo, sem atirar, entram em bola, no chão ou no ar (hitbox de 10×14 px).
 Com as bombas, **A** em bola deixa uma bomba, que explode depois de um segundo e arremessa a bola.
+O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pisca enquanto está invulnerável.
 Tanque de energia, tanque de mísseis, bombas, botas de salto alto e traje Varia (metade do dano) estão na
 Crateria 2, em posições provisórias. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não

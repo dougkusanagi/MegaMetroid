@@ -1,6 +1,28 @@
 # Samus: rows are animations of 64x64 frames, built by scripts/build_player_sheet.py
 # (row order in inc/player_anim.h). Palette: Power Suit, original SNES colors.
 PALETTE		pal_samus_power_suit	"images/samus-original-sgdk/palettes/pal_samus_power_suit.png"
+# The other suit and the original glow cycles: white (hit, charged beam) and green (screw attack).
+PALETTE		pal_samus_varia_suit	"images/samus-original-sgdk/palettes/pal_samus_varia_suit.png"
+PALETTE		pal_samus_power_white_0	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_0.png"
+PALETTE		pal_samus_power_white_1	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_1.png"
+PALETTE		pal_samus_power_white_2	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_2.png"
+PALETTE		pal_samus_power_white_3	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_3.png"
+PALETTE		pal_samus_power_white_4	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_4.png"
+PALETTE		pal_samus_power_white_5	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_5.png"
+PALETTE		pal_samus_power_white_6	"images/samus-original-sgdk/palettes/pal_samus_power_suit_long_white_cycle_6.png"
+PALETTE		pal_samus_power_green_0	"images/samus-original-sgdk/palettes/pal_samus_power_suit_green_cycle_0.png"
+PALETTE		pal_samus_power_green_1	"images/samus-original-sgdk/palettes/pal_samus_power_suit_green_cycle_1.png"
+PALETTE		pal_samus_power_green_2	"images/samus-original-sgdk/palettes/pal_samus_power_suit_green_cycle_2.png"
+PALETTE		pal_samus_varia_white_0	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_0.png"
+PALETTE		pal_samus_varia_white_1	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_1.png"
+PALETTE		pal_samus_varia_white_2	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_2.png"
+PALETTE		pal_samus_varia_white_3	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_3.png"
+PALETTE		pal_samus_varia_white_4	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_4.png"
+PALETTE		pal_samus_varia_white_5	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_5.png"
+PALETTE		pal_samus_varia_white_6	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_long_white_cycle_6.png"
+PALETTE		pal_samus_varia_green_0	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_green_cycle_0.png"
+PALETTE		pal_samus_varia_green_1	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_green_cycle_1.png"
+PALETTE		pal_samus_varia_green_2	"images/samus-original-sgdk/palettes/pal_samus_varia_suit_green_cycle_2.png"
 SPRITE		player_sprite		"images/player/samus_sheet.png"		8			8			FAST		5		NONE
 # SPRITE		player_sprite		"images/samus_defaul_suit.png"				5			6			FAST		5		BOX
 # SPRITE		player_sprite		"images/sonic.png"								6			6			FAST		5

@@ -62,6 +62,7 @@ typedef struct {
     MmBombs bombs;
     u8 broken_blocks[MM_BLOCK_MAX]; /* Of the room; world.broken points here. */
     Sprite *bomb_sprites[MM_BOMB_MAX];
+    const u16 *suit_colors; /* What PAL2 holds: the suit, or a step of one of its glows. */
     bool missile_palette; /* PAL3 holds missile_sprite's palette instead of the beam's. */
     const char *door_prompt; /* Text on the HUD message row while Samus is at a door; NULL otherwise. */
     u16 door_prompt_ticks; /* Transient notice: 120 rendered frames, rearmed after leaving. */
