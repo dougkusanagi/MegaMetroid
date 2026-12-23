@@ -3,6 +3,7 @@
 void mm_progress_init(MmProgress *p)
 {
     p->collected = 0;
+    p->unequipped = 0;
     /* The original gives the morph ball in Brinstar, which the port does not have yet. */
     p->abilities = 1 << MM_ITEM_MORPH_BALL;
 }
@@ -14,7 +15,17 @@ int mm_item_collected(const MmProgress *p, int flag)
 
 int mm_has(const MmProgress *p, int kind)
 {
+    return ((p->abilities & ~p->unequipped) >> kind & 1) != 0;
+}
+
+int mm_owned(const MmProgress *p, int kind)
+{
     return (p->abilities >> kind & 1) != 0;
+}
+
+void mm_toggle(MmProgress *p, int kind)
+{
+    p->unequipped ^= p->abilities & 1 << kind;
 }
 
 int mm_item_collect(MmProgress *p, const MmItem *item, MmHealth *health, MmWeapon *weapon)
@@ -45,6 +56,7 @@ void mm_progress_apply(const MmProgress *p, MmBody *b, MmWeapon *w)
     b->wall_jump_speed = high ? MM_HIGH_WALL_JUMP : MM_WALL_JUMP;
     w->upgrades = (mm_has(p, MM_ITEM_CHARGE) ? MM_BEAM_CHARGED : 0) | (mm_has(p, MM_ITEM_ICE) ? MM_BEAM_ICE : 0) |
                   (mm_has(p, MM_ITEM_WAVE) ? MM_BEAM_WAVE : 0);
+    if (!(w->upgrades & MM_BEAM_CHARGED)) w->charge = 0;
 }
 
 int mm_damage_taken(const MmProgress *p, int damage)

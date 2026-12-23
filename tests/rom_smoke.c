@@ -3,6 +3,7 @@
 #include "game.h"
 #include "savefile.h"
 #include "title.h"
+#include "pause.h"
 #include "title_art.h"
 #include "player_anim.h"
 #include "resources.h"
@@ -1626,6 +1627,53 @@ static int map_follows(Game *g)
     return failed;
 }
 
+/* The map and the equipment: the room waits behind them and comes back with every tile and color, but for what
+   was turned off. */
+static int pausing(Game *g)
+{
+    static Pause pause;
+    static u16 before[64];
+    MmProgress kept = g->progress;
+    MmBody player;
+    int failed = 0, i;
+    u16 window;
+    u32 frame;
+    if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
+    idle(g, 20);
+    g->progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA | 1 << MM_ITEM_WAVE;
+    g->progress.unequipped = 0;
+    idle(g, 2);
+    if (smoke_color(32 + 6) != pal_samus_varia_suit.data[6]) failed = 1;
+    PAL_getColors(0, before, 64);
+    player = g->player; frame = g->frame;
+    pause_open(&pause, g);
+    window = window_cell(1 + g->map_column - pause.left, 6 + g->map_row - pause.top);
+    if (pause_step(&pause, g, 0, 0) || !vram_holds(&pause_tiles, TILE_USER_INDEX) || (VDP_getReg(18) & 0x1F) != 28 ||
+        (window & TILE_INDEX_MASK) != g->hud_tile + MM_HUD_MAP_HERE) failed = 1;
+    /* Beam first: right goes to the closest row, the bombs' neighbour she has, and up to the suit. */
+    if (pause_step(&pause, g, 0, BUTTON_B) || pause.screen != PAUSE_EQUIPMENT || pause.item != 2) failed = 1;
+    if (pause_step(&pause, g, 0, BUTTON_A) || mm_has(&g->progress, MM_ITEM_WAVE)) failed = 1;
+    pause_step(&pause, g, 0, BUTTON_RIGHT);
+    if (pause.item != 4) failed = 1;
+    pause_step(&pause, g, 0, BUTTON_DOWN); /* Nothing below. */
+    if (pause.item != 4) failed = 1;
+    pause_step(&pause, g, 0, BUTTON_UP);
+    if (pause.item != 3 || pause_step(&pause, g, 0, BUTTON_A) || mm_has(&g->progress, MM_ITEM_VARIA)) failed = 1;
+    pause_step(&pause, g, 0, BUTTON_B);
+    if (pause.screen != PAUSE_MAP || !pause_step(&pause, g, 0, BUTTON_START)) failed = 1;
+    pause_close(&pause, g);
+    for (i = 0; i < 64; ++i)
+        if (smoke_color(i) != (i < 32 || i >= 48 ? before[i] : pal_samus_power_suit.data[i - 32]) && i % 16) failed = 1;
+    if (!vram_holds(g->room->tileset_fg, TILE_USER_INDEX) || g->frame != frame || g->player.x != player.x || g->player.y != player.y ||
+        (g->weapon.upgrades & MM_BEAM_WAVE)) failed = 1;
+    idle(g, 2);
+    if (!hud_tiles_intact(g)) failed = 1;
+    g->progress = kept;
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    idle(g, 2);
+    return failed;
+}
+
 /* Etapa 7.4: down at the ship refills and saves; the other copy answers when the newest is damaged. */
 static int saving(Game *g)
 {
@@ -2092,6 +2140,7 @@ int main(bool hardReset)
         if (map_follows(&g)) mm_smoke_world_failure |= 4096;
         if (spin_upgrades(&g)) mm_smoke_world_failure |= 2048;
         if (saving(&g)) mm_smoke_world_failure |= 8192;
+        if (pausing(&g)) mm_smoke_world_failure |= 32768;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();

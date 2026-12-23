@@ -2628,18 +2628,38 @@ static void enemy_alcoon(void) {
     puts("PASS Alcoon: leaves the ground near Samus, walks, spits ahead, up and down, and goes back in");
 }
 
+static void equipment(void)
+{
+    MmProgress p; MmBody b; MmWeapon w;
+    mm_progress_init(&p); mm_samus_init(&b, 0, 0); mm_weapon_init(&w);
+    p.abilities |= 1 << MM_ITEM_CHARGE | 1 << MM_ITEM_ICE | 1 << MM_ITEM_HIGH_JUMP;
+    mm_progress_apply(&p, &b, &w);
+    assert(w.upgrades == (MM_BEAM_CHARGED | MM_BEAM_ICE) && b.jump_speed == MM_HIGH_JUMP && b.can_morph);
+    w.charge = 60;
+    mm_toggle(&p, MM_ITEM_CHARGE); mm_toggle(&p, MM_ITEM_HIGH_JUMP); mm_toggle(&p, MM_ITEM_MORPH_BALL);
+    mm_toggle(&p, MM_ITEM_WAVE); /* Not hers. */
+    mm_progress_apply(&p, &b, &w);
+    assert(w.upgrades == MM_BEAM_ICE && !w.charge && b.jump_speed == MM_JUMP && !b.can_morph);
+    assert(mm_owned(&p, MM_ITEM_CHARGE) && !mm_has(&p, MM_ITEM_CHARGE) && !mm_owned(&p, MM_ITEM_WAVE));
+    p.abilities |= 1 << MM_ITEM_WAVE;
+    assert(mm_has(&p, MM_ITEM_WAVE)); /* A new item comes turned on. */
+    mm_toggle(&p, MM_ITEM_CHARGE);
+    assert(mm_has(&p, MM_ITEM_CHARGE));
+    puts("PASS equipment: what is turned off stops working and can be turned on again");
+}
+
 static void saves(void)
 {
     static MmSave save, back;
     static unsigned char bytes[MM_SAVE_BYTES], empty[MM_SAVE_BYTES];
     unsigned sequence = 0;
     int i;
-    save.progress.collected = 0x80000001UL; save.progress.abilities = 0x0FF8;
+    save.progress.collected = 0x80000001UL; save.progress.abilities = 0x0FF8; save.progress.unequipped = 0x0110;
     save.energy_max = 1499; save.missiles_max = 230; save.supers_max = 50; save.station = MM_STATION_SHIP;
     for (i = 0; i < MM_MAP_BYTES; ++i) save.explored[i] = (unsigned char)(i * 7);
     mm_save_pack(&save, 0xFFFF, bytes);
     assert(mm_save_unpack(bytes, &back, &sequence) && sequence == 0xFFFF);
-    assert(back.progress.collected == save.progress.collected && back.progress.abilities == save.progress.abilities);
+    assert(back.progress.collected == save.progress.collected && back.progress.abilities == save.progress.abilities && back.progress.unequipped == 0x0110);
     assert(back.energy_max == 1499 && back.missiles_max == 230 && back.supers_max == 50 && back.station == MM_STATION_SHIP);
     assert(!memcmp(back.explored, save.explored, sizeof save.explored));
     /* Any changed byte, an empty memory or an erased one is not a save, and leaves the target alone. */
@@ -2648,6 +2668,18 @@ static void saves(void)
         bytes[i] ^= 0x10;
         assert(!mm_save_unpack(bytes, &back, &sequence));
         bytes[i] ^= 0x10;
+    }
+    { /* A save of version 1, as the older ROMs wrote it: no word for what is turned off, and the sums before it. */
+        static unsigned char old[MM_SAVE_BYTES];
+        unsigned char a = 0x5A, b = 0xA5;
+        memcpy(old, bytes, 20 + MM_MAP_BYTES);
+        old[4] = 1;
+        for (i = 0; i < 20 + MM_MAP_BYTES; ++i) { a = (unsigned char)(a + old[i]); b = (unsigned char)(b + a); }
+        old[i] = a; old[i + 1] = b;
+        assert(mm_save_unpack(old, &back, &sequence) && back.energy_max == 1499 && back.progress.abilities == 0x0FF8 && !back.progress.unequipped);
+        old[4] = 3;
+        assert(!mm_save_unpack(old, &back, &sequence));
+        back.energy_max = 7;
     }
     assert(!mm_save_unpack(empty, &back, &sequence));
     memset(empty, 0xFF, sizeof empty);
@@ -2674,6 +2706,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

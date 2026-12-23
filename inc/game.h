@@ -135,6 +135,12 @@ bool game_room_fits_vram(const room_def *room);
    being left, or -1): walking into a room leaves the door behind Samus open. Returns FALSE,
    with the old room already released, only if the new maps do not fit. */
 bool game_change_room(Game *game, u16 room_index, Vect2D_s16 spawn, int from_door);
+extern const char *const game_item_names[MM_ITEM_COUNT];
+/* For a screen that covers the room with the window: silences the effects, and later gives back the first tiles
+   of the room, the window and, in colors, the palettes of a suit and a beam that may have changed. */
+void game_pause(Game *game);
+void game_resume(Game *game, u16 *colors, u16 tiles);
+void game_music(Game *game); /* Once a frame, or the intro does not lead to the loop. */
 /* One video frame: read input, simulate (1 tick, or 2 every fifth PAL frame), draw. */
 void game_frame(Game *game);
 

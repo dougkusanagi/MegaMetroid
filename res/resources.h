@@ -20,6 +20,8 @@ extern const u8 hurt_sfx[4864];
 extern const u8 enemy_hurt_sfx[5120];
 extern const u8 enemy_death_sfx[5888];
 extern const u8 bomb_sfx[3840];
+extern const u8 map_sfx[3072];
+extern const u8 toggle_sfx[5376];
 extern const u8 bomb_lay_sfx[768];
 extern const u8 block_sfx[7424];
 extern const u8 energy_sfx[7680];
@@ -77,6 +79,8 @@ extern const SpriteDefinition smoke_sprite;
 extern const SpriteDefinition items_sprite;
 extern const TileSet hud_tiles;
 extern const TileSet hud_font;
+extern const Palette pause_colors;
+extern const TileSet pause_tiles;
 extern const TileSet title_scene;
 extern const Image title_lettering;
 

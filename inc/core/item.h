@@ -22,13 +22,16 @@ enum {
 typedef struct {
     unsigned long collected;
     unsigned short abilities;
+    unsigned short unequipped; /* Abilities turned off in the equipment screen. */
 } MmProgress;
 
 typedef struct { int kind, flag, x, y; } MmItem; /* x, y: top-left pixel. */
 
 void mm_progress_init(MmProgress *progress);
 int mm_item_collected(const MmProgress *progress, int flag);
-int mm_has(const MmProgress *progress, int kind);
+int mm_has(const MmProgress *progress, int kind); /* Has the ability, and it is on. */
+int mm_owned(const MmProgress *progress, int kind); /* Has it, on or off. */
+void mm_toggle(MmProgress *progress, int kind); /* Only what she has changes. */
 /* Gives the item once: marks its flag, then raises the capacity (tanks also refill) or adds the
    ability. Returns 0 if it had already been collected. */
 int mm_item_collect(MmProgress *progress, const MmItem *item, MmHealth *health, MmWeapon *weapon);

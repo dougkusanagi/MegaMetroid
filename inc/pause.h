@@ -1,0 +1,21 @@
+#pragma once
+#include "game.h"
+
+/* The map and the equipment, over the whole screen but the status bar. They are drawn on the window, so the room
+   stays as it is behind them: only the tiles they borrow from it and the colors have to come back. */
+enum { PAUSE_MAP, PAUSE_EQUIPMENT };
+
+typedef struct {
+    u16 screen, frame;
+    s16 left, top; /* Map cell on the corner of the map. */
+    s16 first_column, last_column, first_row, last_row; /* What she has explored. */
+    u16 item; /* Selected in the equipment screen. */
+    u16 colors[64]; /* Of the room. */
+} Pause;
+
+void pause_open(Pause *pause, Game *game);
+/* One frame, given the buttons down and the ones just pressed; TRUE when the player leaves. */
+bool pause_step(Pause *pause, Game *game, u16 held, u16 pressed);
+void pause_close(Pause *pause, Game *game);
+
+void pause_screen(Game *game); /* All of it, until the player leaves. */

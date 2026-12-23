@@ -83,6 +83,8 @@ WAV				hurt_sfx				"sound/Sound-Effects/samus_damage.wav"						XGM2
 WAV				enemy_hurt_sfx			"sound/Sound-Effects/enemy_damage.wav"						XGM2
 WAV				enemy_death_sfx			"sound/Sound-Effects/enemy_death.wav"						XGM2
 WAV				bomb_sfx				"sound/Sound-Effects/explosion_cut.wav"						XGM2
+WAV				map_sfx					"sound/Sound-Effects/ui_map.wav"							XGM2
+WAV				toggle_sfx				"sound/Sound-Effects/ui_switch.wav"						XGM2
 WAV				bomb_lay_sfx			"sound/Sound-Effects/ui_click.wav"							XGM2
 WAV				block_sfx				"sound/Sound-Effects/impact_low.wav"						XGM2
 WAV				energy_sfx				"sound/Sound-Effects/pickup_heal.wav"						XGM2
@@ -98,6 +100,9 @@ WAV				music_crateria_arrival_loop		"sound/music/music_crateria_arrival_loop_hal
 # background, built by scripts/build_hud.py. NONE keeps every tile in order (inc/core/hud.h).
 TILESET hud_tiles "images/hud/hud_tiles.png" NONE NONE
 TILESET hud_font "images/hud/hud_font.png" NONE NONE
+# Map and equipment screens (scripts/build_pause.py): frames and Samus's outline of the original.
+PALETTE pause_colors "images/pause/pause_tiles.png"
+TILESET pause_tiles "images/pause/pause_tiles.png" NONE NONE
 # Title screen (scripts/build_title.py): the original laboratory, its map in src/title_art.c, and the port's own lettering.
 TILESET title_scene "images/title/scene.png" NONE NONE
 IMAGE title_lettering "images/title/lettering.png" NONE ALL

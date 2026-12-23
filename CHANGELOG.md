@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 19:44:00 −03:00 (America/Sao_Paulo) — Pausa com mapa e equipamento
+
+### Adicionado
+
+- START pausa o jogo e abre o mapa de Crateria, com as telas já visitadas, a nave e a posição da Samus piscando. O
+  direcional move o mapa quando há mais para ver.
+- B troca para a tela de equipamento: a silhueta da Samus, as molduras e as cores do original. A liga ou desliga cada
+  raio, traje, bota e item, e a mudança vale na hora.
+- O save guarda o que está desligado (ADR 0009). Saves antigos continuam valendo.
+
+Limites: não há as opções de tanque reserva, porque o porte não tem esse item, nem a estação de mapa.
+Comparação: `docs/capturas/2026-12-23-pausa.png`.
+
+Validação: testes do host (inclusive a leitura do save antigo) e smoke completo no BlastEm (GDB, acelerado, sem áudio,
+headless): PASS. O smoke abre a pausa, desliga o raio e o traje, fecha e confere os tiles, as cores e a posição da Samus.
+
 ## 2026-12-23 19:37:00 −03:00 (America/Sao_Paulo) — Título animado, com música e com as cores do original
 
 ### Adicionado

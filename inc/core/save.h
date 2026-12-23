@@ -17,11 +17,12 @@ typedef struct {
 /* Every bytes argument holds MM_SAVE_BYTES.
    Two copies are kept and the older one is written, so losing power half way leaves the other intact. */
 #define MM_SAVE_COPIES 2
-#define MM_SAVE_VERSION 1
-#define MM_SAVE_BYTES (22 + MM_MAP_BYTES)
+/* Version 2 added what is turned off (docs/adr/0009); a version 1 save is still read, with everything on. */
+#define MM_SAVE_VERSION 2
+#define MM_SAVE_BYTES (24 + MM_MAP_BYTES)
 
 void mm_save_pack(const MmSave *save, unsigned sequence, unsigned char *bytes);
-/* Returns 0, leaving save alone, when the bytes are not a whole save of this version. */
+/* Returns 0, leaving save alone, when the bytes are not a whole save of a known version. */
 int mm_save_unpack(const unsigned char *bytes, MmSave *save, unsigned *sequence);
 /* Copy written last, from which copies are valid and their sequence numbers; -1 if there is none. */
 int mm_save_newest(const int *valid, const unsigned *sequence);

@@ -4,6 +4,7 @@
 #include "world_map.h"
 #include "item_art.h"
 #include "savefile.h"
+#include "pause.h"
 
 #define ROOM_FADE_FRAMES 20
 #define VIEW_WIDTH 256
@@ -39,7 +40,7 @@ typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samu
 static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1064, 16}};
 
 #define ITEM_MESSAGE_TICKS 180
-static const char *const item_names[MM_ITEM_COUNT] = {
+const char *const game_item_names[MM_ITEM_COUNT] = {
     "TANQUE DE ENERGIA", "MISSEIS", "SUPER MISSEIS", "MORFOSFERA", "BOMBAS", "BOTAS DE SALTO ALTO",
     "TRAJE VARIA", "RAIO CARREGADO", "RAIO DE GELO", "RAIO DE ONDA", "SALTO ESPACIAL", "ATAQUE GIRATORIO"
 };
@@ -1328,6 +1329,29 @@ bool game_init(Game *g, u16 room_index) { return start(g, room_index, NULL); }
 
 bool game_continue(Game *g, const MmSave *save) { return start(g, stations[save->station].room, save); }
 
+void game_pause(Game *g)
+{
+    XGM2_stopPCM(SOUND_PCM_CH2);
+    XGM2_stopPCM(SOUND_PCM_CH3);
+    g->spin_silenced = g->player.spin_jumping; /* Its loop comes back by itself. */
+}
+
+void game_resume(Game *g, u16 *colors, u16 tiles)
+{
+    /* The room's foreground is not compressed, so its first tiles can come back alone. */
+    SYS_disableInts();
+    VDP_loadTileData(g->room->tileset_fg->tiles, TILE_USER_INDEX, tiles, CPU);
+    VDP_setTextPalette(PAL0);
+    SYS_enableInts();
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    g->suit_colors = suit_colors(g);
+    g->shot_colors = shot_colors(g);
+    memcpy(&colors[32], g->suit_colors, 16 * sizeof(u16));
+    memcpy(&colors[48], g->shot_colors, 16 * sizeof(u16));
+    draw_message(g, NULL); /* Also gives the window its height back. */
+    g->door_prompt = NULL;
+}
+
 void game_end(Game *g)
 {
     PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
@@ -1615,7 +1639,7 @@ static void collect_items(Game *g, MmRect body)
         if (g->item_sprites[i]) SPR_releaseSprite(g->item_sprites[i]);
         g->item_sprites[i] = NULL;
         mm_progress_apply(&g->progress, &g->player, &g->weapon);
-        g->item_message = item_names[item->kind];
+        g->item_message = game_item_names[item->kind];
         g->item_message_ticks = ITEM_MESSAGE_TICKS;
         g->sounds |= MM_SOUND_ITEM;
     }
@@ -1691,7 +1715,7 @@ static void play_sounds(Game *g, MmPose pose_before)
 
 /* Crateria music: the intro once, then the loop body with the driver's loop on. The driver takes a
    moment to report a new sample as playing, so the intro is not polled in its first half second. */
-static void update_music(Game *g)
+void game_music(Game *g)
 {
     if (g->music_looping || g->frame < 30 || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
     XGM2_playPCMEx(music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
@@ -1769,7 +1793,7 @@ void game_update(Game *g, MmInput input)
         input.up_pressed = 0;
         input.weapon_pressed = 0;
     }
-    update_music(g);
+    game_music(g);
     if (g->health.dead) { g->over = TRUE; return; }
     {
         int door = door_touched(g);
@@ -1789,7 +1813,9 @@ void game_frame(Game *g)
 {
     u16 buttons = JOY_readJoypad(JOY_1);
     u16 pressed = buttons & ~g->input.previous;
-    MmInput input = mm_input(&g->input, buttons, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_C);
+    MmInput input;
+    if (pressed & BUTTON_START) { pause_screen(g); return; }
+    input = mm_input(&g->input, buttons, BUTTON_LEFT, BUTTON_RIGHT, BUTTON_C);
     input.run_held = (buttons & BUTTON_B) != 0;
     input.shoot_held = (buttons & BUTTON_A) != 0;
     input.shoot_pressed = (pressed & BUTTON_A) != 0;
@@ -1799,7 +1825,7 @@ void game_frame(Game *g)
     input.down_pressed = (pressed & BUTTON_DOWN) != 0;
     input.up_pressed = (pressed & BUTTON_UP) != 0;
     /* MODE (Super Metroid's SELECT) cycles the weapon, as in the original;
-       START is reserved for the Samus status screen. X is an alternative. */
+       START opens the map and the equipment. X is an alternative. */
     input.weapon_pressed = (pressed & (BUTTON_MODE | BUTTON_X)) != 0;
     game_update(g, input);
 }

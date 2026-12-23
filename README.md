@@ -63,6 +63,7 @@ não apaga o save, que só muda quando você salva de novo. Sem energia, o jogo 
 | C | Pular |
 | Y / Z | Mirar na diagonal acima / abaixo (6 botões) |
 | MODE ou X | Trocar de arma (6 botões) |
+| START | Mapa e equipamento |
 | ↓ na escotilha da nave | Salvar e recarregar |
 
 Em controles de 3 botões não há troca de arma nem mira diagonal parada.
@@ -72,6 +73,9 @@ para correr, **C** para pular (soltar C na subida para a subida na hora, como no
 giratório, encostado numa parede e com o direcional apontando para longe dela, faz pulo de parede, e **A** para atirar. **MODE** (o SELECT do SNES; ou **X**) troca a arma: Power Beam,
 míssil e super míssil (os compartimentos vazios são pulados). No teclado
 do Fusion configurado nesta máquina: A = tecla A, B = tecla S, C = tecla D.
+Na pausa, o direcional move o mapa, **B** troca entre o mapa e o equipamento, **A** liga ou desliga o item escolhido e
+**START** volta ao jogo.
+
 No controle de 6 botões, a mira de L/R do SNES fica em Z (baixo) e Y (cima); X alterna a arma como o MODE e fica livre para
 cancelar item. Depois de selecionar o míssil, **A** o dispara; o ícone destacado na barra mostra a arma ativa. Nas portas conectadas, aproxime-se e use **A** para atirar na porta; atravesse
 quando a animação terminar. O jogo mostra esse comando ao chegar perto. Segure Y para mirar na diagonal acima ou Z para a diagonal abaixo, inclusive

@@ -22,5 +22,4 @@ Impressões de playtest do usuário também entram aqui.
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
 | B31 | baixa | O super míssil usa a explosão do míssil; a do original é maior (48×48) | 4.x | `$93:A0C1` no disassembly público |
-| B28 | média | O jogo não tem pausa nem a tela de mapa e equipamento: START não faz nada durante a partida | B | `src/title.c` é o único código que lê START |
 | B30 | baixa | Pegar um item não interrompe o jogo nem toca a fanfarra do original: há só um som curto e o nome na barra | B | `src/game.c`, coleta de itens |

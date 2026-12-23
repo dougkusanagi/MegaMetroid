@@ -1044,3 +1044,8 @@ mesma linha, fora dele. `build_title.py` divide as cores em três paletas (PAL0,
 o texto) e gera 443 tiles, os mapas e os passos da animação, medidos em 13,5 s de tela. A música é o estado do SPC700 no
 quadro 600, tocado pela `libgme`: a parte que se repete dura 32,69 s, e a emenda usa a segunda volta. Os textos usam a
 fonte do HUD só com o contorno das letras.
+
+**Pausa** (2026-12-23, B28). As duas telas são desenhadas no plano de janela, que cobre a tela toda com tiles opacos. A
+sala, os sprites e a posição ficam como estavam; só voltam os 124 tiles emprestados do começo da sala e as cores. A arte
+vem dos dados da pausa na ROM (`$B6:8000`, mapas em `$B6:E000` e `$B6:E800`, silhuetas em `$82:D521`), refeita em
+`scripts/build_pause.py` com caixas mais largas para os nomes em português.
