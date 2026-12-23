@@ -39,3 +39,4 @@
 #define WORLD_NODE_A66A 33
 
 extern const MmWorldNode world_nodes[WORLD_NODE_COUNT];
+extern const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS];

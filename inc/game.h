@@ -9,6 +9,7 @@
 #include "core/enemy.h"
 #include "core/item.h"
 #include "core/bomb.h"
+#include "core/worldmap.h"
 
 /* More than any current room; the exporter refuses rooms that would overflow these tables. */
 #define MM_ROOM_MAX_DOORS 8
@@ -79,6 +80,10 @@ typedef struct {
     Sprite *enemy_sprites[MM_ENEMY_MAX]; /* NULL for enemies without art yet. */
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */
+    u8 explored[MM_MAP_BYTES]; /* Map cells Samus has been to; lasts until a new game. */
+    const MmWorldNode *map_node; /* The room on the region map; NULL if it is not there. */
+    int map_column, map_row; /* Cell on the mini-map's centre. */
+    bool map_blink;
     u16 hud_tile; /* VRAM index of the first status bar tile, just below the sprite tiles. */
     Sprite *door_sprites[MM_ROOM_MAX_DOORS]; /* Full transparent door art; NULL for doors the room does not have. */
     MmDoorLock door_locks[MM_ROOM_MAX_DOORS];

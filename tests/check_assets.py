@@ -92,7 +92,7 @@ from hud_palette import HUD_COLORS, reserve
 from build_hud import build_tiles
 hud = Image.open(root / 'res/images/hud/hud_tiles.png')
 font = Image.open(root / 'res/images/hud/hud_font.png')
-assert hud.size == (37 * 8, 8)
+assert hud.size == (55 * 8, 8)
 assert np.array_equal(np.array(hud), np.array(build_tiles())), 'HUD source glyphs changed'
 for room in ('landing_site/foreground.png', 'crateria/tilemap2.png'):
     image = Image.open(root / 'res/images/maps' / room)

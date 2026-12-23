@@ -99,6 +99,20 @@ def int_prop(p, name, room, lo=None, hi=None, default=None):
     return value
 
 
+def map_walls(world, columns=64, rows=32):
+    """Walls of every map cell as C numbers (MM_MAP_LEFT... in inc/core/worldmap.h), 255 for no room."""
+    owner = {}
+    for node in sorted(world['nodes'], key=lambda n: -n['screens'][0] * n['screens'][1]):
+        for y in range(node['screens'][1]):
+            for x in range(node['screens'][0]):
+                cell = (node['map'][0] + x, node['map'][1] + y)
+                need(cell[0] < columns and cell[1] < rows, node['id'], 'room outside the 64x32 map')
+                owner[cell] = node['id']
+    sides = ((1, -1, 0), (2, 1, 0), (4, 0, -1), (8, 0, 1))
+    return [[str(sum(bit for bit, dx, dy in sides if owner.get((x + dx, y + dy)) != owner[x, y]))
+             if (x, y) in owner else '255' for x in range(columns)] for y in range(rows)]
+
+
 def load_room(path, root=ROOT, world=None):
     """Parse and validate one .tmj; returns the data the templates need."""
     rid = path.stem
@@ -376,7 +390,8 @@ def render_world_header(world):
     return '\n'.join([f'/* {BANNER.format(src="world.json")} */', '#pragma once', '#include "core/worldmap.h"', '',
                       f'#define WORLD_NODE_COUNT {len(world["nodes"])}'] +
                      [f'#define WORLD_NODE_{n["id"]} {i}' for i, n in enumerate(world['nodes'])] +
-                     ['', 'extern const MmWorldNode world_nodes[WORLD_NODE_COUNT];', ''])
+                     ['', 'extern const MmWorldNode world_nodes[WORLD_NODE_COUNT];',
+                      'extern const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS];', ''])
 
 
 def render_world_source(world, rooms):
@@ -392,6 +407,11 @@ def render_world_source(world, rooms):
             peer = d['peer'] if d['to'] else 0
             out.append('    {%s, %d, %d, %s, %d, %s},' % (world_graph.WALL_ENUM[d['wall']], at[0], at[1], to, peer, leaves))
         out += ['};', '']
+    out += ['/* Walls of each map cell. Rooms are taken as full rectangles; where two overlap, the smaller one owns',
+            '   the cell, as the larger one has no screen there in the original. */',
+            'const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS] = {']
+    out += ['    {' + ', '.join(row) + '},' for row in map_walls(world)]
+    out += ['};', '']
     out.append('const MmWorldNode world_nodes[WORLD_NODE_COUNT] = {')
     for n in world['nodes']:
         room = built.get(n['id'], 'MM_NO_NODE')

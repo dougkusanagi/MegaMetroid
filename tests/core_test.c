@@ -1778,6 +1778,28 @@ static void diagonal_controls(void)
 
 /* Etapa 7.1: status bar cells. A new game shows ENERGY 99 without tanks and the missile icon
    with its count; the super icon stays hidden until supers exist. */
+/* Mini-map: only explored cells show, with their walls, and a room smaller on the map holds Samus inside. */
+static void minimap(void) {
+    static unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS];
+    unsigned char explored[MM_MAP_BYTES] = {0}, cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
+    MmWorldNode node = {0, 2, 1, 62, 0, 0, 0, 0};
+    int c, r, x, y;
+    memset(walls, MM_MAP_NONE, sizeof walls);
+    walls[0][62] = MM_MAP_LEFT | MM_MAP_TOP | MM_MAP_BOTTOM; walls[0][63] = MM_MAP_RIGHT | MM_MAP_TOP | MM_MAP_BOTTOM;
+    mm_map_cell(&node, 255, 100, &c, &r); assert(c == 62 && r == 0);
+    mm_map_cell(&node, 1200, 1200, &c, &r); assert(c == 63 && r == 0);
+    mm_map_cell(&node, -5, -5, &c, &r); assert(c == 62 && r == 0);
+    mm_map_explore(explored, 63, 0);
+    assert(mm_map_explored(explored, 63, 0) && !mm_map_explored(explored, 62, 0));
+    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 63, 0, cells);
+    for (y = 0; y < MM_MINIMAP_ROWS; ++y) for (x = 0; x < MM_MINIMAP_COLUMNS; ++x)
+        assert(cells[y][x] == (x == 2 && y == 1 ? MM_HUD_MAP_ROOM + 14 : MM_HUD_MAP_EMPTY));
+    mm_map_explore(explored, 62, 0);
+    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 63, 0, cells);
+    assert(cells[1][1] == MM_HUD_MAP_ROOM + 13);
+    puts("PASS mini-map: explored cells with their walls, edges of the map, room held in its cells");
+}
+
 static void hud_cells(void) {
     unsigned char cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS];
     MmHudState s = {MM_START_ENERGY, MM_START_ENERGY, MM_START_MISSILES, MM_START_MISSILES, 0, 0, MM_WEAPON_BEAM};
@@ -1826,7 +1848,7 @@ static void hud_cells(void) {
     assert(MM_HUD_TANK_COLUMN + MM_HUD_MAX_TANKS <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_ENERGY_DIGITS_COLUMN + 2 <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_MISSILE_COUNT_COLUMN + 3 <= MM_HUD_SUPER_COLUMN &&
-           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 37);
+           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 55);
     /* A frame may skip the rebuild only when no field that feeds the cells differs. */
     {
         MmHudState a = {99, 199, 5, 10, 2, 5, MM_WEAPON_BEAM}, b = a;
@@ -2330,6 +2352,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -247,6 +247,21 @@ static u16 hud_attr(const Game *g, u16 cell)
     return TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + cell);
 }
 
+static bool map_cell(u16 x, u16 y)
+{
+    return x >= MM_HUD_MAP_COLUMN && x < MM_HUD_MAP_COLUMN + MM_MINIMAP_COLUMNS &&
+           y >= MM_HUD_MAP_ROW && y < MM_HUD_MAP_ROW + MM_MINIMAP_ROWS;
+}
+
+/* CPU writes to the VDP must not be interrupted by VBlank scroll/DMA commands. */
+static void put_hud_cell(Game *g, u16 x, u16 y, u8 cell)
+{
+    SYS_disableInts();
+    VDP_setTileMapXY(WINDOW, hud_attr(g, cell), x, y);
+    SYS_enableInts();
+    g->hud_cells[y][x] = cell;
+}
+
 /* Rows 0-3 follow energy, ammo and the selected weapon; only changed cells are written. */
 static void draw_hud(Game *g, bool all)
 {
@@ -260,15 +275,34 @@ static void draw_hud(Game *g, bool all)
     if (!all && mm_hud_state_equal(&state, &g->hud_state)) return;
     g->hud_state = state;
     mm_hud_cells(&state, cells);
-    /* CPU writes to the VDP must not be interrupted by VBlank scroll/DMA commands. */
     for (y = 0; y < MM_HUD_ICON_ROWS; ++y)
         for (x = 0; x < MM_HUD_COLUMNS; ++x)
-            if (all || cells[y][x] != g->hud_cells[y][x]) {
-                SYS_disableInts();
-                VDP_setTileMapXY(WINDOW, hud_attr(g, cells[y][x]), x, y);
-                SYS_enableInts();
-                g->hud_cells[y][x] = cells[y][x];
-            }
+            if ((all || cells[y][x] != g->hud_cells[y][x]) && !map_cell(x, y)) put_hud_cell(g, x, y, cells[y][x]);
+}
+
+/* The mini-map: the explored screens around Samus, with hers blinking. Redrawn when she changes screen. */
+#define MAP_BLINK_BIT 8
+static void draw_map(Game *g, bool all)
+{
+    u8 cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
+    int column, row;
+    u16 x, y;
+    bool blink = (g->frame & MAP_BLINK_BIT) != 0;
+    if (MM_DEBUG_OVERLAY || !g->map_node) return;
+    mm_map_cell(g->map_node, mm_pixel(g->player.x) + 20, mm_pixel(g->player.y) + 28, &column, &row);
+    if (!all && column == g->map_column && row == g->map_row && blink == g->map_blink) return;
+    if (all || column != g->map_column || row != g->map_row) {
+        mm_map_explore(g->explored, column, row);
+        mm_minimap(world_map_walls, g->explored, column, row, cells);
+        for (y = 0; y < MM_MINIMAP_ROWS; ++y)
+            for (x = 0; x < MM_MINIMAP_COLUMNS; ++x)
+                if (all || cells[y][x] != g->hud_cells[MM_HUD_MAP_ROW + y][MM_HUD_MAP_COLUMN + x])
+                    put_hud_cell(g, MM_HUD_MAP_COLUMN + x, MM_HUD_MAP_ROW + y, cells[y][x]);
+    }
+    g->map_column = column; g->map_row = row; g->map_blink = blink;
+    put_hud_cell(g, MM_HUD_MAP_COLUMN + MM_MINIMAP_COLUMNS / 2, MM_HUD_MAP_ROW + MM_MINIMAP_ROWS / 2,
+                 blink || world_map_walls[row][column] == MM_MAP_NONE ? MM_HUD_MAP_HERE :
+                 MM_HUD_MAP_ROOM + world_map_walls[row][column]);
 }
 
 /* The message row under the bar: blank status bar tiles, then the text in the opaque font. */
@@ -566,6 +600,7 @@ static void render(Game *g)
     render_charge(g, animation);
     render_bombs(g);
     draw_hud(g, FALSE);
+    draw_map(g, FALSE);
     SPR_update();
 #if MM_DEBUG_OVERLAY
     draw_debug_overlay(g);
@@ -600,8 +635,12 @@ static void sync_solids(Game *g)
 static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int y, int open_door)
 {
     u16 i;
+    int node;
     g->room = room;
     g->room_index = room_index;
+    node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, room_index);
+    g->map_node = node == MM_NO_NODE ? NULL : &world_nodes[node];
+    g->map_column = g->map_row = -1; /* Forces the mini-map to be drawn. */
     g->animation = 0xFFFF;
     mm_weapon_clear_shots(&g->weapon);
     mm_bombs_init(&g->bombs);
@@ -807,6 +846,7 @@ bool game_init(Game *g, u16 room_index)
     g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
     g->item_message = NULL; g->item_message_ticks = 0;
     mm_progress_init(&g->progress);
+    memset(g->explored, 0, sizeof g->explored);
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
     g->weapon.missiles = g->weapon.missiles_max = 0; /* A new game starts with the beam alone. */
@@ -890,6 +930,7 @@ bool game_init(Game *g, u16 room_index)
     }
     SYS_enableInts();
     draw_hud(g, TRUE);
+    draw_map(g, TRUE);
     draw_message(g, NULL);
 #if MM_DEBUG_OVERLAY
     /* Window plane stays put while plane A scrolls, so the overlay does not move. */

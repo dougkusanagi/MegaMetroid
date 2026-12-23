@@ -38,7 +38,7 @@ não tem sala de destino: depois de abri-la e chegar à borda, o jogo mostra
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima
 da energia e contadores abaixo dos ícones. A seleção usa realce rosa/branco.
 Ocupa 32 px no topo; avisos em português aparecem abaixo por 120 quadros.
-O mini-mapa e a progressão de tanques continuam pendentes.
+No canto direito, o mini-mapa mostra as telas já visitadas; a da Samus pisca.
 
 Nas portas horizontais, as faixas de terreno acima e abaixo da moldura cobrem
 a Samus durante entrada e saída do túnel, mantendo a abertura central visível.

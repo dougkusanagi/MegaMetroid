@@ -937,3 +937,11 @@ espacial só vale no giro, caindo entre 2,5 e 5 px por tick. O ataque giratório
 invulnerabilidade e alcança 5 px além do corpo para cortar blocos de bomba antes de a parede parar a Samus.
 Limites, dano e o quadro por tick dos giros novos vêm do disassembly público, sem medição aqui. Os itens tocam o som
 do ataque giratório em laço, não ouvido. O brilho branco da carga e o verde do giro são trocas de paleta.
+
+
+**7.1 Mini-mapa** ✅ (2026-12-23). O exportador gera `world_map_walls` (64×32 células) das 34 salas de
+`rooms/world.json`, e `Game.explored` guarda um bit por célula visitada. As salas entram como retângulos inteiros;
+onde duas se sobrepõem, a menor fica com a célula, o que é dedução. A Crateria 2 (B10) é maior que a sala real no
+mapa: a posição fica presa às duas telas da `93AA`. A célula atual pisca a cada 8 quadros, período não medido; não
+há marcas de item, elevador nem estação de mapa. A barra passou de 37 para 55 tiles, e o limite de tiles de uma sala,
+de 968 para 950.

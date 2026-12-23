@@ -15,6 +15,10 @@
 #define MM_HUD_SUPER_COLUMN 14
 #define MM_HUD_SUPER_COUNT_COLUMN 14
 
+/* The mini-map has its own cells on the right, drawn apart (core/worldmap.h). */
+#define MM_HUD_MAP_COLUMN 26
+#define MM_HUD_MAP_ROW 1
+
 /* Energy of a new game: no tanks, 99 units. */
 #define MM_START_ENERGY 99
 #define MM_ENERGY_PER_TANK 100
@@ -30,7 +34,10 @@ enum {
     MM_HUD_MISSILE_ON = MM_HUD_MISSILE_OFF + 6,
     MM_HUD_SUPER_OFF = MM_HUD_MISSILE_ON + 6,
     MM_HUD_SUPER_ON = MM_HUD_SUPER_OFF + 4,
-    MM_HUD_TILE_COUNT = MM_HUD_SUPER_ON + 4
+    MM_HUD_MAP_EMPTY = MM_HUD_SUPER_ON + 4,
+    MM_HUD_MAP_ROOM, /* Plus the walls of the cell, MM_MAP_LEFT... in core/worldmap.h. */
+    MM_HUD_MAP_HERE = MM_HUD_MAP_ROOM + 16,
+    MM_HUD_TILE_COUNT
 };
 
 typedef struct {
@@ -39,7 +46,7 @@ typedef struct {
     int selected; /* MM_WEAPON_* */
 } MmHudState;
 
-/* Tiles of rows 0-3. Energy shows energy % 100 with one square per tank, full while the
+/* Tiles of rows 0-3, blank where the mini-map goes. Energy shows energy % 100 with one square per tank, full while the
    energy covers it. An ammo icon appears once its capacity (or count) is above 0, lit while
    selected; missiles show three digits and supers two, as in the original. */
 void mm_hud_cells(const MmHudState *state, unsigned char cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]);

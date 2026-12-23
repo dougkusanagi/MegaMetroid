@@ -816,8 +816,20 @@ static int hud_on_screen(const Game *g)
     mm_hud_cells(&state, cells);
     for (y = 0; y < MM_HUD_ICON_ROWS; ++y)
         for (x = 0; x < MM_HUD_COLUMNS; ++x)
-            if (window_cell(x, y) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + cells[y][x]))
+            if ((x < MM_HUD_MAP_COLUMN || x >= MM_HUD_MAP_COLUMN + MM_MINIMAP_COLUMNS || y < MM_HUD_MAP_ROW) &&
+                window_cell(x, y) != TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + cells[y][x]))
                 return 0;
+    /* The mini-map holds every explored cell around Samus; hers blinks. */
+    if (g->map_node) {
+        u8 map[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
+        mm_minimap(world_map_walls, g->explored, g->map_column, g->map_row, map);
+        if (!mm_map_explored(g->explored, g->map_column, g->map_row)) return 0;
+        for (y = 0; y < MM_MINIMAP_ROWS; ++y)
+            for (x = 0; x < MM_MINIMAP_COLUMNS; ++x) {
+                u16 cell = window_cell(MM_HUD_MAP_COLUMN + x, MM_HUD_MAP_ROW + y) - TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile);
+                if (cell != map[y][x] && !(x == 2 && y == 1 && cell == MM_HUD_MAP_HERE)) return 0;
+            }
+    }
     return 1;
 }
 
@@ -1438,6 +1450,23 @@ static int spin_upgrades(Game *g)
     return failed;
 }
 
+/* Etapa 7.1: the cell follows Samus from room to room and what she explored stays on the map. */
+static int map_follows(Game *g)
+{
+    int failed = 0, i, blinks = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){24, 624}, -1)) return 1;
+    idle(g, 4);
+    if (!hud_on_screen(g) || g->map_column != 23 || g->map_row != 2) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_3, (Vect2D_s16){1216, 112}, -1)) return 1;
+    for (i = 0; i < 32; ++i) {
+        idle(g, 1);
+        blinks += g->hud_cells[MM_HUD_MAP_ROW + 1][MM_HUD_MAP_COLUMN + 2] == MM_HUD_MAP_HERE;
+    }
+    if (!hud_on_screen(g) || g->map_column != 22 || g->map_row != 2 || blinks != 16) failed = 1;
+    if (g->hud_cells[MM_HUD_MAP_ROW + 1][MM_HUD_MAP_COLUMN + 3] != MM_HUD_MAP_ROOM + world_map_walls[2][23]) failed = 1;
+    return failed;
+}
+
 static u16 plane_a_tile(u16 x, u16 y)
 {
     u16 value;
@@ -1864,6 +1893,7 @@ int main(bool hardReset)
         if (bomb_blocks(&g)) mm_smoke_world_failure |= 4;
         if (suit_palettes(&g)) mm_smoke_world_failure |= 8;
         mm_smoke_world_failure |= beam_upgrades(&g) << 4;
+        if (map_follows(&g)) mm_smoke_world_failure |= 4096;
         if (spin_upgrades(&g)) mm_smoke_world_failure |= 2048;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */

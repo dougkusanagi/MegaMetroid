@@ -25,6 +25,24 @@ typedef struct {
     const MmWorldDoor *doors;
 } MmWorldNode;
 
+/* Map cells of the region, one per screen: walls as bits, or MM_MAP_NONE where there is no room. */
+#define MM_MAP_COLUMNS 64
+#define MM_MAP_ROWS 32
+#define MM_MAP_NONE 0xFF
+enum { MM_MAP_LEFT = 1, MM_MAP_RIGHT = 2, MM_MAP_TOP = 4, MM_MAP_BOTTOM = 8 };
+#define MM_MAP_BYTES (MM_MAP_COLUMNS / 8 * MM_MAP_ROWS) /* Explored cells, one bit each. */
+/* The part shown around Samus on the status bar. */
+#define MM_MINIMAP_COLUMNS 5
+#define MM_MINIMAP_ROWS 3
+
+/* Map cell of a point of a room, in room pixels; held inside the room's own cells. */
+void mm_map_cell(const MmWorldNode *node, int x, int y, int *column, int *row);
+int mm_map_explored(const unsigned char *explored, int column, int row);
+void mm_map_explore(unsigned char *explored, int column, int row);
+/* Status bar tiles (MM_HUD_MAP_*) of the cells around (column, row): only explored rooms show. */
+void mm_minimap(const unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS], const unsigned char *explored,
+                int column, int row, unsigned char cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS]);
+
 /* Fills order with the rooms reachable from start without leaving the region, in discovery
    order (breadth first); returns how many. Stops at capacity. */
 int mm_world_reach(const MmWorldNode *nodes, int count, int start, int *order, int capacity);

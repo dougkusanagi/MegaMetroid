@@ -1,4 +1,39 @@
 #include "core/worldmap.h"
+#include "core/hud.h"
+
+static int clamp(int value, int last) { return value < 0 ? 0 : value > last ? last : value; }
+
+void mm_map_cell(const MmWorldNode *node, int x, int y, int *column, int *row)
+{
+    *column = node->map_x + clamp(x >> 8, node->screens_w - 1);
+    *row = node->map_y + clamp(y >> 8, node->screens_h - 1);
+}
+
+int mm_map_explored(const unsigned char *explored, int column, int row)
+{
+    return explored[row * (MM_MAP_COLUMNS / 8) + (column >> 3)] >> (column & 7) & 1;
+}
+
+void mm_map_explore(unsigned char *explored, int column, int row)
+{
+    explored[row * (MM_MAP_COLUMNS / 8) + (column >> 3)] |= 1 << (column & 7);
+}
+
+void mm_minimap(const unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS], const unsigned char *explored,
+                int column, int row, unsigned char cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS])
+{
+    int x, y;
+    for (y = 0; y < MM_MINIMAP_ROWS; ++y) {
+        int r = row + y - MM_MINIMAP_ROWS / 2, inside = r >= 0 && r < MM_MAP_ROWS;
+        const unsigned char *wall = walls[inside ? r : 0], *seen = explored + (inside ? r * (MM_MAP_COLUMNS / 8) : 0);
+        for (x = 0; x < MM_MINIMAP_COLUMNS; ++x) {
+            int c = column + x - MM_MINIMAP_COLUMNS / 2;
+            cells[y][x] = MM_HUD_MAP_EMPTY;
+            if (inside && c >= 0 && c < MM_MAP_COLUMNS && (seen[c >> 3] >> (c & 7) & 1) && wall[c] != MM_MAP_NONE)
+                cells[y][x] = (unsigned char)(MM_HUD_MAP_ROOM + wall[c]);
+        }
+    }
+}
 
 int mm_world_reach(const MmWorldNode *nodes, int count, int start, int *order, int capacity)
 {

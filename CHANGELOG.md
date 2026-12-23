@@ -10,6 +10,17 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 12:04:00 −03:00 (America/Sao_Paulo) — Mini-mapa
+
+### Adicionado
+
+- Mini-mapa na barra: as telas já visitadas aparecem em rosa, com as paredes da sala, e a tela atual pisca.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido, folga mínima de 8 linhas).
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-mini-mapa.png`.
+
 ## 2026-12-23 12:01:00 −03:00 (America/Sao_Paulo) — Salto espacial, ataque giratório e poses novas
 
 ### Adicionado
