@@ -1,6 +1,7 @@
 /* Alternate ROM entry point: exercises production game/render/audio without
    timing-sensitive desktop key injection. Not linked into the release ROM. */
 #include "game.h"
+#include "savefile.h"
 #include "player_anim.h"
 #include "resources.h"
 #include "world_map.h"
@@ -1467,6 +1468,46 @@ static int map_follows(Game *g)
     return failed;
 }
 
+static void put_save_byte(u16 at, u8 value)
+{
+    SRAM_enable();
+    SRAM_writeByte(at, value);
+    SRAM_disable();
+}
+
+/* Etapa 7.4: down at the ship refills and saves; the other copy answers when the newest is damaged. */
+static int saving(Game *g)
+{
+    static MmSave save;
+    MmProgress before = g->progress;
+    int failed = 0;
+    u16 i;
+    for (i = 0; i < MM_SAVE_COPIES; ++i) put_save_byte(i * SAVE_COPY_SPACING, 0);
+    if (savefile_read(&save)) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){900, 1184}, -1)) return 1;
+    idle(g, 20);
+    game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1}); /* Away from the ship it only crouches. */
+    if (savefile_read(&save) || !g->player.crouching) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1184}, -1)) return 1;
+    idle(g, 20);
+    if (!g->player.grounded || !g->door_prompt || mm_pixel(g->player.y) != 1184) failed = 1;
+    g->health.energy_max = 199; g->health.energy = 12;
+    g->weapon.missiles_max = 10; g->weapon.missiles = 3;
+    game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
+    if (g->health.energy != 199 || g->weapon.missiles != 10 || !g->item_message || !(g->sounds & MM_SOUND_ENERGY)) failed = 1;
+    if (!savefile_read(&save) || save.energy_max != 199 || save.missiles_max != 10 || save.station != MM_STATION_SHIP ||
+        save.progress.collected != before.collected || save.progress.abilities != before.abilities) failed = 1;
+    for (i = 0; i < MM_MAP_BYTES; ++i) if (save.explored[i] != g->explored[i]) failed = 1;
+    g->player.crouching = 0;
+    save.energy_max = 299;
+    if (!savefile_write(&save) || !savefile_read(&save) || save.energy_max != 299) failed = 1;
+    put_save_byte(SAVE_COPY_SPACING + 30, 0x5A); /* An explored row far from Crateria's rooms. */
+    if (!savefile_read(&save) || save.energy_max != 199) failed = 1;
+    mm_health_init(&g->health);
+    idle(g, 20);
+    return failed;
+}
+
 static u16 plane_a_tile(u16 x, u16 y)
 {
     u16 value;
@@ -1895,6 +1936,7 @@ int main(bool hardReset)
         mm_smoke_world_failure |= beam_upgrades(&g) << 4;
         if (map_follows(&g)) mm_smoke_world_failure |= 4096;
         if (spin_upgrades(&g)) mm_smoke_world_failure |= 2048;
+        if (saving(&g)) mm_smoke_world_failure |= 8192;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();

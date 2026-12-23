@@ -1,10 +1,12 @@
 #include "game.h"
+#include "savefile.h"
 
 int main(bool hardReset)
 {
     static Game game;
+    static MmSave save;
     (void)hardReset;
-    if (!game_init(&game, ROOM_CRATERIA_1)) {
+    if (!(savefile_read(&save) ? game_continue(&game, &save) : game_init(&game, ROOM_CRATERIA_1))) {
         VDP_drawText("Unable to initialize room", 1, 1);
         while (1) SYS_doVBlankProcess();
     }

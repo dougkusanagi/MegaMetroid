@@ -3,6 +3,7 @@
 #include "player_anim.h"
 #include "world_map.h"
 #include "item_art.h"
+#include "savefile.h"
 
 #define ROOM_FADE_FRAMES 20
 #define VIEW_WIDTH 256
@@ -28,6 +29,13 @@ static const u8 *occlusion_broken; /* Game.broken_blocks, for the map callback. 
    room is not built yet (the original's room behind it is not in the port). */
 #define DOOR_SHOOT_TEXT "A: ATIRE PARA ABRIR"
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
+
+/* The ship saves and refills whoever stands under it and presses down. The original boards it instead. */
+#define SHIP_TEXT "BAIXO: SALVAR E RECARREGAR"
+#define SAVED_TEXT "JOGO SALVO"
+#define NOT_SAVED_TEXT "NAO FOI POSSIVEL SALVAR"
+typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
+static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1184, 32}};
 
 #define ITEM_MESSAGE_TICKS 180
 static const char *const item_names[MM_ITEM_COUNT] = {
@@ -393,6 +401,17 @@ static void render_charge(Game *g, u16 row)
                     mm_pixel(g->player.y) + player_muzzle[row][1] - g->camera.y - 8);
 }
 
+/* The station Samus stands at, or -1. */
+static int station_near(const Game *g)
+{
+    int i, x = mm_pixel(g->player.x) + 20;
+    if (!g->player.grounded || g->player.ball) return -1;
+    for (i = 0; i < MM_STATION_COUNT; ++i)
+        if (g->room_index == stations[i].room && x >= stations[i].x - stations[i].reach && x < stations[i].x + stations[i].reach &&
+            mm_pixel(g->player.y) > stations[i].y - 32) return i;
+    return -1;
+}
+
 static void render(Game *g)
 {
     int i;
@@ -550,6 +569,7 @@ static void render(Game *g)
                        x + g->player.hitbox.right, y + g->player.hitbox.bottom};
         /* The name of a new item comes before any door text. */
         const char *prompt = g->item_message;
+        if (!prompt && station_near(g) >= 0) prompt = SHIP_TEXT;
         for (i = 0; i < g->door_lock_count && !prompt; ++i) {
             const RoomDoorDef *door = &g->room->doors[i];
             MmRect opening;
@@ -835,9 +855,9 @@ static bool create_room_sprites(Game *g)
     return complete;
 }
 
-bool game_init(Game *g, u16 room_index)
+static bool start(Game *g, u16 room_index, const MmSave *save)
 {
-    int i;
+    int i, x, y;
     bool doors_ready;
     const room_def *room = room_get(room_index);
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
@@ -850,7 +870,16 @@ bool game_init(Game *g, u16 room_index)
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
     g->weapon.missiles = g->weapon.missiles_max = 0; /* A new game starts with the beam alone. */
-    enter_room(g, room, room_index, room->player_initial_pos.x, room->player_initial_pos.y, -1);
+    x = room->player_initial_pos.x; y = room->player_initial_pos.y;
+    if (save) {
+        g->progress = save->progress;
+        memcpy(g->explored, save->explored, sizeof g->explored);
+        g->health.energy = g->health.energy_max = save->energy_max;
+        g->weapon.missiles = g->weapon.missiles_max = save->missiles_max;
+        g->weapon.supers = g->weapon.supers_max = save->supers_max;
+        x = stations[save->station].x - 20; y = stations[save->station].y;
+    }
+    enter_room(g, room, room_index, x, y, -1);
     SYS_disableInts();
     VDP_setScreenWidth256();
     VDP_setScreenHeight224();
@@ -943,6 +972,10 @@ bool game_init(Game *g, u16 room_index)
     SYS_doVBlankProcess();
     return TRUE;
 }
+
+bool game_init(Game *g, u16 room_index) { return start(g, room_index, NULL); }
+
+bool game_continue(Game *g, const MmSave *save) { return start(g, stations[save->station].room, save); }
 
 /* The door of the destination room paired with from_door of the room being left: the original
    leaves the door behind Samus open, so she can walk straight back. */
@@ -1134,6 +1167,23 @@ static void shot_enemies(Game *g)
     }
 }
 
+static void save_game(Game *g, int station)
+{
+    static MmSave save; /* Too large for the stack. */
+    g->health.energy = g->health.energy_max;
+    g->weapon.missiles = g->weapon.missiles_max;
+    g->weapon.supers = g->weapon.supers_max;
+    save.progress = g->progress;
+    save.energy_max = g->health.energy_max;
+    save.missiles_max = g->weapon.missiles_max;
+    save.supers_max = g->weapon.supers_max;
+    save.station = station;
+    memcpy(save.explored, g->explored, sizeof save.explored);
+    g->item_message = savefile_write(&save) ? SAVED_TEXT : NOT_SAVED_TEXT;
+    g->item_message_ticks = ITEM_MESSAGE_TICKS;
+    g->sounds |= MM_SOUND_ENERGY;
+}
+
 /* Samus touching an item takes it: its sprite goes, its name shows and its effect is immediate. */
 static void collect_items(Game *g, MmRect body)
 {
@@ -1249,9 +1299,10 @@ void game_update(Game *g, MmInput input)
     if (SYS_isPAL() && ++g->pal_phase == 5) { steps = 2; g->pal_phase = 0; }
     while (steps--) {
         MmPose pose_before = g->player.pose;
-        int selected_before = g->weapon.selected;
+        int selected_before = g->weapon.selected, station;
         ++g->frame;
         g->sounds = 0;
+        station = input.down_pressed && !g->player.crouching ? station_near(g) : -1;
         if (g->item_message_ticks && !--g->item_message_ticks) g->item_message = NULL;
         mm_health_tick(&g->health);
         for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
@@ -1295,6 +1346,7 @@ void game_update(Game *g, MmInput input)
             }
             collect_items(g, body);
         }
+        if (station >= 0 && !g->health.dead) save_game(g, station);
         door_shots(g);
         play_sounds(g, pose_before);
         /* Presses count once, even when a PAL frame runs two ticks. */

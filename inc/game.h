@@ -10,6 +10,7 @@
 #include "core/item.h"
 #include "core/bomb.h"
 #include "core/worldmap.h"
+#include "core/save.h"
 
 /* More than any current room; the exporter refuses rooms that would overflow these tables. */
 #define MM_ROOM_MAX_DOORS 8
@@ -101,7 +102,8 @@ typedef struct {
     u32 frame; /* 60 Hz simulation ticks since game_init, same on NTSC and PAL. */
 } Game;
 
-bool game_init(Game *game, u16 room_index);
+bool game_init(Game *game, u16 room_index); /* A new game, at the room's entrance. */
+bool game_continue(Game *game, const MmSave *save); /* A saved game, at the station it was saved at. */
 /* The room's two tilesets fit in the user VRAM, below the status bar, sprite tiles and font. */
 bool game_room_fits_vram(const room_def *room);
 /* Fades out, swaps the room's tiles, maps, palettes and collision, puts Samus at spawn (the

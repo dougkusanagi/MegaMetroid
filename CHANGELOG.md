@@ -10,6 +10,19 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 12:08:00 −03:00 (America/Sao_Paulo) — Save na nave
+
+### Adicionado
+
+- Save na nave do Landing Site: embaixo do centro dela, ↓ salva e recarrega energia e munição. Ao ligar, o jogo
+  continua da nave com os itens, as capacidades e o mapa explorado. Uma segunda cópia protege o save se a energia
+  cair durante a gravação. Formato em `docs/adr/0003-formato-do-save.md`.
+
+### Validação
+
+- Testes do núcleo (ida e volta, qualquer byte alterado é recusado) e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido).
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-salvar-na-nave.png`.
+
 ## 2026-12-23 12:04:00 −03:00 (America/Sao_Paulo) — Mini-mapa
 
 ### Adicionado

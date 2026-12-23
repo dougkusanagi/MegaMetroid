@@ -36,18 +36,17 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
 
 **Próxima tarefa:**
 
-1. **7.4 Save na nave**, depois 8.3 (título e game over).
+1. **8.3 Título e game over**, depois 8.5 (release).
 
 Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
 
 ## Etapas pendentes
 
-Concluídas: fases 0, 1 e 2; 3.1–3.6; 4.1–4.4; 5.1–5.5; 6.0–6.6; 7.1–7.3; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
+Concluídas: fases 0, 1 e 2; 3.1–3.6; 4.1–4.4; 5.1–5.5; 6.0–6.6; 7.1–7.4; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
 Detalhes em `HISTORICO.md`.
 
 | # | Etapa | Falta | Teste |
 |---|-------|-------|-------|
-| 7.4 | Save em SRAM | Itens, posição e flags | Salvar, resetar, continuar |
 | 8.3 | Título / game over | Estados de jogo | Título → jogo → game over |
 | 8.5 | Release | ROM final, README com controles | BlastEm e hardware real |
 
@@ -60,7 +59,8 @@ Detalhes em `HISTORICO.md`.
 ## Riscos
 
 - **ROM:** a música em PCM ocupa ~1,1 MB por faixa; o jogo inteiro exige FM ou PCM a
-  meia taxa. Mais de 4 MB exige mapper SSF.
+  meia taxa. O save limita a ROM a 2 MB (ADR 0003);
+  mais de 4 MB exige mapper SSF.
 - **VRAM e paletas:** não há banco de paleta livre (ver `MEMORY.md`); cada sala nova deve
   respeitar as cores reservadas do HUD. Planejar tileset por região.
 - **Mapas grandes:** avaliar colisão 16×16 ou RLE.

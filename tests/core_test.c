@@ -11,6 +11,7 @@
 #include "core/enemy.h"
 #include "core/drop.h"
 #include "core/item.h"
+#include "core/save.h"
 #include "core/bomb.h"
 #include "core/block.h"
 #include "world_map.h"
@@ -2337,6 +2338,37 @@ static void enemy_ripper(void) {
     puts("PASS Ripper: 200 HP, 5 damage, 8x4 body; flies at fixed height and turns at walls");
 }
 
+static void saves(void)
+{
+    static MmSave save, back;
+    static unsigned char bytes[MM_SAVE_BYTES], empty[MM_SAVE_BYTES];
+    unsigned sequence = 0;
+    int i;
+    save.progress.collected = 0x80000001UL; save.progress.abilities = 0x0FF8;
+    save.energy_max = 1499; save.missiles_max = 230; save.supers_max = 50; save.station = MM_STATION_SHIP;
+    for (i = 0; i < MM_MAP_BYTES; ++i) save.explored[i] = (unsigned char)(i * 7);
+    mm_save_pack(&save, 0xFFFF, bytes);
+    assert(mm_save_unpack(bytes, &back, &sequence) && sequence == 0xFFFF);
+    assert(back.progress.collected == save.progress.collected && back.progress.abilities == save.progress.abilities);
+    assert(back.energy_max == 1499 && back.missiles_max == 230 && back.supers_max == 50 && back.station == MM_STATION_SHIP);
+    assert(!memcmp(back.explored, save.explored, sizeof save.explored));
+    /* Any changed byte, an empty memory or an erased one is not a save, and leaves the target alone. */
+    back.energy_max = 7;
+    for (i = 0; i < MM_SAVE_BYTES; ++i) {
+        bytes[i] ^= 0x10;
+        assert(!mm_save_unpack(bytes, &back, &sequence));
+        bytes[i] ^= 0x10;
+    }
+    assert(!mm_save_unpack(empty, &back, &sequence));
+    memset(empty, 0xFF, sizeof empty);
+    assert(!mm_save_unpack(empty, &back, &sequence) && back.energy_max == 7);
+    assert(mm_save_newest((int[]){0, 0}, (unsigned[]){0, 0}) == -1);
+    assert(mm_save_newest((int[]){1, 0}, (unsigned[]){1, 9}) == 0 && mm_save_newest((int[]){0, 1}, (unsigned[]){9, 1}) == 1);
+    assert(mm_save_newest((int[]){1, 1}, (unsigned[]){4, 5}) == 1 && mm_save_newest((int[]){1, 1}, (unsigned[]){5, 4}) == 0);
+    assert(mm_save_newest((int[]){1, 1}, (unsigned[]){0xFFFF, 0}) == 1);
+    puts("PASS saves: round trip, damaged copies refused, newest copy found across the wrap");
+}
+
 int main(void) {
     diagonal_controls();
     samus_jump_measure();
@@ -2352,6 +2384,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -27,7 +27,8 @@ O scroll do fundo foi corrigido para evitar redraw completo e travadas nas emend
 As portas azuis abrem com um tiro e só deixam passar depois de terminar a abertura; a porta
 do outro lado já fica aberta quando Samus chega. A tampa usa os cinco quadros originais da
 abertura. A nave ainda
-não tem colisão, save ou recarga. O ponto inicial da Samus foi mantido; caminhe
+não tem colisão. Embaixo do centro dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
+ao ligar o console. Há um só jogo salvo, na memória de bateria do cartucho. O ponto inicial da Samus foi mantido; caminhe
 para a direita até o centro da sala para ver a nave. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 

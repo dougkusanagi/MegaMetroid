@@ -945,3 +945,10 @@ onde duas se sobrepõem, a menor fica com a célula, o que é dedução. A Crate
 mapa: a posição fica presa às duas telas da `93AA`. A célula atual pisca a cada 8 quadros, período não medido; não
 há marcas de item, elevador nem estação de mapa. A barra passou de 37 para 55 tiles, e o limite de tiles de uma sala,
 de 968 para 950.
+
+
+**7.4 Save em SRAM** ✅ (2026-12-23). O formato e a escolha da cópia mais nova estão em `src/core/save.c`, sem SGDK; o
+acesso à SRAM, em `src/savefile.c`. Diferenças do original: um jogo salvo em vez de três; a Samus salva em pé embaixo da
+nave (32 px para cada lado do centro) em vez de embarcar, sem a animação da escotilha e sem a pergunta. O smoke
+salva, relê, danifica a cópia mais nova e confere que a outra responde. O BlastEm reconhece a SRAM e a grava em disco
+ao fechar; em cartucho real, não foi testado.
