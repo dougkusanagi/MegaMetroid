@@ -75,7 +75,7 @@ desde que haja espaço.
 Dois toques de ↓ em até 1/3 de segundo, sem atirar, entram em bola, no chão ou no ar (hitbox de 10×14 px).
 Com as bombas, **A** em bola deixa uma bomba, que explode depois de um segundo e arremessa a bola.
 O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pisca enquanto está invulnerável.
-Tanque de energia, tanque de mísseis, bombas, botas de salto alto e traje Varia (metade do dano) estão na
+Tanque de energia, tanque de mísseis, os três raios, bombas, botas de salto alto e traje Varia (metade do dano) estão na
 Crateria 2, em posições provisórias. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;
@@ -95,7 +95,9 @@ Metroid original no Mesen 2 (`docs/FISICA.md`).
 Referência: [disassembly de Super Metroid, banco 90](https://github.com/InsaneFirebat/sm_disassembly/blob/main/src/bank_90.asm),
 rotina `Handle_Samus_XExtraRunSpeed` e tabela `SamusXSpeedTable_Normal`.
 
-O Power Beam não consome munição, não carrega e mantém até três projéteis.
+O Power Beam não consome munição e mantém até três projéteis. Os raios encontrados se somam:
+**carregado** (segure A por um segundo e solte: dano triplo; com ele, segurar não repete o tiro), **gelo** (congela o
+inimigo, que vira um bloco onde a Samus pode pisar; o segundo golpe fatal o quebra) e **onda** (atravessa paredes).
 Sua velocidade base é 4 px/tick na horizontal/vertical e cerca de 2,668 por eixo
 diagonal, acelerando 1/16 por eixo ativo a cada tick, como nas tabelas originais.
 Há colisão com paredes e rampas, descarte ao sair da tela e o som de tiro original.

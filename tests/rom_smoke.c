@@ -328,7 +328,10 @@ static int door_art(const Game *g, int door)
 {
     const Sprite *sprite = g->door_sprites[door];
     const RoomDoorDef *def = &g->room->doors[door];
-    int left = def->position.x;
+    int left = def->position.x, x = left - g->camera.x, y = def->position.y - g->camera.y;
+    /* A door that cannot show (its art is at most 64 px) must be hidden, not animated. */
+    if (sprite && (x <= -64 || x >= 256 || y <= -64 || y >= 224))
+        return SPR_getVisibility((Sprite *)sprite) == HIDDEN;
     /* Sprite coordinates carry the engine's +0x80 offset for negative screen positions. */
     if (!sprite || SPR_getVisibility((Sprite *)sprite) != AUTO_FAST ||
         sprite->frameInd != mm_lock_frame(&g->door_locks[door]) ||
@@ -615,7 +618,7 @@ static int wall_jump_animation(Game *g)
         memset(tiles, 1, sizeof tiles);
         for (y = 0; y < 30; ++y) tiles[y * 64 + wall] = 0;
         memset(tiles + 30 * 64, 0, 64 * 2);
-        g->world = (MmWorld){tiles, 64, 32, 0, 0};
+        g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL};
         mm_samus_init(&g->player, side ? 359 : 121, 144);
         g->player.spin_jumping = 1; g->player.pose = MM_POSE_SPIN;
         mm_weapon_init(&g->weapon);
@@ -654,7 +657,7 @@ static int shooting_landings(Game *g)
     int side, frame, failed = 0;
     memset(tiles, 1, sizeof tiles);
     memset(tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){tiles, 64, 32, 0, 0};
+    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL};
     for (side = 0; side < 2; ++side) {
         mm_samus_init(&g->player, 200, 180);
         g->player.facing_left = side;
@@ -695,7 +698,7 @@ static int moonwalk(Game *g)
     int saved_enemy_count = g->enemies.count;
     int side, frame, failed = 0;
     memset(tiles, 1, sizeof tiles); memset(tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){tiles, 64, 32, 0, 0};
+    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL};
     g->enemies.count = 0;
     for (side = 0; side < 2; ++side) {
         int direction = side ? 1 : -1;
@@ -1098,7 +1101,7 @@ static int enemy_walker(Game *g)
     memset(tiles, 1, sizeof tiles);
     for (i = 0; i < 32; ++i) tiles[12 * 32 + i] = 0;
     for (i = 9; i < 12; ++i) tiles[i * 32 + 24] = 0;
-    g->world = (MmWorld){tiles, 32, 16, 0, 0};
+    g->world = (MmWorld){tiles, 32, 16, 0, 0, NULL};
     mm_samus_init(&g->player, 200, 48);
     mm_weapon_init(&g->weapon);
     mm_enemy_pool_init(&g->enemies);
@@ -1295,7 +1298,7 @@ static int upgrades(Game *g)
     game_update(g, (MmInput){0}); SYS_doVBlankProcess();
     if (g->health.energy != 89) failed = 1;
     e->active = 0;
-    mm_progress_init(&g->progress); mm_progress_apply(&g->progress, &g->player); mm_health_init(&g->health);
+    mm_progress_init(&g->progress); mm_progress_apply(&g->progress, &g->player, &g->weapon); mm_health_init(&g->health);
     return failed;
 }
 
@@ -1324,6 +1327,58 @@ static int suit_palettes(Game *g)
     if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1) || pal2(2) != (pal_samus_varia_suit.data[2] & 0xEEE)) failed = 1;
     mm_progress_init(&g->progress);
     mm_health_init(&g->health);
+    return failed;
+}
+
+/* Etapa 4.4: palettes, glow, charged orb, ice block Samus can stand on, and a door opened by the wave. */
+static int beam_upgrades(Game *g)
+{
+    int failed = 0, i, frame, glow = 0;
+    MmEnemy *e;
+    const Vect2D_s16 spawn = {288, 112};
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    g->progress.abilities |= 1 << MM_ITEM_CHARGE | 1 << MM_ITEM_ICE;
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    idle(g, 30);
+    if (g->shot_colors != beam_ice_sprite.palette->data) failed = 1;
+    for (frame = 0; frame < 90; ++frame) {
+        game_update(g, (MmInput){.shoot_pressed = !frame, .shoot_held = 1}); SYS_doVBlankProcess();
+        glow += g->charge_sprite->visibility != 0;
+    }
+    if (glow < 30 || g->weapon.charge != MM_CHARGE_TICKS || g->suit_colors == pal_samus_power_suit.data) failed |= 2;
+    game_update(g, (MmInput){0}); SYS_doVBlankProcess();
+    for (i = 0; i < MM_BEAM_COUNT; ++i)
+        if (g->weapon.beams[i].active && g->weapon.beams[i].damage == 90 &&
+            g->beam_sprites[i]->definition == &beam_ice_impact_sprite) break;
+    if (i == MM_BEAM_COUNT) failed |= 4;
+    idle(g, 90);
+    if (g->charge_sprite->visibility || g->suit_colors != pal_samus_power_suit.data) failed |= 2;
+    /* A frozen Ripper under her feet carries Samus, harmless and blue; thawed, it lets her fall. */
+    if (!g->enemies.count) return failed | 8;
+    e = &g->enemies.enemies[0];
+    e->active = 1; e->hitbox = (MmRect){0, 0, 16, 8}; e->damage = 5; e->health = 200; e->vx = e->vy = 0;
+    mm_samus_init(&g->player, 288, 80);
+    e->x = 300 * MM_UNIT; e->y = 132 * MM_UNIT; e->frozen = 90;
+    idle(g, 20);
+    if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 132 || g->health.energy != 99) failed |= 8;
+    if (g->enemy_sprites[0] && (g->enemy_sprites[0]->attribut >> 13 & 3) != PAL3) failed |= 16;
+    e->damage = 0;
+    idle(g, 90);
+    if (e->frozen || mm_pixel(g->player.y) + g->player.hitbox.bottom <= 132) failed |= 8;
+    e->active = 0;
+    mm_progress_init(&g->progress);
+    /* The wave opens a blue door like any shot, and other rooms keep the beam's colors. */
+    g->progress.abilities |= 1 << MM_ITEM_WAVE;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){64, 592}, -1) || g->shot_colors != pal_beam_wave.data) failed |= 32;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    for (i = 0; i < g->door_lock_count; ++i) if (g->room->doors[i].position.x < 32 && g->room->doors[i].position.y > 500 && g->room->doors[i].position.y < 660) break;
+    if (i == g->door_lock_count) return failed | 64;
+    idle(g, 20);
+    game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); idle(g, 12);
+    for (frame = 0; frame < 60; ++frame) { game_update(g, (MmInput){.shoot_pressed = !frame, .shoot_held = !frame}); SYS_doVBlankProcess(); }
+    if (g->door_locks[i].state == MM_DOOR_CLOSED) failed |= 64;
+    mm_progress_init(&g->progress); mm_progress_apply(&g->progress, &g->player, &g->weapon);
     return failed;
 }
 
@@ -1752,6 +1807,7 @@ int main(bool hardReset)
         if (upgrades(&g)) mm_smoke_world_failure |= 2;
         if (bomb_blocks(&g)) mm_smoke_world_failure |= 4;
         if (suit_palettes(&g)) mm_smoke_world_failure |= 8;
+        mm_smoke_world_failure |= beam_upgrades(&g) << 4;
     }
     /* CPU text writes must not race the sprite/scroll DMA in VBlank. */
     SYS_disableInts();

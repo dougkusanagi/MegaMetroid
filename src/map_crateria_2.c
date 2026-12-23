@@ -182,7 +182,10 @@ static const MmItem crateria_2_items[] = {
     {MM_ITEM_ENERGY_TANK, 1, 272, 672},
     {MM_ITEM_BOMBS, 2, 912, 400},
     {MM_ITEM_HIGH_JUMP, 3, 1000, 656},
-    {MM_ITEM_VARIA, 4, 824, 464}
+    {MM_ITEM_VARIA, 4, 824, 464},
+    {MM_ITEM_CHARGE, 5, 360, 240},
+    {MM_ITEM_ICE, 6, 344, 432},
+    {MM_ITEM_WAVE, 7, 368, 800}
 };
 
 const room_def room_crateria_2 = {

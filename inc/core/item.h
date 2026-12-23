@@ -32,8 +32,8 @@ int mm_has(const MmProgress *progress, int kind);
 /* Gives the item once: marks its flag, then raises the capacity (tanks also refill) or adds the
    ability. Returns 0 if it had already been collected. */
 int mm_item_collect(MmProgress *progress, const MmItem *item, MmHealth *health, MmWeapon *weapon);
-/* Hands the body what its upgrades change: morphing and the jump speeds. */
-void mm_progress_apply(const MmProgress *progress, MmBody *body);
+/* Hands the body and the weapon what the upgrades change: morphing, the jump speeds and the beam. */
+void mm_progress_apply(const MmProgress *progress, MmBody *body, MmWeapon *weapon);
 /* The Varia halves the damage taken; what is left is at least 1. */
 int mm_damage_taken(const MmProgress *progress, int damage);
 int mm_item_touched(const MmItem *item, MmRect body);

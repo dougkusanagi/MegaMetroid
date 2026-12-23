@@ -13,6 +13,9 @@ enum { MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENE
 /* Our choice, not measured: far enough that an enemy is already moving when it scrolls in. */
 #define MM_ENEMY_VIEW_MARGIN 64
 
+/* From the public disassembly, not measured. */
+#define MM_FREEZE_TICKS 400
+
 /* Behavior state shared by the enemies that need more than walking. */
 enum {
     MM_ENEMY_STATE_IDLE, MM_ENEMY_STATE_PREPARE, MM_ENEMY_STATE_ATTACK, MM_ENEMY_STATE_BURROW
@@ -53,6 +56,7 @@ typedef struct {
     int surf, surf_dir; /* Geemer surface (MM_SURF_*) and travel sign along it. */
     int age, frame; /* Ticks alive and the animation frame chosen by the game layer. */
     int active;
+    int frozen; /* Ticks left as a block of ice: still, harmless and solid. */
 } MmEnemy;
 
 typedef struct MmEnemyPool {
@@ -82,4 +86,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y);
 void mm_enemy_tick(const MmWorld *world, const MmBody *player, MmEnemyPool *pool, const MmRect *view);
 /* World-space bounds of the enemy's hitbox, for contact and shot checks. */
 MmRect mm_enemy_rect(const MmEnemy *enemy);
+/* Takes damage from a shot; returns 1 if it dies. Ice freezes, and a blow that would kill an enemy
+   that is not frozen yet only freezes it. */
+int mm_enemy_hurt(MmEnemy *enemy, int damage, int ice);
 #endif

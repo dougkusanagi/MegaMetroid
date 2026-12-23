@@ -10,6 +10,24 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 11:58:00 −03:00 (America/Sao_Paulo) — Raios carregado, de gelo e de onda
+
+### Adicionado
+
+- Raio carregado: segurar A por um segundo e soltar dispara com dano triplo; a Samus brilha com a carga cheia.
+- Raio de gelo: congela o inimigo por alguns segundos. Congelado, ele não fere e serve de apoio.
+- Raio de onda: ondula e atravessa paredes; continua abrindo portas.
+- Os três se somam e estão na Crateria 2, em posições provisórias.
+
+### Melhorado
+
+- Portas e itens fora da tela não gastam mais tempo do quadro nem transferência de vídeo.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido, folga mínima de 16 linhas).
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-raios.png`. Os sons não foram ouvidos.
+
 ## 2026-12-23 11:52:00 −03:00 (America/Sao_Paulo) — Cor do traje Varia e reação a golpes
 
 ### Adicionado

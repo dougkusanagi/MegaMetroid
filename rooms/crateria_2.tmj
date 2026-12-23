@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 7,
- "nextobjectid": 9,
+ "nextobjectid": 12,
  "properties": [
   {
    "name": "fg_image",
@@ -447,6 +447,78 @@
        "name": "flag",
        "type": "int",
        "value": 4
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "charge",
+     "type": "",
+     "x": 360,
+     "y": 240,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "charge"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 5
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "ice",
+     "type": "",
+     "x": 344,
+     "y": 432,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ice"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "wave",
+     "type": "",
+     "x": 368,
+     "y": 800,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "wave"
+      },
+      {
+       "name": "flag",
+       "type": "int",
+       "value": 7
       }
      ]
     }

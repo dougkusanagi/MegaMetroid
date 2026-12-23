@@ -919,3 +919,13 @@ passo dos brilhos originais; a troca é só de paleta, pela fila de DMA. O brilh
 alternados seguem o que se conhece do disassembly público, sem medição neste projeto; qual ciclo branco o original
 usa no golpe também não foi medido. O B4 deixou de existir: a barra do HUD usa a PAL0 desde a ADR 0001. Bombas,
 alguns itens e o drop de míssil também usam a PAL2 e acompanham a cor do traje.
+
+
+**4.4 Raios carregado, de gelo e de onda** ✅ (2026-12-23). `MmWeapon.upgrades` guarda os raios da Samus e
+`MmBeam.beam` os de cada tiro. Danos (20, 30, 50 e 60 com gelo e onda; triplo carregado), 60 ticks de carga e 400 de
+congelamento vêm do disassembly público, sem medição aqui. São escolhas do porte: soltar antes da carga cheia não
+atira, a largura e o período da onda, e as cores. A PAL3 é trocada inteira conforme o raio. A paleta do gelo é a PAL1
+da sala tingida de azul entrada por entrada (`scripts/build_beam_upgrades.py`): um inimigo congelado só muda de
+banco. O tiro carregado usa os primeiros desenhos do impacto, porque o projeto não tem a arte dele. Inimigos
+congelados entram em `world.solids` apenas para a Samus. A primeira versão perdia um quadro na Crateria 2: itens e
+portas fora da tela ainda trocavam de quadro e enviavam tiles; `on_screen` os esconde.

@@ -36,12 +36,14 @@ int mm_item_collect(MmProgress *p, const MmItem *item, MmHealth *health, MmWeapo
     return 1;
 }
 
-void mm_progress_apply(const MmProgress *p, MmBody *b)
+void mm_progress_apply(const MmProgress *p, MmBody *b, MmWeapon *w)
 {
     int high = mm_has(p, MM_ITEM_HIGH_JUMP);
     b->can_morph = mm_has(p, MM_ITEM_MORPH_BALL);
     b->jump_speed = high ? MM_HIGH_JUMP : MM_JUMP;
     b->wall_jump_speed = high ? MM_HIGH_WALL_JUMP : MM_WALL_JUMP;
+    w->upgrades = (mm_has(p, MM_ITEM_CHARGE) ? MM_BEAM_CHARGED : 0) | (mm_has(p, MM_ITEM_ICE) ? MM_BEAM_ICE : 0) |
+                  (mm_has(p, MM_ITEM_WAVE) ? MM_BEAM_WAVE : 0);
 }
 
 int mm_damage_taken(const MmProgress *p, int damage)

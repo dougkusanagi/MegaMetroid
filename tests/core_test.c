@@ -1865,11 +1865,72 @@ static void items(void) {
     puts("PASS items: collected once, tanks raise and fill, upgrades add their own ability");
 }
 
+/* Charge, ice and wave: when each shot leaves, its damage, what stops it and what it does to an enemy. */
+static void beam_upgrades(void) {
+    static unsigned char room[32 * 64];
+    MmWorld flat = {room, 64, 32, 0, 0};
+    MmCamera camera = {0, 0};
+    MmBody b; MmWeapon w; MmProgress p; MmHealth h; MmEnemyPool pool; MmEnemy *e;
+    static const int damage[4] = {20, 30, 50, 60};
+    int i, k, shots, low, high;
+    memset(room, 1, sizeof room);
+    for (i = 0; i < 32; ++i) room[i * 64 + 24] = 0; /* A thin wall at x 192..199. */
+    mm_samus_init(&b, 100, 100);
+    mm_health_init(&h);
+    for (k = 0; k < 4; ++k) {
+        mm_weapon_init(&w); mm_progress_init(&p);
+        p.abilities |= (k & 1 ? 1 << MM_ITEM_ICE : 0) | (k & 2 ? 1 << MM_ITEM_WAVE : 0) | 1 << MM_ITEM_CHARGE;
+        mm_progress_apply(&p, &b, &w);
+        /* One shot on the press; holding on only charges, and letting go early shoots nothing. */
+        for (i = shots = 0; i < 40; ++i) {
+            mm_weapon_tick(&w, &flat, &b, (MmInput){.shoot_pressed = !i, .shoot_held = 1}, camera, 30, 24);
+            shots += w.fired;
+            if (w.fired) assert(w.fired_beam == k << 1);
+            if (!i) assert(w.beams[0].damage == damage[k]);
+        }
+        assert(shots == 1 && w.charge == 39);
+        mm_weapon_tick(&w, &flat, &b, (MmInput){0}, camera, 30, 24);
+        assert(!w.fired && !w.charge);
+        for (i = 0; i < 80; ++i) mm_weapon_tick(&w, &flat, &b, (MmInput){.shoot_pressed = !i, .shoot_held = 1}, camera, 30, 24);
+        assert(w.charge == MM_CHARGE_TICKS);
+        mm_weapon_tick(&w, &flat, &b, (MmInput){0}, camera, 30, 24);
+        assert(w.fired && !w.charge && w.fired_beam == (k << 1 | MM_BEAM_CHARGED));
+        for (i = 0; i < MM_BEAM_COUNT && !(w.beams[i].beam & MM_BEAM_CHARGED && w.beams[i].active); ++i) {}
+        assert(i < MM_BEAM_COUNT && w.beams[i].damage == damage[k] * 3);
+        /* The ball loses its charge. */
+        w.charge = MM_CHARGE_TICKS; b.ball = 1;
+        mm_weapon_tick(&w, &flat, &b, (MmInput){0}, camera, 30, 24);
+        assert(!w.fired && !w.charge); b.ball = 0;
+        /* Only the wave crosses the wall, swinging around its line. */
+        mm_weapon_clear_shots(&w); low = high = 0;
+        for (i = 0; i < 24; ++i) {
+            int x, y;
+            mm_weapon_tick(&w, &flat, &b, (MmInput){.shoot_pressed = !i, .shoot_held = !i}, camera, 30, 24);
+            if (!w.beams[0].active) break;
+            mm_beam_point(&w.beams[0], &x, &y);
+            y -= mm_pixel(w.beams[0].y);
+            if (y < low) low = y;
+            if (y > high) high = y;
+        }
+        assert((k & 2) ? i == 24 && low == -12 && high == 12 : i < 24 && !low && !high);
+    }
+    /* Ice: the deadly blow freezes, a frozen enemy stands still, and the next deadly blow kills. */
+    mm_enemy_pool_init(&pool); mm_enemy_spawn(&pool, MM_ENEMY_RIPPER, 80, 40); e = &pool.enemies[0];
+    assert(!mm_enemy_hurt(e, 30, 1) && e->health == 170 && e->frozen == MM_FREEZE_TICKS);
+    i = e->x; mm_enemy_tick(&flat, &b, &pool, 0); assert(e->x == i && e->frozen == MM_FREEZE_TICKS - 1);
+    e->frozen = 0; e->health = 10;
+    assert(!mm_enemy_hurt(e, 30, 1) && e->health == 10 && e->active);
+    assert(mm_enemy_hurt(e, 30, 1) && !e->active);
+    e->active = 1; e->health = 10; assert(mm_enemy_hurt(e, 10, 0));
+    puts("PASS beams: charge timing, damages, wave through walls, ice freezes before it kills");
+}
+
 /* A flat room 64 tiles wide, floor on row 24. */
 static void bombs(void) {
     static unsigned char room[32 * 64];
     MmWorld flat = {room, 64, 32, 0, 0};
-    MmBody b; MmBombs pool; MmProgress p; int i, feet, top, high, x;
+    MmBody b; MmBombs pool; MmProgress p; MmWeapon w; int i, feet, top, high, x;
+    mm_weapon_init(&w);
     memset(room, 1, sizeof room); memset(room + 24 * 64, 0, 8 * 64);
     /* Height of a held jump without and with the boots. */
     mm_progress_init(&p);
@@ -1877,7 +1938,7 @@ static void bombs(void) {
         int best = 1 << 30;
         mm_samus_init(&b, 200, 24 * 8 - 48);
         if (high) p.abilities |= 1 << MM_ITEM_HIGH_JUMP;
-        mm_progress_apply(&p, &b);
+        mm_progress_apply(&p, &b, &w);
         for (i = 0; i < 5; ++i) mm_tick(&flat, &b, (MmInput){0});
         for (i = 0; i < 100; ++i) {
             mm_tick(&flat, &b, (MmInput){.jump_pressed = !i, .jump_held = 1});
@@ -1890,13 +1951,13 @@ static void bombs(void) {
     p.abilities |= 1 << MM_ITEM_VARIA;
     assert(mm_damage_taken(&p, 15) == 8 && mm_damage_taken(&p, 1) == 1);
     /* Without the ball ability down only crouches. */
-    p.abilities = 0; mm_samus_init(&b, 200, 24 * 8 - 48); mm_progress_apply(&p, &b);
+    p.abilities = 0; mm_samus_init(&b, 200, 24 * 8 - 48); mm_progress_apply(&p, &b, &w);
     for (i = 0; i < 30; ++i) mm_tick(&flat, &b, (MmInput){.down_pressed = i % 8 == 5, .aim_y = i % 8 == 5});
     assert(!b.ball && b.crouching);
     /* Only a ball lays bombs, never more than the pool, and each goes off once. */
     mm_bombs_init(&pool);
     mm_bombs_tick(&pool, &b, 1); assert(!pool.laid);
-    mm_progress_init(&p); mm_progress_apply(&p, &b);
+    mm_progress_init(&p); mm_progress_apply(&p, &b, &w);
     mm_tick(&flat, &b, (MmInput){.down_pressed = 1, .aim_y = 1});
     for (i = 0; i < 10; ++i) mm_tick(&flat, &b, (MmInput){0});
     assert(b.ball && b.grounded);
@@ -2240,6 +2301,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); health_rules(); knockback(); items(); beam_upgrades(); bombs(); blocks(); drops(); enemy_walker(); enemy_zoomer(); enemy_geemer(); enemy_skree(); enemy_ripper(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

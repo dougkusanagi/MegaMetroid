@@ -4,6 +4,11 @@
 #define _RES_RESOURCES_H_
 
 extern const u8 beam_sfx[4352];
+extern const u8 ice_sfx[8192];
+extern const u8 wave_sfx[5632];
+extern const u8 charged_sfx[3328];
+extern const u8 ice_charged_sfx[12032];
+extern const u8 charge_sfx[21760];
 extern const u8 missile_sfx[10752];
 extern const u8 super_sfx[13312];
 extern const u8 select_sfx[768];
@@ -46,6 +51,9 @@ extern const Palette pal_samus_varia_green_2;
 extern const SpriteDefinition player_sprite;
 extern const SpriteDefinition beam_sprite;
 extern const SpriteDefinition beam_impact_sprite;
+extern const SpriteDefinition beam_ice_sprite;
+extern const SpriteDefinition beam_ice_impact_sprite;
+extern const Palette pal_beam_wave;
 extern const SpriteDefinition missile_sprite;
 extern const SpriteDefinition bomb_sprite;
 extern const SpriteDefinition bomb_blast_sprite;

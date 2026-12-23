@@ -31,6 +31,10 @@ SPRITE		player_sprite		"images/player/samus_sheet.png"		8			8			FAST		5		NONE
 # Sound effects from Super Metroid (res/sound/Sound-Effects); rescomp converts them to 13.3 kHz PCM.
 SPRITE beam_sprite "images/player/beam.png" 1 1 FAST 0 NONE
 SPRITE beam_impact_sprite "images/player/beam_impact.png" 2 2 FAST 0 NONE
+# Ice Beam sheets and the Wave Beam palette (scripts/build_beam_upgrades.py).
+SPRITE beam_ice_sprite "images/player/beam_ice.png" 1 1 FAST 0 NONE
+SPRITE beam_ice_impact_sprite "images/player/beam_ice_impact.png" 2 2 FAST 0 NONE
+PALETTE pal_beam_wave "images/player/pal_beam_wave.png"
 # Missile frames 0-7, super frames 8-15, eight directions each, one 12-colour
 # palette. Built by scripts/build_missile_sheet.py from the original sheets.
 SPRITE missile_sprite "images/player/missile.png" 2 2 FAST 0 NONE
@@ -63,6 +67,11 @@ SPRITE geemer_sprite "images/enemies/geemer.png" 3 4 FAST 8 NONE
 # point at the wall. The other wall is served by the horizontal flip.
 SPRITE geemer_wall_sprite "images/enemies/geemer_wall.png" 4 3 FAST 8 NONE
 WAV				beam_sfx				"sound/Sound-Effects/beam_shot.wav"							XGM2
+WAV				ice_sfx				"sound/Sound-Effects/beam_ice_shot.wav"						XGM2
+WAV				wave_sfx				"sound/Sound-Effects/beam_wave_shot.wav"						XGM2
+WAV				charged_sfx				"sound/Sound-Effects/beam_shot2.wav"						XGM2
+WAV				ice_charged_sfx				"sound/Sound-Effects/beam_ice_charge_shot.wav"						XGM2
+WAV				charge_sfx				"sound/Sound-Effects/beam_charge_start.wav"						XGM2
 WAV				missile_sfx				"sound/Sound-Effects/ammo_missile_shot.wav"					XGM2
 WAV				super_sfx				"sound/Sound-Effects/ammo_supermissile_shot.wav"			XGM2
 WAV				select_sfx				"sound/Sound-Effects/ammo_select.wav"							XGM2

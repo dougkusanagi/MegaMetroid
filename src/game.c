@@ -13,7 +13,7 @@
 #define SAMUS_DRAW_Y 11
 
 /* Both definitions reserve four tiles, so switching to an impact never reallocates VRAM. */
-static SpriteDefinition beam_definition;
+static SpriteDefinition beam_definition, ice_definition;
 static SpriteDefinition bomb_definition; /* The same trick for the fuse and its blast. */
 static const room_def *occlusion_room;
 static const u8 *occlusion_broken; /* Game.broken_blocks, for the map callback. */
@@ -159,18 +159,31 @@ static int shot_direction(const MmBeam *beam)
 /* PAL3 is shared by all shots. Beams use the beam sheet; missiles and supers use the missile
    sheet, whose palette replaces the beam's until the last shot and impact are gone. The
    selector only changes weapon when no shot is on screen, so the two never overlap. */
-static bool missile_palette(const Game *g)
+static const u16 *shot_colors(const Game *g)
 {
     int i;
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
         const MmBeam *beam = &g->weapon.beams[i];
-        if ((beam->active || beam->impact_ticks) && beam->kind != MM_SHOT_BEAM) return TRUE;
+        if ((beam->active || beam->impact_ticks) && beam->kind != MM_SHOT_BEAM) return missile_sprite.palette->data;
     }
-    return g->weapon.selected != MM_WEAPON_BEAM;
+    return g->weapon.selected != MM_WEAPON_BEAM ? missile_sprite.palette->data :
+           g->weapon.upgrades & MM_BEAM_ICE ? beam_ice_sprite.palette->data :
+           g->weapon.upgrades & MM_BEAM_WAVE ? pal_beam_wave.data : beam_sprite.palette->data;
 }
 
 /* Ticks after a hit in which Samus flashes white, every other tick. */
 #define HURT_FLASH_TICKS 7
+
+/* A full charge runs through these, one a tick. */
+#define GLOW_STEPS 6
+static const Palette *const power_glow[GLOW_STEPS] = {
+    &pal_samus_power_white_0, &pal_samus_power_white_1, &pal_samus_power_white_2,
+    &pal_samus_power_white_3, &pal_samus_power_white_4, &pal_samus_power_white_5
+};
+static const Palette *const varia_glow[GLOW_STEPS] = {
+    &pal_samus_varia_white_0, &pal_samus_varia_white_1, &pal_samus_varia_white_2,
+    &pal_samus_varia_white_3, &pal_samus_varia_white_4, &pal_samus_varia_white_5
+};
 
 /* PAL2: the suit she wears, replaced for a tick at a time by the original glow palettes. */
 static const u16 *suit_colors(const Game *g)
@@ -178,6 +191,7 @@ static const u16 *suit_colors(const Game *g)
     bool varia = mm_has(&g->progress, MM_ITEM_VARIA);
     if (g->health.invulnerable > MM_HIT_INVULNERABLE_TICKS - HURT_FLASH_TICKS && (g->health.invulnerable & 1))
         return varia ? pal_samus_varia_white_5.data : pal_samus_power_white_5.data;
+    if (g->weapon.charge >= MM_CHARGE_TICKS) return (varia ? varia_glow : power_glow)[g->frame % GLOW_STEPS]->data;
     return varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
 }
 
@@ -191,10 +205,10 @@ static void sync_suit_palette(Game *g)
 
 static void sync_shot_palette(Game *g)
 {
-    bool missiles = missile_palette(g);
-    if (missiles == g->missile_palette) return;
-    g->missile_palette = missiles;
-    PAL_setPalette(PAL3, missiles ? missile_sprite.palette->data : beam_sprite.palette->data, DMA_QUEUE);
+    const u16 *colors = shot_colors(g);
+    if (colors == g->shot_colors) return;
+    g->shot_colors = colors;
+    PAL_setPalette(PAL3, colors, DMA_QUEUE);
 }
 
 /* The bar uses reserved duplicate/unused terrain colors (PAL0) in both built rooms.
@@ -290,6 +304,33 @@ static void render_bombs(Game *g)
     }
 }
 
+/* Whether art up to 64 px wide and tall at this room position can show. What cannot is hidden and skipped:
+   the sprite engine charges for every frame change and position, seen or not. */
+static bool on_screen(const Game *g, int x, int y)
+{
+    x -= g->camera.x; y -= g->camera.y;
+    return x > -64 && x < VIEW_WIDTH && y > -64 && y < VIEW_HEIGHT;
+}
+
+/* The glow grows at the cannon tip and blinks; a tap never shows it. */
+#define CHARGE_SHOWN_TICKS 16
+static void render_charge(Game *g, u16 row)
+{
+    const SpriteDefinition *definition = g->weapon.upgrades & MM_BEAM_ICE ? &beam_ice_impact_sprite : &beam_impact_sprite;
+    Sprite *sprite = g->charge_sprite;
+    int charge = g->weapon.charge;
+    if (charge < CHARGE_SHOWN_TICKS || g->player.spin_jumping || (g->frame & 2)) {
+        SPR_setVisibility(sprite, HIDDEN);
+        return;
+    }
+    if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
+    SPR_setVisibility(sprite, AUTO_FAST);
+    SPR_setAutoAnimation(sprite, FALSE);
+    SPR_setFrame(sprite, charge >= MM_CHARGE_TICKS / 2);
+    SPR_setPosition(sprite, mm_pixel(g->player.x) + player_muzzle[row][0] - g->camera.x - 8,
+                    mm_pixel(g->player.y) + player_muzzle[row][1] - g->camera.y - 8);
+}
+
 static void render(Game *g)
 {
     int i;
@@ -367,15 +408,14 @@ static void render(Game *g)
     for (i = 0; i < g->door_lock_count; ++i) {
         Sprite *sprite = g->door_sprites[i];
         const RoomDoorDef *door = &g->room->doors[i];
-        int cap_x;
         if (!sprite) continue;
+        if (!on_screen(g, door->position.x, door->position.y)) { SPR_setVisibility(sprite, HIDDEN); continue; }
         SPR_setVisibility(sprite, AUTO_FAST);
         SPR_setAutoAnimation(sprite, FALSE);
         SPR_setFrame(sprite, mm_lock_frame(&g->door_locks[i]));
         SPR_setHFlip(sprite, door->facing == ROOM_DOOR_FACING_LEFT);
         SPR_setVFlip(sprite, door->facing == ROOM_DOOR_FACING_DOWN);
-        cap_x = door->position.x;
-        SPR_setPosition(sprite, cap_x - g->camera.x, door->position.y - g->camera.y);
+        SPR_setPosition(sprite, door->position.x - g->camera.x, door->position.y - g->camera.y);
     }
     for (i = 0; i < g->enemies.count && i < MM_ENEMY_MAX; ++i) {
         const MmEnemy *enemy = &g->enemies.enemies[i];
@@ -407,6 +447,9 @@ static void render(Game *g)
         SPR_setAutoAnimation(sprite, FALSE);
         SPR_setFrame(sprite, enemy_frame(enemy, art));
         SPR_setVFlip(sprite, vflip);
+        /* The ice palette mirrors the room's, entry by entry; the last second blinks as a warning. */
+        SPR_setPalette(sprite, g->shot_colors == beam_ice_sprite.palette->data &&
+                               (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1);
         SPR_setHFlip(sprite, !enemy->facing_left);
         SPR_setPosition(sprite, screen_x - draw_x, screen_y - draw_y);
     }
@@ -431,6 +474,8 @@ static void render(Game *g)
     for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
         Sprite *sprite = g->item_sprites[i];
         if (!sprite) continue;
+        if (!on_screen(g, g->room->items[i].x, g->room->items[i].y)) { SPR_setVisibility(sprite, HIDDEN); continue; }
+        SPR_setVisibility(sprite, AUTO_FAST);
         SPR_setFrame(sprite, (g->frame / MM_ITEM_FRAME_TICKS) & 1);
         SPR_setPosition(sprite, g->room->items[i].x - g->camera.x, g->room->items[i].y - g->camera.y);
     }
@@ -469,20 +514,24 @@ static void render(Game *g)
         bool beam_shot = beam->kind == MM_SHOT_BEAM;
         bool hit = beam_shot && beam->impact_ticks != 0;
         bool shown = beam_shot ? (beam->active || hit) : beam->active;
-        const SpriteDefinition *definition = hit ? &beam_impact_sprite :
-                                             beam_shot ? &beam_definition : &missile_sprite;
+        bool ice = (beam->beam & MM_BEAM_ICE) != 0;
+        bool orb = beam_shot && !hit && (beam->beam & MM_BEAM_CHARGED); /* The first impact drawings. */
+        const SpriteDefinition *definition = !beam_shot ? &missile_sprite :
+            hit || orb ? (ice ? &beam_ice_impact_sprite : &beam_impact_sprite) : (ice ? &ice_definition : &beam_definition);
         SPR_setVisibility(sprite, shown ? AUTO_FAST : HIDDEN);
         if (shown) {
-            int offset = beam_shot && !hit ? 4 : 8;
+            int offset = beam_shot && !hit && !orb ? 4 : 8, shot_x, shot_y;
+            mm_beam_point(beam, &shot_x, &shot_y);
             if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
             SPR_setAutoAnimation(sprite, FALSE);
             /* Missiles leave no explosion art yet, so an impact simply hides them. */
-            SPR_setFrame(sprite, hit ? (MM_IMPACT_TICKS - beam->impact_ticks) / 2 :
+            SPR_setFrame(sprite, hit ? (MM_IMPACT_TICKS - beam->impact_ticks) / 2 : orb ? 1 + (beam->age >> 1 & 1) :
                 shot_direction(beam) + (beam->kind == MM_SHOT_SUPER ? 8 : 0));
-            SPR_setPosition(sprite, (hit ? beam->impact_x : mm_pixel(beam->x)) - g->camera.x - offset,
-                            (hit ? beam->impact_y : mm_pixel(beam->y)) - g->camera.y - offset);
+            SPR_setPosition(sprite, (hit ? beam->impact_x : shot_x) - g->camera.x - offset,
+                            (hit ? beam->impact_y : shot_y) - g->camera.y - offset);
         }
     }
+    render_charge(g, animation);
     render_bombs(g);
     draw_hud(g, FALSE);
     SPR_update();
@@ -492,13 +541,25 @@ static void render(Game *g)
 }
 
 /* Everything that belongs to the room itself: collision, Samus, her shots and the doors. */
-static void sync_door_solids(Game *g)
+static void sync_solids(Game *g)
 {
+    int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), n;
     u16 i, count = 0;
     for (i = 0; i < g->door_lock_count; ++i) {
         const RoomDoorDef *door = &g->room->doors[i];
         g->door_caps[i] = mm_door_cap(door->position.x, door->position.y, door->facing);
         if (mm_lock_solid(&g->door_locks[i])) g->door_solids[count++] = g->door_caps[i];
+    }
+    g->door_solid_count = count;
+    /* A frozen enemy is a block to stand on, unless Samus is already inside it. */
+    for (n = 0; n < g->enemies.count; ++n) {
+        const MmEnemy *e = &g->enemies.enemies[n];
+        MmRect r;
+        if (!e->active || !e->frozen) continue;
+        r = mm_enemy_rect(e);
+        if (r.left < x + g->player.hitbox.right && r.right > x + g->player.hitbox.left &&
+            r.top < y + g->player.hitbox.bottom && r.bottom > y + g->player.hitbox.top) continue;
+        g->door_solids[count++] = r;
     }
     g->world.solids = g->door_solids;
     g->world.solid_count = count;
@@ -519,9 +580,9 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->world.rows = room->map_height / MM_TILE;
     g->door_lock_count = room->door_count < MM_ROOM_MAX_DOORS ? room->door_count : MM_ROOM_MAX_DOORS;
     for (i = 0; i < g->door_lock_count; ++i) mm_lock_init(&g->door_locks[i], i == open_door);
-    sync_door_solids(g);
+    sync_solids(g);
     mm_samus_init(&g->player, x, y);
-    mm_progress_apply(&g->progress, &g->player);
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
     mm_enemy_pool_init(&g->enemies);
     mm_drop_init(&g->drops);
     for (i = 0; i < room->enemy_spawn_count && i < MM_ENEMY_MAX; ++i)
@@ -592,14 +653,17 @@ static void erase_block(Game *g, const MmRect *box)
 }
 
 /* A blast breaks every block it touches; a shot, only the first one in its way. */
-static void hit_blocks(Game *g, MmRect box, int shot)
+static bool hit_blocks(Game *g, MmRect box, int shot)
 {
     int i = -1;
+    bool broke = FALSE;
     while ((i = mm_block_hit(g->room->blocks, g->room->block_count, g->broken_blocks, i + 1, box, shot)) >= 0) {
         erase_block(g, &g->room->blocks[i].box);
         g->sounds |= MM_SOUND_BLOCK;
-        if (shot != MM_SHOT_BOMB) return;
+        broke = TRUE;
+        if (shot != MM_SHOT_BOMB) break;
     }
+    return broke;
 }
 
 static bool load_room_maps(Game *g)
@@ -745,10 +809,11 @@ bool game_init(Game *g, u16 room_index)
         SYS_enableInts();
         return FALSE;
     }
-    PAL_setPalette(PAL3, beam_sprite.palette->data, CPU);
-    g->missile_palette = FALSE;
+    g->shot_colors = shot_colors(g);
+    PAL_setPalette(PAL3, g->shot_colors, CPU);
     beam_definition = beam_sprite;
-    beam_definition.maxNumTile = beam_impact_sprite.maxNumTile;
+    ice_definition = beam_ice_sprite;
+    ice_definition.maxNumTile = beam_definition.maxNumTile = beam_impact_sprite.maxNumTile;
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
         /* Reserve the larger impact up front; changing definition then needs no larger block. */
         g->beam_sprites[i] = SPR_addSprite(&beam_impact_sprite, 0, 0, TILE_ATTR(PAL3, FALSE, FALSE, FALSE));
@@ -763,12 +828,24 @@ bool game_init(Game *g, u16 room_index)
         SPR_setDepth(g->beam_sprites[i], SPR_MAX_DEPTH - 2);
         SPR_setVisibility(g->beam_sprites[i], HIDDEN);
     }
+    g->charge_sprite = SPR_addSprite(&beam_impact_sprite, 0, 0, TILE_ATTR(PAL3, FALSE, FALSE, FALSE));
+    if (!g->charge_sprite) {
+        for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_releaseSprite(g->beam_sprites[i]);
+        SPR_releaseSprite(g->sprite);
+        release_room_sprites(g);
+        MEM_free(g->foreground); MEM_free(g->background);
+        SYS_enableInts();
+        return FALSE;
+    }
+    SPR_setDepth(g->charge_sprite, SPR_MAX_DEPTH - 2);
+    SPR_setVisibility(g->charge_sprite, HIDDEN);
     bomb_definition = bomb_sprite;
     bomb_definition.maxNumTile = bomb_blast_sprite.maxNumTile;
     for (i = 0; i < MM_BOMB_MAX; ++i) {
         g->bomb_sprites[i] = SPR_addSprite(&bomb_blast_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
         if (!g->bomb_sprites[i]) {
             while (i > 0) SPR_releaseSprite(g->bomb_sprites[--i]);
+            SPR_releaseSprite(g->charge_sprite);
             for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_releaseSprite(g->beam_sprites[i]);
             SPR_releaseSprite(g->sprite);
             release_room_sprites(g);
@@ -826,6 +903,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
     for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_setVisibility(g->beam_sprites[i], HIDDEN);
     for (i = 0; i < MM_BOMB_MAX; ++i) SPR_setVisibility(g->bomb_sprites[i], HIDDEN);
+    SPR_setVisibility(g->charge_sprite, HIDDEN);
     release_room_sprites(g);
     MAP_release(g->foreground);
     MAP_release(g->background);
@@ -840,7 +918,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
         g->player.state = MM_STATE_BALL;
     }
     /* Ammo and the selected weapon cross the door: PAL3 must fade in with the same sheet. */
-    g->missile_palette = g->weapon.selected != MM_WEAPON_BEAM;
+    g->shot_colors = shot_colors(g);
     loaded = load_room_maps(g);
     if (loaded) loaded = create_room_sprites(g);
     SYS_enableInts();
@@ -850,8 +928,7 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     memcpy(&colors[0], room->palette_fg->data, 16 * sizeof(u16));
     memcpy(&colors[16], room->palette_bg->data, 16 * sizeof(u16));
     memcpy(&colors[32], g->suit_colors, 16 * sizeof(u16));
-    memcpy(&colors[48], g->missile_palette ? missile_sprite.palette->data :
-                                           beam_sprite.palette->data, 16 * sizeof(u16));
+    memcpy(&colors[48], g->shot_colors, 16 * sizeof(u16));
     PAL_fadeInAll(colors, ROOM_FADE_FRAMES, FALSE);
     return TRUE;
 }
@@ -878,16 +955,22 @@ static void door_shots(Game *g)
 {
     int i;
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
-        const MmBeam *beam = &g->weapon.beams[i];
+        MmBeam *beam = &g->weapon.beams[i];
         MmRect shot;
-        int door;
-        if (beam->impact_ticks != MM_IMPACT_TICKS) continue;
-        shot = (MmRect){beam->impact_x - MM_BEAM_RADIUS, beam->impact_y - MM_BEAM_RADIUS,
-                        beam->impact_x + MM_BEAM_RADIUS, beam->impact_y + MM_BEAM_RADIUS};
+        int door, x = beam->impact_x, y = beam->impact_y;
+        /* No wall stops the wave: it is checked all along its flight. */
+        bool wave = beam->active && (beam->beam & MM_BEAM_WAVE);
+        if (!wave && beam->impact_ticks != MM_IMPACT_TICKS) continue;
+        if (wave) mm_beam_point(beam, &x, &y);
+        shot = (MmRect){x - MM_BEAM_RADIUS, y - MM_BEAM_RADIUS, x + MM_BEAM_RADIUS, y + MM_BEAM_RADIUS};
         door = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, shot);
         if (door >= 0 && mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, beam->kind))
             g->sounds |= MM_SOUND_DOOR;
-        if (door < 0) hit_blocks(g, shot, beam->kind);
+        if ((door >= 0 || hit_blocks(g, shot, beam->kind)) && wave) {
+            beam->active = 0;
+            beam->impact_ticks = MM_IMPACT_TICKS - 1;
+            beam->impact_x = x; beam->impact_y = y;
+        }
     }
 }
 
@@ -902,7 +985,7 @@ static void enemy_contact(Game *g)
     for (i = 0; i < g->enemies.count; ++i) {
         const MmEnemy *e = &g->enemies.enemies[i];
         MmRect r;
-        if (!e->active || e->damage <= 0) continue;
+        if (!e->active || e->frozen || e->damage <= 0) continue;
         r = mm_enemy_rect(e);
         if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top)
             continue;
@@ -912,11 +995,11 @@ static void enemy_contact(Game *g)
     }
 }
 
-static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage)
+static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage, bool ice)
 {
-    e->health -= damage;
-    g->sounds |= e->health > 0 ? MM_SOUND_ENEMY_HURT : MM_SOUND_ENEMY_DEATH;
-    if (e->health <= 0) { e->active = 0; mm_drop_spawn(&g->drops, &g->weapon, box); }
+    if (!mm_enemy_hurt(e, damage, ice)) { g->sounds |= MM_SOUND_ENEMY_HURT; return; }
+    g->sounds |= MM_SOUND_ENEMY_DEATH;
+    mm_drop_spawn(&g->drops, &g->weapon, box);
 }
 
 /* A blast hits everything in its box, once: enemies, and doors that any shot opens. */
@@ -935,7 +1018,7 @@ static void bomb_blasts(Game *g)
             if (!e->active) continue;
             r = mm_enemy_rect(e);
             if (r.left < blast.right && r.right > blast.left && r.top < blast.bottom && r.bottom > blast.top)
-                hurt_enemy(g, e, r, MM_BOMB_DAMAGE);
+                hurt_enemy(g, e, r, MM_BOMB_DAMAGE, FALSE);
         }
         j = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, blast);
         if (j >= 0 && mm_lock_hit(&g->door_locks[j], g->room->doors[j].color, MM_SHOT_BOMB))
@@ -952,7 +1035,7 @@ static void shot_enemies(Game *g)
         MmBeam *b = &g->weapon.beams[i];
         int bx, by;
         if (!b->active) continue;
-        bx = mm_pixel(b->x); by = mm_pixel(b->y);
+        mm_beam_point(b, &bx, &by);
         for (j = 0; j < g->enemies.count; ++j) {
             MmEnemy *e = &g->enemies.enemies[j];
             MmRect r;
@@ -960,7 +1043,7 @@ static void shot_enemies(Game *g)
             r = mm_enemy_rect(e);
             if (r.left >= bx + MM_BEAM_RADIUS || r.right <= bx - MM_BEAM_RADIUS ||
                 r.top >= by + MM_BEAM_RADIUS || r.bottom <= by - MM_BEAM_RADIUS) continue;
-            hurt_enemy(g, e, r, b->damage);
+            hurt_enemy(g, e, r, b->damage, (b->beam & MM_BEAM_ICE) != 0);
             b->active = 0;
             b->impact_ticks = MM_IMPACT_TICKS - 1;
             b->impact_x = bx; b->impact_y = by;
@@ -979,7 +1062,7 @@ static void collect_items(Game *g, MmRect body)
             !mm_item_collect(&g->progress, item, &g->health, &g->weapon)) continue;
         if (g->item_sprites[i]) SPR_releaseSprite(g->item_sprites[i]);
         g->item_sprites[i] = NULL;
-        mm_progress_apply(&g->progress, &g->player);
+        mm_progress_apply(&g->progress, &g->player, &g->weapon);
         g->item_message = item_names[item->kind];
         g->item_message_ticks = ITEM_MESSAGE_TICKS;
         g->sounds |= MM_SOUND_ITEM;
@@ -1011,9 +1094,19 @@ static void play_sounds(Game *g, MmPose pose_before)
             XGM2_playPCMEx(missile_sfx, sizeof(missile_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         else if (g->weapon.fired_kind == MM_WEAPON_SUPER)
             XGM2_playPCMEx(super_sfx, sizeof(super_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        else if (g->weapon.fired_beam == (MM_BEAM_CHARGED | MM_BEAM_ICE) || g->weapon.fired_beam > (MM_BEAM_CHARGED | MM_BEAM_WAVE))
+            XGM2_playPCMEx(ice_charged_sfx, sizeof(ice_charged_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        else if (g->weapon.fired_beam & MM_BEAM_CHARGED)
+            XGM2_playPCMEx(charged_sfx, sizeof(charged_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        else if (g->weapon.fired_beam & MM_BEAM_ICE)
+            XGM2_playPCMEx(ice_sfx, sizeof(ice_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        else if (g->weapon.fired_beam & MM_BEAM_WAVE)
+            XGM2_playPCMEx(wave_sfx, sizeof(wave_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         else
             XGM2_playPCMEx(beam_sfx, sizeof(beam_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     }
+    if (g->sounds & MM_SOUND_CHARGE)
+        XGM2_playPCMEx(charge_sfx, sizeof(charge_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     /* Only the spin and the wall kick make the spin sound, looped while spinning; a standing jump is silent. */
     if (g->player.jumped && g->player.spin_jumping)
         XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
@@ -1074,9 +1167,16 @@ void game_update(Game *g, MmInput input)
         if (g->item_message_ticks && !--g->item_message_ticks) g->item_message = NULL;
         mm_health_tick(&g->health);
         for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
-        sync_door_solids(g);
+        sync_solids(g);
         if (g->health.stun > 0) input.axis = 0; /* Thrown by a hit: no steering. */
-        mm_tick(&g->world, &g->player, input);
+        {
+            /* Letting go of a full charge is a shot: it ends a spin and shows the shooting pose. */
+            MmInput body = input;
+            if (g->weapon.charge >= MM_CHARGE_TICKS && !input.shoot_held && !g->player.ball) body.shoot_pressed = 1;
+            mm_tick(&g->world, &g->player, body);
+        }
+        /* Ice blocks are Samus's alone: shots must reach the enemy inside. */
+        g->world.solid_count = g->door_solid_count;
         {
             MmRect view = {g->camera.x, g->camera.y, g->camera.x + VIEW_WIDTH, g->camera.y + VIEW_HEIGHT};
             mm_enemy_tick(&g->world, &g->player, &g->enemies, &view);
@@ -1087,6 +1187,7 @@ void game_update(Game *g, MmInput input)
         row = player_row(&g->player);
         mm_weapon_tick(&g->weapon, &g->world, &g->player, input, g->camera,
                        player_muzzle[row][0], player_muzzle[row][1]);
+        if (g->weapon.charge == CHARGE_SHOWN_TICKS) g->sounds |= MM_SOUND_CHARGE;
         if (g->weapon.selected != selected_before)
             XGM2_playPCMEx(select_sfx, sizeof(select_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         mm_bombs_tick(&g->bombs, &g->player, input.shoot_pressed && mm_has(&g->progress, MM_ITEM_BOMBS));

@@ -246,6 +246,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y)
     e->surf_dir = def->facing_left ? -1 : 1;
     e->age = e->frame = 0;
     e->active = 1;
+    e->frozen = 0;
     return pool->count++;
 }
 
@@ -255,6 +256,7 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
     for (i = 0; i < pool->count; ++i) {
         MmEnemy *e = &pool->enemies[i];
         if (!e->active) continue;
+        if (e->frozen) { --e->frozen; continue; }
         if (view && e->state == MM_ENEMY_STATE_IDLE) {
             int x = mm_pixel(e->x), y = mm_pixel(e->y);
             if (x < view->left - MM_ENEMY_VIEW_MARGIN || x >= view->right + MM_ENEMY_VIEW_MARGIN ||
@@ -273,4 +275,16 @@ MmRect mm_enemy_rect(const MmEnemy *e)
     r.right = mm_pixel(e->x) + e->hitbox.right;
     r.bottom = mm_pixel(e->y) + e->hitbox.bottom;
     return r;
+}
+
+int mm_enemy_hurt(MmEnemy *e, int damage, int ice)
+{
+    if (ice && !e->frozen) {
+        e->frozen = MM_FREEZE_TICKS;
+        if (damage >= e->health) return 0;
+    }
+    e->health -= damage;
+    if (e->health > 0) return 0;
+    e->active = e->frozen = 0;
+    return 1;
 }

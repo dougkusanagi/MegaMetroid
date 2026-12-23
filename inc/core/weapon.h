@@ -12,6 +12,12 @@
 #define MM_BEAM_COOLDOWN 15
 #define MM_BEAM_REPEAT 25
 #define MM_IMPACT_TICKS 10
+/* Beam upgrades, combined freely. Damages and the charge time are the values known from the public
+   disassembly, not measured here; the wave's width and period are our choice. */
+enum { MM_BEAM_CHARGED = 1, MM_BEAM_ICE = 2, MM_BEAM_WAVE = 4 };
+#define MM_CHARGE_TICKS 60
+#define MM_CHARGED_FACTOR 3
+#define MM_WAVE_TICKS 16 /* Length of mm_beam_point's table. */
 /* Half-size of the box a beam checks against the world, and of the one it leaves on a cap. */
 #define MM_BEAM_RADIUS 2
 
@@ -37,6 +43,7 @@ enum { MM_WEAPON_BEAM, MM_WEAPON_MISSILE, MM_WEAPON_SUPER, MM_WEAPON_COUNT };
 typedef struct {
     int active, x, y, vx, vy, life, damage, kind; /* kind: MM_SHOT_*; life 0 = no timer. */
     int impact_ticks, impact_x, impact_y;
+    int beam, age; /* MM_BEAM_* bits; ticks in flight, for the wave. */
 } MmBeam;
 typedef struct {
     MmBeam beams[MM_BEAM_COUNT];
@@ -44,6 +51,9 @@ typedef struct {
     int missiles, supers;
     int missiles_max, supers_max; /* Capacity; the HUD shows an icon once its capacity is above 0. */
     int cooldown, repeating, fired, fired_kind; /* fired_kind: MM_WEAPON_* */
+    int upgrades; /* MM_BEAM_* bits Samus owns (mm_progress_apply); MM_BEAM_CHARGED: she can charge. */
+    int charge; /* Ticks the shot has been held for, up to MM_CHARGE_TICKS. */
+    int fired_beam; /* MM_BEAM_* bits of the shot of this tick. */
     int cycle_pending; /* A weapon change waits until no shot is on screen. */
 } MmWeapon;
 
@@ -56,4 +66,6 @@ void mm_weapon_clear_shots(MmWeapon *weapon);
    (player_muzzle[] in player_anim.h for the pose on screen). */
 void mm_weapon_tick(MmWeapon *weapon, const MmWorld *world, const MmBody *player,
                     MmInput input, MmCamera camera, int muzzle_x, int muzzle_y);
+/* Where a shot is on screen and hits things, in pixels: the wave swings around its line of flight. */
+void mm_beam_point(const MmBeam *beam, int *x, int *y);
 #endif

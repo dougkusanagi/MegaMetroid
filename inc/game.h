@@ -45,7 +45,7 @@
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
     MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
-    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512
+    MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024
 };
 
 typedef struct {
@@ -63,7 +63,8 @@ typedef struct {
     u8 broken_blocks[MM_BLOCK_MAX]; /* Of the room; world.broken points here. */
     Sprite *bomb_sprites[MM_BOMB_MAX];
     const u16 *suit_colors; /* What PAL2 holds: the suit, or a step of one of its glows. */
-    bool missile_palette; /* PAL3 holds missile_sprite's palette instead of the beam's. */
+    const u16 *shot_colors; /* What PAL3 holds: the palette of the missiles or of the beam in use. */
+    Sprite *charge_sprite; /* Glow at the cannon while a shot charges. */
     const char *door_prompt; /* Text on the HUD message row while Samus is at a door; NULL otherwise. */
     u16 door_prompt_ticks; /* Transient notice: 120 rendered frames, rearmed after leaving. */
     MmDropPool drops; /* Small energy and missile drops from dead enemies (5.4). */
@@ -81,7 +82,8 @@ typedef struct {
     Sprite *door_sprites[MM_ROOM_MAX_DOORS]; /* Full transparent door art; NULL for doors the room does not have. */
     MmDoorLock door_locks[MM_ROOM_MAX_DOORS];
     MmRect door_caps[MM_ROOM_MAX_DOORS]; /* Cap of every door, open or not; for beam hits. */
-    MmRect door_solids[MM_ROOM_MAX_DOORS]; /* Caps that still block; world.solids points here. */
+    MmRect door_solids[MM_ROOM_MAX_DOORS + MM_ENEMY_MAX]; /* Caps that still block, then frozen enemies; world.solids points here. */
+    int door_solid_count; /* The caps alone. */
     u16 door_lock_count;
     u16 animation;
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */
