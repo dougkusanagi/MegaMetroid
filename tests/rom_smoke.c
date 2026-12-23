@@ -578,7 +578,7 @@ __attribute__((noinline, used, externally_visible)) void mm_smoke_finish(void)
 static int beam_motion(void)
 {
     static unsigned char air[32 * 32];
-    MmWorld world = {air, 32, 32, 0, 0};
+    MmWorld world = {air, 32, 32, 0, 0, NULL};
     MmBody b;
     MmWeapon w;
     MmCamera camera = {0, 0};
@@ -1349,6 +1349,13 @@ static int bomb_blocks(Game *g)
     /* The door in the floor shows its own art, open or shut. */
     for (i = 0; i < g->door_lock_count; ++i)
         if (g->room->doors[i].facing == ROOM_DOOR_FACING_UP && g->door_sprites[i]->definition != &door_cap_vertical) failed = 1;
+    /* A ball rolls through a door as a ball (B7), but a restart without a door stands Samus up. */
+    g->player.ball = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, 0) || !g->player.ball ||
+        g->player.hitbox.top != mm_samus_boxes[MM_BOX_BALL].top) failed = 1;
+    idle(g, 10);
+    if (!g->player.ball) failed = 1;
+    if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1) || g->player.ball) failed = 1;
     mm_progress_init(&g->progress);
     return failed;
 }

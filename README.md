@@ -26,7 +26,7 @@ céu baseado no original, quatro portas azuis fechadas, base de blocos e a nave.
 O scroll do fundo foi corrigido para evitar redraw completo e travadas nas emendas.
 As portas azuis abrem com um tiro e só deixam passar depois de terminar a abertura; a porta
 do outro lado já fica aberta quando Samus chega. A tampa usa os cinco quadros originais da
-abertura. Blocos não quebram e a nave ainda
+abertura. A nave ainda
 não tem colisão, save ou recarga. O ponto inicial da Samus foi mantido; caminhe
 para a direita até o centro da sala para ver a nave. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
@@ -110,8 +110,8 @@ O Zoomer já aparece, cai, anda e vira nas beiradas da Crateria 1, com sprite e 
 (5.2); o Skree fica pendurado no teto, mergulha quando a Samus passa embaixo e enterra no chão;
 o Ripper voa em altura fixa pelo corredor e vira nas paredes; o Geemer roxo da Crateria 2 anda no
 chão, sobe pelas paredes e atravessa o teto, voltando para o chão (B3).
-Não há blocos destrutíveis; as portas
-azuis já abrem com o tiro. O valor de dano está preparado no projétil para a integração futura.
+As Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
+A bola continua bola ao atravessar uma porta.
 O sprite da Samus usa as poses originais do jogo (parada, andando, pulando, girando, agachando, em bola, mirando e atirando, cada uma com desenho próprio para a esquerda). Ver a etapa 3.2 em `docs/HISTORICO.md`.
 
 O salto giratório só começa quando C é pressionado enquanto Samus já estava em

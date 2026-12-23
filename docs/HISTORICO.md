@@ -904,3 +904,11 @@ Medido contando tiles distintos em cada um dos 64 alinhamentos: o mínimo é em 
 cor mais próxima da PAL0 (três entradas livres viraram cinzas). A grama passa a bloquear quando faz parte de um
 bloco de 16 px com 60% ou mais de preenchimento. O fundo continua o `bg-2`: o mapa salvo só preenche o ar com
 azul liso em todas as salas, e o save state do Mesen não está nesta máquina (B11 aberto).
+
+
+**6.6 Blocos e portas verticais** ✅ (2026-12-23; código no commit 47cb829). A camada `blocks` do Tiled vira uma
+lista por sala; no mapa de colisão, a célula do bloco `i` vale `4 + i`, e `Game.broken_blocks` diz quais já são
+ar. O desenho some do plano na hora (`erase_block`) e, no que entra pelo scroll, pelo callback do MAP
+(`patch_map`). Um tiro quebra um bloco; uma explosão, todos os que tocar. O tipo dos blocos das duas salas foi
+deduzido do desenho e do caminho, não medido no original. Quebrado, o bloco não volta com o tempo e não tem
+animação de quebra. A porta vertical é a horizontal girada 90°. Fecha o B7: a bola atravessa a porta como bola.

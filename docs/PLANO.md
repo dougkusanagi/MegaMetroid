@@ -4,7 +4,7 @@ Plano enxuto para os agentes: leia este arquivo e o [`BUGS.md`](BUGS.md) antes d
 continuar. O registro detalhado de cada etapa (medições, custos, validações) fica em
 [`HISTORICO.md`](HISTORICO.md): consulte só a seção da etapa em andamento.
 
-Última revisão: 2026-12-22.
+Última revisão: 2026-12-23.
 
 ## Objetivo: o que é um porte decente
 
@@ -42,7 +42,7 @@ Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem
 
 ## Etapas pendentes
 
-Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.5, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.3; 5.1–5.5; 6.0–6.5; 7.1.1, 7.2, 7.3; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
+Concluídas: fases 0, 1 e 2; 3.1, 3.2, 3.4, 3.5, 3.3.6 (moonwalk diagonal), 3.3.7 (moonwalk no salto); 4.1–4.3; 5.1–5.5; 6.0–6.6; 7.1.1, 7.2, 7.3; 8.1, 8.2, 8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
 Detalhes em `HISTORICO.md`.
 
 | # | Etapa | Falta | Teste |
@@ -50,7 +50,6 @@ Detalhes em `HISTORICO.md`.
 | 3.3 | Animações completas | Moonwalk no salto (sem arte BF/C0), pouco HP, space jump, screw attack (diagonal feito) | Todas visíveis em sequência |
 | 3.6 | Paletas da Samus | Varia/Gravity e ciclos (carga, speed booster, screw, dano), separando a barra do HUD da PAL2 | Ciclos sem trocar tiles |
 | 4.4 | Beams | Charge, ice, wave | Cada beam altera sprite e dano |
-| 6.6 | Portas e blocos | Blocos destrutíveis; destino das outras portas; portas verticais | Abrir com o tiro correto |
 | 7.1 | HUD | Mini-mapa | HUD estável durante o scroll |
 | 7.4 | Save em SRAM | Itens, posição e flags | Salvar, resetar, continuar |
 | 8.3 | Título / game over | Estados de jogo | Título → jogo → game over |

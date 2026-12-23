@@ -10,6 +10,24 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-23 11:49:00 −03:00 (America/Sao_Paulo) — Blocos destrutíveis e porta no chão
+
+### Adicionado
+
+- Blocos destrutíveis: 27 na Crateria 3 e 10 na Crateria 4 quebram com bomba e voltam ao recarregar a sala.
+  O formato também aceita blocos de tiro, míssil e super míssil.
+- A porta azul no chão da Crateria 4 aparece com a tampa original e abre com um tiro. A sala abaixo dela
+  ainda não existe.
+
+### Corrigido
+
+- A Samus em bola continua em bola ao atravessar uma porta.
+
+### Validação
+
+- Testes do núcleo e smoke do BlastEm (`SMOKE PASS`, nenhum quadro perdido).
+- Quadros da ROM antes e depois: `docs/capturas/2026-12-23-blocos-e-porta-vertical.png`.
+
 ## 2026-12-22 20:26:00 −03:00 (America/Sao_Paulo) — Salas a oeste alinhadas
 
 ### Corrigido
