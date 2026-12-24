@@ -1071,3 +1071,8 @@ armadura em uma paleta toda branca.
 
 **Garras do teto** (2026-12-23, B21). São os blocos de espinho (12, 5) e (19, 5) da `93AA`, do tipo comum: 60 de dano e 60
 ticks de invulnerabilidade (`$94:8E83`). Ficam na camada `spikes` do mapa, e qualquer sala pode ter até 8.
+
+**Tremor do super míssil** (2026-12-24, B33). Ao explodir, o super míssil dispara `g->shake = 30` (timer `$1E` em
+`$93:812B` no disassembly público). No `render()`, o deslocamento diagonal de 1 px (0 ou +1 a cada dois ticks) soma em
+uma cópia temporária de `g->camera` e em `g->background` (nas cavernas), restaurando `g->camera` ao final para não
+afetar a simulação nem passar coordenadas negativas ao `MAP_scrollTo` ou ao céu.

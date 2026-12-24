@@ -565,6 +565,7 @@ static const struct { u16 top, drift; } sky_bands[] = {
     {0x490, DRIFT_NONE}, {0xFFFF, DRIFT_NONE}
 };
 #define SKY_FIRST_LINE (MM_HUD_ROWS * 8) /* The status bar hides the ones above. */
+#define SUPER_SHAKE_TICKS 30 /* Original $93:812B: earthquake timer = 0x1E frames. */
 #define SKY_ROWS (VIEW_HEIGHT / 8 + 1)
 static u32 sky_scroll[VIEW_HEIGHT - SKY_FIRST_LINE]; /* Plane A and plane B of each line. */
 
@@ -745,7 +746,12 @@ static void render(Game *g)
     u16 side = g->player.facing_left ? 1 : 0;
     u16 animation = samus_row(g);
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
+    s16 shake = g->shake && (g->shake & 2) ? 1 : 0;
+    MmCamera base;
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
+    base = g->camera;
+    g->camera.x += shake;
+    g->camera.y += shake;
     sync_shot_palette(g);
     sync_suit_palette(g);
     /* Once she has control again, Samus blinks for as long as nothing can hurt her. */
@@ -753,7 +759,7 @@ static void render(Game *g)
                                  HIDDEN : VISIBLE);
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
     if (g->room->sky) render_sky(g);
-    else MAP_scrollTo(g->background, 0, 0);
+    else MAP_scrollTo(g->background, shake, shake);
     SPR_setPosition(g->sprite, x - g->camera.x - SAMUS_DRAW_X, y - g->camera.y - SAMUS_DRAW_Y);
     if (animation != g->animation) {
         if (g->animation != 0xFFFF && walk_row(animation) && walk_row(g->animation))
@@ -966,6 +972,7 @@ static void render(Game *g)
 #if MM_DEBUG_OVERLAY
     draw_debug_overlay(g);
 #endif
+    g->camera = base;
 }
 
 /* Everything that belongs to the room itself: collision, Samus, her shots and the doors. */
@@ -1022,6 +1029,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->held = FALSE;
     mm_drop_init(&g->drops);
     mm_effects_init(&g->effects);
+    g->shake = 0;
     for (i = 0; i < room->enemy_spawn_count && i < MM_ENEMY_MAX; ++i)
         mm_enemy_spawn(&g->enemies, room->enemy_spawns[i].kind,
                        room->enemy_spawns[i].position.x, room->enemy_spawns[i].position.y,
@@ -1515,7 +1523,9 @@ static void tick_effects(Game *g)
         if (shot->active && (shot->age & 3) == 3)
             mm_effect_add(&g->effects, MM_EFFECT_SMOKE, mm_pixel(shot->x), mm_pixel(shot->y), 0);
         if (!shot->active && shot->impact_ticks == MM_IMPACT_TICKS - 1) { /* Door hits and enemy hits have it by now. */
-            mm_effect_add(&g->effects, shot->kind == MM_SHOT_SUPER ? MM_EFFECT_SUPER_EXPLOSION : MM_EFFECT_EXPLOSION, shot->impact_x, shot->impact_y, 0);
+            bool super = shot->kind == MM_SHOT_SUPER;
+            mm_effect_add(&g->effects, super ? MM_EFFECT_SUPER_EXPLOSION : MM_EFFECT_EXPLOSION, shot->impact_x, shot->impact_y, 0);
+            if (super) g->shake = SUPER_SHAKE_TICKS;
             g->sounds |= MM_SOUND_BLAST;
         }
     }
@@ -1808,6 +1818,7 @@ void game_update(Game *g, MmInput input)
         g->sounds = 0;
         station = input.down_pressed && !g->player.crouching ? station_near(g) : -1;
         if (g->item_message_ticks && !--g->item_message_ticks) g->item_message = NULL;
+        if (g->shake) --g->shake;
         mm_health_tick(&g->health);
         for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
         sync_solids(g);

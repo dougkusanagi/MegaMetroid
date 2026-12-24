@@ -10,6 +10,16 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 19:13:00 −03:00 (America/Sao_Paulo) — Tremor da explosão do super míssil
+
+### Corrigido
+
+- A explosão do super míssil treme a tela por 30 quadros (1 px na diagonal), como no original (`$93:8128`). O tremor atua
+  apenas na renderização (cenário, fundo, céu e sprites) sem deslocar a câmera da simulação.
+
+Validação: smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 16,4 s (8 sessões), sem quadros
+perdidos. O smoke confere que o tremor começa em 30 ticks, alterna o deslocamento, volta a 0 e não altera `g->camera`.
+
 ## 2026-12-23 20:16:00 −03:00 (America/Sao_Paulo) — Imagens do vídeo 5 refeitas
 
 ### Melhorado

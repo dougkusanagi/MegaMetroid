@@ -979,13 +979,17 @@ static int missile_weapon(Game *g)
         g->weapon.selected != MM_WEAPON_BEAM ||
         smoke_color(49) != missile_sprite.palette->data[1]) failed = 1;
     {
-        int frame, slot, blast = 0; /* Its own explosion, bigger than a missile's: every drawing shows. */
+        int frame, slot, blast = 0, shook = 0; /* Its own explosion, bigger than a missile's: every drawing shows, and the screen shakes. */
+        MmCamera still = g->camera;
         for (frame = 0; frame < 90; ++frame) {
             idle(g, 1);
+            if (g->shake == 30) shook |= 1;
+            if (g->shake && (g->shake & 2)) shook |= 2;
+            if (g->camera.x != still.x || g->camera.y != still.y) failed = 1;
             for (slot = 0; slot < MM_EFFECT_MAX; ++slot)
                 if (g->effect_sprites[slot] && g->effect_sprites[slot]->definition == &super_explosion_sprite) blast |= 1 << g->effect_sprites[slot]->frameInd;
         }
-        if (blast != 63) failed = 1;
+        if (blast != 63 || shook != 3 || g->shake) failed = 1;
     }
     if (shot->active || smoke_color(49) != beam_sprite.palette->data[1]) failed = 1;
     /* Select missiles again and carry the remaining four through a room change. */

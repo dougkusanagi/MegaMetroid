@@ -116,6 +116,7 @@ typedef struct {
     u16 spin_ticks; /* Render ticks in the current spin frame. */
     u16 sounds; /* MM_SOUND_* of the last tick. */
     u16 item_pause; /* Ticks left with the game still, while the fanfare of an item plays. */
+    u16 shake; /* Ticks left of the super missile screen shake (original $93:8128). */
     bool alarm; /* The low energy alarm is looping on Samus's channel. */
     u32 music_start; /* frame at which the music last started. */
     bool spin_silenced; /* Another sound took the spin loop's channel; the loop returns after it. */
