@@ -37,16 +37,16 @@ SHEETS = {
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
-ROOMS = [0x93AA, 0x95D4]
+ROOMS = [0x93AA, 0x95D4, 0x98E2]
 # Rooms whose sloped ceilings are read, with the address of their first state.
-CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1}
+CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
 RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
 RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is no rain.
 RAIN_CLUSTERS = 4
-BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4}
+BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4, 'original-bg-B920.png': 0xB920}
 # Effects and drops: drawings in the common sprite tiles ($9A:D200), as (tile, x, y, flips) from their centre, one row
 # of a sheet for each kind. The slots are the ones of the port's palettes closest to the original's colors.
 def ring(tile, size): return [(tile, x, y, flips) for x, y, flips in ((-size, -size, 0), (0, -size, 1), (-size, 0, 2), (0, 0, 3))]

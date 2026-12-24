@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 19:31:00 −03:00 (America/Sao_Paulo) — Sala Crateria 6 (98E2)
+
+### Adicionado
+
+- Nova sala `crateria_6` (`98E2`, 768×256 px), lida da ROM original (ADR 0005) com o fundo próprio `bg-98E2.png` (`B920`),
+  ligada à porta `[480, 864]` da `crateria_4` (`92FD`). Os inimigos `D0FF`/`D27F` ainda não existem no porte e ficaram
+  de fora; a porta leste aguarda a sala `9994`.
+
+Validação: `build_cave_art.py --check`, `build_original_rooms.py --check`, `tests/check_rooms.py`,
+`tests/check_world.py` e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 16,0 s (8 sessões),
+sem quadros perdidos.
+
 ## 2026-12-24 19:23:00 −03:00 (America/Sao_Paulo) — Sala Crateria 5 (95D4, Crateria Tube)
 
 ### Adicionado

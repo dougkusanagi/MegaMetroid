@@ -1082,3 +1082,9 @@ ROM original pelo caminho do ADR 0005 (`scripts/extract_original_art.py` + `scri
 (256×256 px), mesmo tileset e paleta PAL0 da `93AA` (`crateria_2`), sem inimigos nem tetos inclinados. As 4 portas do
 Landing Site agora têm destino; a porta leste da `95D4` aguarda a sala `948C`. Em `scripts/export_rooms.py`, salas cuja
 porta no grafo da ROM tem `at == [0, 0]` (túnel sem tampa fixa) dispensam a conferência de bloco da tampa.
+
+**Sala Crateria 6 (`98E2`, acesso à sala do mapa)** (2026-12-24, Marco B / B6 em parte). Lida da ROM original (3×1
+telas, 768×256 px), ligada à porta `[480, 864]` da `crateria_4` (`92FD`). As 16 cores do tileset 2 (12 tons VDP) cabem
+na PAL0 com os espaços do HUD. Fundo próprio `bg-98E2.png` (`B920`) na PAL1 `FLYWAY`, mantendo as entradas das tampas de
+porta. Sem tetos inclinados; os inimigos `D0FF`/`D27F` do original ainda não existem no porte e ficaram de fora. A porta
+leste aguarda a sala `9994`.

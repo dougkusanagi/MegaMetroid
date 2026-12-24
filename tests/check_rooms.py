@@ -16,17 +16,18 @@ import export_rooms as ex  # noqa: E402
 assert ex.main(['--check']) == 0  # also run by hand: python scripts/export_rooms.py --check
 
 rooms = ex.load_all()
-assert [r['id'] for r in rooms] == ['crateria_1', 'crateria_2', 'crateria_3', 'crateria_4', 'crateria_5']
+assert [r['id'] for r in rooms] == ['crateria_1', 'crateria_2', 'crateria_3', 'crateria_4', 'crateria_5', 'crateria_6']
 assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
         rooms[2]['cols'], rooms[2]['rows'], rooms[3]['cols'], rooms[3]['rows'],
-        rooms[4]['cols'], rooms[4]['rows']) == (288, 156, 64, 32, 160, 32, 160, 162, 32, 32)
-assert rooms[0]['scroll'] == 1 and rooms[1]['scroll'] == 0 and rooms[2]['scroll'] == 0 and rooms[3]['scroll'] == 0 and rooms[4]['scroll'] == 0
+        rooms[4]['cols'], rooms[4]['rows'], rooms[5]['cols'], rooms[5]['rows']) == (288, 156, 64, 32, 160, 32, 160, 162, 32, 32, 96, 32)
+assert rooms[0]['scroll'] == 1 and rooms[1]['scroll'] == 0 and rooms[2]['scroll'] == 0 and rooms[3]['scroll'] == 0 and rooms[4]['scroll'] == 0 and rooms[5]['scroll'] == 0
 assert len(rooms[0]['doors']) == 4 and len(rooms[0]['zones']) == 2
 assert rooms[2]['node'] == '92B3' and len(rooms[2]['doors']) == 2 and len(rooms[2]['zones']) == 1
 assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5, 6, 6, 6, 6]  # Wavers and Yapping Maws; the original's population
 assert sorted(e[0] for e in rooms[3]['enemies']) == [1] * 11 + [2] * 3 + [3] * 2
 assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 1
 assert rooms[4]['node'] == '95D4' and len(rooms[4]['doors']) == 2 and len(rooms[4]['zones']) == 1 and not rooms[4]['enemies']
+assert rooms[5]['node'] == '98E2' and len(rooms[5]['doors']) == 2 and len(rooms[5]['zones']) == 1 and not rooms[5]['enemies']
 assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.
 assert not rooms[0]['enemies']  # Only the ship, in the original.
 
@@ -124,7 +125,10 @@ try:
     assert '{{1248, 96}, ROOM_CRATERIA_1, {24, 624}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 0}' in base['src/map_crateria_3.c']
     assert base['src/map_crateria_3.c'].count('ROOM_NO_CONNECTION') == 1  # west door to 965B is not built
     assert '{{1248, 96}, ROOM_CRATERIA_1, {24, 1136}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}' in base['src/map_crateria_4.c']
-    assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 6  # the other 92FD doors are not built
+    assert '{{480, 864}, ROOM_CRATERIA_6, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 2}' in base['src/map_crateria_4.c']
+    assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 5  # the other 92FD doors are not built
+    assert '{{0, 96}, ROOM_CRATERIA_4, {448, 880}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0}' in base['src/map_crateria_6.c']
+    assert base['src/map_crateria_6.c'].count('ROOM_NO_CONNECTION') == 1  # east door to 9994 is not built
 
     # 4. A door without a link, an enemy and a camera zone appear in the tables.
     doc = load(tmp, 'crateria_2')
