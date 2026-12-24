@@ -497,25 +497,65 @@ static int room_transitions(Game *g)
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_5)) failed |= 4096;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 24 || py != 112 || g->door_locks[0].state != MM_DOOR_OPEN) failed |= 4096;
-    /* Across Crateria 5 to its east door (1), which links to a room (948C) that is not built yet. */
+    /* Across Crateria 5 to its east door (1), which leads to Crateria 7 (948C). */
     for (i = 0; i < 180; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     cap = mm_door_cap(224, 96, ROOM_DOOR_FACING_LEFT);
-    if (g->door_locks[1].state != MM_DOOR_CLOSED || g->door_prompt ||
+    if (g->door_locks[1].state != MM_DOOR_CLOSED || !g->door_prompt ||
         mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 4096;
     if (shoot_door(g, 1) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
+    if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_7)) return failed | 4096;
+    idle(g, 40);
+    px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
+    if (!room_loaded(g) || px != 24 || !g->player.grounded || g->door_locks[0].state != MM_DOOR_OPEN) failed |= 4096;
+    /* The 2x2 shot block in the floor: it holds Samus until a beam from a jump, aimed down, breaks it.
+       She then falls into the shaft and lands on its first platform. */
+    mm_samus_init(&g->player, 364, 150);
+    idle(g, 40);
+    if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 208) failed |= 4096;
+    for (i = 0; i < 20; ++i) {
+        game_update(g, (MmInput){.jump_pressed = i == 0, .jump_held = 1});
+        SYS_doVBlankProcess();
+    }
+    for (i = 0; i < 90; ++i) {
+        game_update(g, (MmInput){.aim_y = 1, .shoot_pressed = i == 0, .shoot_held = i == 0});
+        SYS_doVBlankProcess();
+    }
+    if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 320) failed |= 4096;
+    /* The floor door (2) closes the bottom of the shaft; open, it leads to a room (962A) not built yet. */
+    mm_samus_init(&g->player, 364, 660);
+    idle(g, 40);
+    cap = mm_door_cap(352, 720, ROOM_DOOR_FACING_UP);
+    if (g->door_locks[2].state != MM_DOOR_CLOSED || !g->player.grounded ||
+        mm_pixel(g->player.y) + g->player.hitbox.bottom != cap.top) failed |= 4096;
+    for (i = 0; i < 16; ++i) {
+        game_update(g, (MmInput){.jump_pressed = i == 0, .jump_held = 1});
+        SYS_doVBlankProcess();
+    }
+    for (i = 0; i < 120; ++i) {
+        game_update(g, (MmInput){.aim_y = 1, .shoot_pressed = i == 0, .shoot_held = i == 0});
+        SYS_doVBlankProcess();
+    }
+    if (g->door_locks[2].state != MM_DOOR_OPEN || g->room != room_get(ROOM_CRATERIA_7) || !g->door_prompt ||
+        strcmp(g->door_prompt, "SALA AINDA EM CONSTRUCAO") ||
+        mm_pixel(g->player.y) + g->player.hitbox.bottom > g->room->map_height) failed |= 8192;
+    /* Its east door (1) is not built either (95FF). Enter and leave the strip: draw and clear the text. */
+    mm_samus_init(&g->player, 690, 112);
+    idle(g, 40);
+    if (shoot_door(g, 1) < 0) failed |= 4096;
+    idle(g, MM_DOOR_OPEN_TICKS);
     if (g->door_locks[1].state != MM_DOOR_OPEN) failed |= 4096;
-    /* Enter and leave the strip repeatedly: draw and clear the text. */
     for (trip = 0; trip < 3; ++trip) {
         for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
-        if (g->room != room_get(ROOM_CRATERIA_5) || !g->door_prompt ||
+        if (g->room != room_get(ROOM_CRATERIA_7) || !g->door_prompt ||
             strcmp(g->door_prompt, "SALA AINDA EM CONSTRUCAO") ||
-            mm_pixel(g->player.x) + g->player.hitbox.right != 256 ||
+            mm_pixel(g->player.x) + g->player.hitbox.right != 768 ||
             VDP_getReg(18) != MM_HUD_MESSAGE_ROW + 1) failed |= 8192;
         idle(g, 130);
         if (g->door_prompt_ticks || !g->door_prompt || VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
-        for (i = 0; i < 60; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
-        if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_5) ||
+        /* A short step back: further left the floor has 16 px steps, walls when walking, as in the original. */
+        for (i = 0; i < 24; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
+        if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_7) ||
             VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
     }
     mm_smoke_memory[7] = MEM_getLargestFreeBlock();

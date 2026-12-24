@@ -1088,3 +1088,11 @@ telas, 768×256 px), ligada à porta `[480, 864]` da `crateria_4` (`92FD`). As 1
 na PAL0 com os espaços do HUD. Fundo próprio `bg-98E2.png` (`B920`) na PAL1 `FLYWAY`, mantendo as entradas das tampas de
 porta. Sem tetos inclinados; os inimigos `D0FF`/`D27F` do original ainda não existem no porte e ficaram de fora. A porta
 leste aguarda a sala `9994`.
+
+**Sala Crateria 7 (`948C`)** (2026-12-24, Marco B / B6 em parte). Primeira sala nova de 3×3 telas, com o tileset 0 e o fundo
+`B8B4` das cavernas (`bg-93AA`, PAL1). Tem blocos de extensão (tipos 5 e 13), que o extrator passou a resolver; as saídas
+das quatro salas anteriores não mudaram. Na PAL0, as nove entradas livres bastaram: o metal mais claro divide o lilás do
+HUD. A moldura da porta do fundo passa 16 px além dos sprites da porta e usa os tons de metal no cenário. O bloco 2×2 de
+tiro (23, 13) vira um objeto `blocks`. Os degraus de 16 px perto da porta leste são blocos sólidos no original: sobe-se
+pulando. A grade de rolagem do original não foi portada (B35), e os inimigos ficaram de fora (B34). Capturas:
+`docs/capturas/2026-12-24-crateria-7-{porta,sala,portas}.png`.

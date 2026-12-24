@@ -30,9 +30,9 @@ abertura. O jogo começa em cima da nave. Na escotilha dela, **↓** salva o jog
 pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria do cartucho. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 
-A porta leste superior do Landing Site leva à Crateria 2. A leste inferior ainda
-não tem sala de destino: depois de abri-la e chegar à borda, o jogo mostra
-`SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o aviso.
+A porta leste superior do Landing Site leva à Crateria 2. A leste inferior leva ao túnel da Crateria e, dele, a uma sala
+com um bloco que quebra com tiro e um poço abaixo. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
+mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o aviso.
 
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima
 da energia e contadores abaixo dos ícones. A seleção usa realce rosa/branco.

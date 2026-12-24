@@ -37,9 +37,9 @@ SHEETS = {
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
-ROOMS = [0x93AA, 0x95D4, 0x98E2]
+ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C]
 # Rooms whose sloped ceilings are read, with the address of their first state.
-CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF}
+CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF, 0x948C: 0x9499}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
@@ -286,6 +286,14 @@ def solid_block(rom, kind, bts):
     return flip(mask, (bts & 0xC0) << 8)
 
 
+def resolve_block(blocks, bts, x, y):
+    """The place whose type a block has: extension blocks (5 across, 13 down) repeat the one BTS blocks away."""
+    while blocks[y, x] >> 12 in (5, 13) and bts[y, x]:
+        step = (int(bts[y, x]) ^ 0x80) - 0x80
+        x, y = (x + step, y) if blocks[y, x] >> 12 == 5 else (x, y + step)
+    return x, y
+
+
 def level(rom, header, state):
     """The blocks of a room and their BTS, a number of 8 bits whose meaning depends on the type of the block."""
     head = rom.at(0x8F, header)
@@ -322,12 +330,14 @@ def room(rom, header):
     image, solid = np.zeros((height * 16, width * 16), np.uint8), np.zeros((height * 16, width * 16), bool)
     for y in range(height):
         for x in range(width):
-            word, kind = int(blocks_of[y, x]), int(blocks_of[y, x]) >> 12
+            word = int(blocks_of[y, x])
+            u, v = resolve_block(blocks_of, bts, x, y)
+            kind, number = int(blocks_of[v, u]) >> 12, int(bts[v, u])
             quarters = [draw_tile(art, int(w)) for w in blocks[word & 0x3FF]]
             block = flip(np.block([quarters[:2], quarters[2:]]), (word & 0xC00) << 4)
             image[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = block
-            door = kind == 13 or kind == 12 and bts[y, x] in range(0x40, 0x44)  # Its cap: the game draws it.
-            solid[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = solid_block(rom, 0 if door else kind, int(bts[y, x]))
+            door = kind == 13 or kind == 12 and number in range(0x40, 0x44)  # Its cap: the game draws it.
+            solid[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = solid_block(rom, 0 if door else kind, number)
     return compact(image, palette), Image.fromarray(solid)
 
 

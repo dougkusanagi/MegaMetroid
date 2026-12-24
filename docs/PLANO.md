@@ -4,7 +4,7 @@ Plano enxuto para os agentes: leia este arquivo e o [`BUGS.md`](BUGS.md) antes d
 continuar. O registro detalhado de cada etapa (medições, custos, validações) fica em
 [`HISTORICO.md`](HISTORICO.md): consulte só a seção da etapa em andamento.
 
-Última revisão: 2026-12-23.
+Última revisão: 2026-12-24.
 
 ## Objetivo: o que é um porte decente
 
@@ -53,8 +53,9 @@ Detalhes em `HISTORICO.md`.
 
 ## Próximos marcos
 
-- **B — Crateria completa:** todas as salas de Crateria, blocos, Morph Ball e bombas,
-  mini-mapa, save na nave. As salas são lidas da ROM original (ADR 0005).
+- **B — Crateria completa** (em andamento): todas as salas de Crateria, blocos, Morph Ball e bombas,
+  mini-mapa, save na nave. As salas são lidas da ROM original (ADR 0005). Já entraram a `95D4`, a `98E2` e a
+  `948C`; as próximas vizinhas são a `95FF`, a `9994` e a `965B`. Os inimigos novos estão no B34.
 - **C — Brinstar:** primeira área nova, com tanques e o primeiro chefe.
 
 ## Riscos

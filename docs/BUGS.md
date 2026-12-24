@@ -8,7 +8,7 @@ Impressões de playtest do usuário também entram aqui.
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
-| B6 | baixa | Portas sem sala de destino (oeste da Crateria 3, cinco portas da Crateria 4, leste da Crateria 5 e leste da Crateria 6) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
+| B6 | baixa | Portas sem sala de destino (oeste da Crateria 3, cinco portas da Crateria 4, leste da Crateria 6, e leste e fundo da Crateria 7) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
 | B12 | baixa | Com o raio de gelo e o míssil selecionado, um inimigo congelado volta à cor normal (continua parado e sólido): o azul vem da PAL3, que o míssil ocupa | 4.4 | Escolha registrada em `HISTORICO.md`, 4.4 |
 | B13 | baixa | Cores do gelo e da onda, desenho do tiro carregado, largura da onda e escolha dos sons são do porte; falta referência do original | 4.4 | `HISTORICO.md`, 4.4 |
 | B18 | baixa | O Ripper sai marrom-rosado em vez de laranja: a PAL1 da `92FD` não tem entrada livre | 5.2 | ADR 0004 |
@@ -16,3 +16,5 @@ Impressões de playtest do usuário também entram aqui.
 | B23 | baixa | As cores da Yapping Maw na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
+| B34 | média | Faltam os inimigos das salas novas: `D0FF` e `D27F` na Crateria 6; `D77F`, `EABF` e `EAFF` na Crateria 7 | Marco B | ROM original |
+| B35 | baixa | Na Crateria 7 a câmera segue a Samus pela sala toda. No original, as telas do poço ficam travadas até ela passar pelo bloco; o porte não tem rolagem suave para trocar de zona | B | Grade de rolagem de `8F:94B9` |

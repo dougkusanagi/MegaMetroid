@@ -10,6 +10,23 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 20:41:54 −03:00 (America/Sao_Paulo) — Sala Crateria 7 (948C)
+
+### Adicionado
+
+- Nova sala `crateria_7` (`948C`, 768×768 px), a leste do túnel da Crateria, lida da ROM original (ADR 0005): corredor
+  com rampas, bloco 2×2 que quebra com tiro e poço com plataformas até a porta do fundo. Os inimigos originais
+  ainda não existem no porte; as portas para `95FF` e `962A` abrem, mas não levam a lugar nenhum.
+
+### Corrigido
+
+- O extrator (`scripts/extract_original_art.py`) lê os blocos de extensão, que repetem o tipo de um bloco vizinho.
+
+Validação: `scripts/test.ps1` e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 8 sessões. O
+smoke atravessa da Crateria Tube para a sala nova, quebra o bloco, cai até a primeira plataforma e abre as duas portas
+sem destino. Medição temporária de 900 quadros na sala, com Samus andando, pulando e atirando: nenhuma perda (menor
+folga de 56 linhas), fora o quadro em que o próprio teste a teletransportou.
+
 ## 2026-12-24 19:31:00 −03:00 (America/Sao_Paulo) — Sala Crateria 6 (98E2)
 
 ### Adicionado
