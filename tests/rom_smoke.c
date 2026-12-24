@@ -484,28 +484,38 @@ static int room_transitions(Game *g)
     idle(g, 30);
     for (i = 0; i < 120; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     if (mm_pixel(g->player.x) + g->player.hitbox.right != 1696) failed |= 4096;
-    /* Past them, along the floor to the lower east door (3), which links to a room that is not built. Shot open, it lets Samus to the far edge, and nothing
-       changes except the prompt. */
+    /* Past them, along the floor to the lower east door (3), which now connects to Crateria 5 (95D4). */
     mm_samus_init(&g->player, 1900, 1184);
     idle(g, 30);
     for (i = 0; i < 300; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     cap = mm_door_cap(2272, 1120, ROOM_DOOR_FACING_LEFT);
-    if (g->door_locks[3].state != MM_DOOR_CLOSED || g->door_prompt ||
+    if (g->door_locks[3].state != MM_DOOR_CLOSED || !g->door_prompt ||
         mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 4096;
     if (shoot_door(g, 3) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
     if (g->door_locks[3].state != MM_DOOR_OPEN) failed |= 4096;
-    /* Enter and leave the strip repeatedly: draw and clear the text while the camera scrolls. */
+    if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_5)) failed |= 4096;
+    px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
+    if (!room_loaded(g) || px != 24 || py != 112 || g->door_locks[0].state != MM_DOOR_OPEN) failed |= 4096;
+    /* Across Crateria 5 to its east door (1), which links to a room (948C) that is not built yet. */
+    for (i = 0; i < 180; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
+    cap = mm_door_cap(224, 96, ROOM_DOOR_FACING_LEFT);
+    if (g->door_locks[1].state != MM_DOOR_CLOSED || g->door_prompt ||
+        mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 4096;
+    if (shoot_door(g, 1) < 0) failed |= 4096;
+    idle(g, MM_DOOR_OPEN_TICKS);
+    if (g->door_locks[1].state != MM_DOOR_OPEN) failed |= 4096;
+    /* Enter and leave the strip repeatedly: draw and clear the text. */
     for (trip = 0; trip < 3; ++trip) {
         for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
-        if (g->room != room_get(ROOM_CRATERIA_1) || !g->door_prompt ||
+        if (g->room != room_get(ROOM_CRATERIA_5) || !g->door_prompt ||
             strcmp(g->door_prompt, "SALA AINDA EM CONSTRUCAO") ||
-            mm_pixel(g->player.x) + g->player.hitbox.right != 2304 ||
+            mm_pixel(g->player.x) + g->player.hitbox.right != 256 ||
             VDP_getReg(18) != MM_HUD_MESSAGE_ROW + 1) failed |= 8192;
         idle(g, 130);
         if (g->door_prompt_ticks || !g->door_prompt || VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
         for (i = 0; i < 60; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
-        if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_1) ||
+        if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_5) ||
             VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
     }
     mm_smoke_memory[7] = MEM_getLargestFreeBlock();

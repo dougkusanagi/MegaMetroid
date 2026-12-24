@@ -204,7 +204,7 @@ def load_room(path, root=ROOT, world=None):
             door = node['doors'][link]
             need(door['wall'] == FACING_WALL[q['facing']], rid,
                  f'door {link} of {node["id"]} is on the {door["wall"]} wall; a {q["facing"]}-facing door is not')
-            if door['wall'] in ARRIVAL_OFFSET:
+            if door['wall'] in ARRIVAL_OFFSET and door['at'] != [0, 0]:
                 shell = door['at'][0] - (1 if door['wall'] == 'left' else 0), door['at'][1]
                 need((x // BLOCK, y // BLOCK) == shell, rid,
                      f'door {link} of {node["id"]} belongs at block {shell}, the map has it at ({x // BLOCK},{y // BLOCK})')

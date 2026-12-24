@@ -5,11 +5,13 @@
 #include "map_crateria_2.h"
 #include "map_crateria_3.h"
 #include "map_crateria_4.h"
+#include "map_crateria_5.h"
 
 #define ROOM_CRATERIA_1 0
 #define ROOM_CRATERIA_2 1
 #define ROOM_CRATERIA_3 2
 #define ROOM_CRATERIA_4 3
-#define ROOM_COUNT 4
+#define ROOM_CRATERIA_5 4
+#define ROOM_COUNT 5
 
 const room_def *room_get(u16 index);

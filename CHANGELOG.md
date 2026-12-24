@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 19:23:00 −03:00 (America/Sao_Paulo) — Sala Crateria 5 (95D4, Crateria Tube)
+
+### Adicionado
+
+- Nova sala `crateria_5` (`95D4`, 256×256 px), lida da ROM original (ADR 0005) e ligada à porta leste inferior do Landing
+  Site (`91F8`). Com isso, todas as quatro portas do Landing Site agora levam a uma sala.
+
+### Corrigido
+
+- O exportador de salas (`scripts/export_rooms.py`) ignora a conferência de bloco da tampa quando o grafo da ROM traz
+  `at == [0, 0]` (caso do túnel `95D4`, que não tem tampa fixa no original).
+
+Validação: `build_original_rooms.py --check`, `tests/check_rooms.py`, `tests/check_world.py` e smoke completo no
+BlastEm (GDB, acelerado, sem áudio, headless): PASS em 16,3 s (8 sessões), sem quadros perdidos. O smoke atravessa do
+Landing Site para a `crateria_5` e verifica a porta leste (ainda sem sala `948C`).
+
 ## 2026-12-24 19:13:00 −03:00 (America/Sao_Paulo) — Tremor da explosão do super míssil
 
 ### Corrigido

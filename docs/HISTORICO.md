@@ -1076,3 +1076,9 @@ ticks de invulnerabilidade (`$94:8E83`). Ficam na camada `spikes` do mapa, e qua
 `$93:812B` no disassembly público). No `render()`, o deslocamento diagonal de 1 px (0 ou +1 a cada dois ticks) soma em
 uma cópia temporária de `g->camera` e em `g->background` (nas cavernas), restaurando `g->camera` ao final para não
 afetar a simulação nem passar coordenadas negativas ao `MAP_scrollTo` ou ao céu.
+
+**Sala Crateria 5 (`95D4`, Crateria Tube)** (2026-12-24, Marco B / B6 em parte). Primeira sala nova do marco B, lida da
+ROM original pelo caminho do ADR 0005 (`scripts/extract_original_art.py` + `scripts/build_original_rooms.py`): 1×1 tela
+(256×256 px), mesmo tileset e paleta PAL0 da `93AA` (`crateria_2`), sem inimigos nem tetos inclinados. As 4 portas do
+Landing Site agora têm destino; a porta leste da `95D4` aguarda a sala `948C`. Em `scripts/export_rooms.py`, salas cuja
+porta no grafo da ROM tem `at == [0, 0]` (túnel sem tampa fixa) dispensam a conferência de bloco da tampa.

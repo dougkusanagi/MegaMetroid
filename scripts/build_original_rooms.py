@@ -22,10 +22,12 @@ from build_crateria_west import (ART, COLLISION_PATTERN, OPEN, ROOT, SOLID, TILE
 from hud_palette import HUD_COLORS
 
 # Room: node, PAL0 entries besides the HUD's (0-7 levels of the VDP), original colors that share one.
-ROOMS = {'crateria_2': ('93AA', {5: (3, 2, 2), 6: (1, 1, 2), 7: (0, 1, 1), 9: (5, 3, 5), 10: (3, 2, 3), 11: (2, 1, 2),
-                                 12: (1, 0, 1), 14: (2, 2, 2), 15: (6, 5, 5)},
-                        {(0, 8, 8): 1, (248, 176, 0): 9, (96, 40, 0): 5, (48, 32, 40): 12, (112, 72, 80): 5,
-                         (152, 104, 120): 13})}
+CRATERIA_PAL = {5: (3, 2, 2), 6: (1, 1, 2), 7: (0, 1, 1), 9: (5, 3, 5), 10: (3, 2, 3), 11: (2, 1, 2),
+                12: (1, 0, 1), 14: (2, 2, 2), 15: (6, 5, 5)}
+CRATERIA_SHARED = {(0, 8, 8): 1, (248, 176, 0): 9, (96, 40, 0): 5, (48, 32, 40): 12, (112, 72, 80): 5,
+                   (152, 104, 120): 13}
+ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
+         'crateria_5': ('95D4', CRATERIA_PAL, {**CRATERIA_SHARED, (160, 160, 160): 13, (112, 112, 112): 8})}
 
 
 def build(name):
