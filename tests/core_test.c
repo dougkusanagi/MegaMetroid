@@ -437,6 +437,10 @@ static void camera_and_input(void) {
     c=mm_camera(0,0,256,224,small); assert(c.x==0 && c.y==0);
     r=mm_camera_bounds(100,1100,r,&zone,1);
     c=mm_camera(100,1030,256,224,r); assert(c.y==1024);
+    /* Limits that change slide the view; a Samus put somewhere else takes it along at once. */
+    { MmCamera a = {712, 90}, b = {768, 95}; int n;
+      for (n = 0; a.x != b.x; ++n) { a = mm_camera_ease(a, b); assert(a.y == 95 && a.x <= b.x); }
+      assert(n == 7 && mm_camera_ease(b, (MmCamera){712, 0}).x == 760 && mm_camera_ease(b, (MmCamera){600, 0}).x == 600); }
     in=mm_input(&s,7,1,2,4); assert(in.axis==0 && in.jump_pressed);
     in=mm_input(&s,6,1,2,4); assert(in.axis==1 && !in.jump_pressed);
     in=mm_input(&s,1,1,2,4); assert(in.axis==-1 && !in.jump_pressed);

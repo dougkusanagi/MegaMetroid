@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 8,
- "nextobjectid": 41,
+ "nextobjectid": 43,
  "properties": [
   {
    "name": "fg_image",
@@ -245,6 +245,72 @@
    "visible": true,
    "draworder": "topdown",
    "objects": [
+    {
+     "id": 41,
+     "name": "",
+     "type": "camera_zone",
+     "x": 256,
+     "y": 208,
+     "width": 256,
+     "height": 1088,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "bounds_left",
+       "type": "int",
+       "value": 256
+      },
+      {
+       "name": "bounds_top",
+       "type": "int",
+       "value": 0
+      },
+      {
+       "name": "bounds_right",
+       "type": "int",
+       "value": 512
+      },
+      {
+       "name": "bounds_bottom",
+       "type": "int",
+       "value": 1296
+      }
+     ]
+    },
+    {
+     "id": 42,
+     "name": "",
+     "type": "camera_zone",
+     "x": 768,
+     "y": 208,
+     "width": 256,
+     "height": 1088,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "bounds_left",
+       "type": "int",
+       "value": 768
+      },
+      {
+       "name": "bounds_top",
+       "type": "int",
+       "value": 0
+      },
+      {
+       "name": "bounds_right",
+       "type": "int",
+       "value": 1024
+      },
+      {
+       "name": "bounds_bottom",
+       "type": "int",
+       "value": 1296
+      }
+     ]
+    },
     {
      "id": 2,
      "name": "",

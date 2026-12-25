@@ -914,8 +914,9 @@ static void render(Game *g)
     s16 drag = g->player.wet ? MM_WATER_FRAME_TICKS : 0, longest = 0; /* Ticks of a drawing, if there is a limit. */
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
     s16 shake = g->shake && (g->shake & 2) ? 1 : 0;
-    MmCamera base;
+    MmCamera base = g->camera;
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
+    if (g->sky_row >= 0) g->camera = mm_camera_ease(base, g->camera); /* Not on the first drawing of a room. */
     base = g->camera;
     g->camera.x += shake;
     g->camera.y += shake;

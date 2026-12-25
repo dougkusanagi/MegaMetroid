@@ -69,8 +69,9 @@ print('PASS drops keep to the shared entries of PAL0')
 # A door must not paint black outside its shape or leave a closed cap in the map.
 from sys import path as module_path
 module_path.insert(0, str(root/'scripts'))
-from build_door_cap import COLORS
+from build_door_cap import COLORS, SHEET_SHIFT
 source = np.array(Image.open(root/'res/images/doors-original-sgdk/doors_door_r00.png'))[:,:160]
+source = np.hstack([np.pad(source[:,i*32+s:i*32+32], ((0,0),(0,s))) for i, s in enumerate(SHEET_SHIFT)])
 converted = np.array(Image.open(root/'res/images/doors/door_cap.png'))
 assert converted.shape == (64,160)
 assert np.array_equal(converted, np.vectorize(COLORS.__getitem__)(source))
@@ -82,6 +83,8 @@ for x,y in [(0,608),(0,1120),(2272,352),(2272,1120)]:
     cap = np.isin(source[:,:32], [3,7,9])
     if x: cap = cap[:,::-1]
     assert np.all(fg[y:y+64,x:x+32][cap] == 0), 'Closed cap remains baked in map'
+for i in range(1, 5):
+    assert np.array_equal(converted[:,i*32:i*32+24], converted[:,:24]), f'Door frame {i}: the metal must not move'
 print('PASS full door frames, transparent masks and preserved room underlay')
 
 # The HUD reserves PAL0 slots without changing the room's hardware colors.

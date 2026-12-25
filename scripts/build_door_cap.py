@@ -11,6 +11,9 @@ PALETTE = ROOT / 'res/images/maps/landing_site/background.png'
 OUT = ROOT / 'res/images/doors/door_cap.png'
 OUT_VERTICAL = ROOT / 'res/images/doors/door_cap_vertical.png'
 FRAMES = 5
+# Pixels to the right that each drawing has in its cell of the sheet. The metal frame does not move in the game: without
+# taking this off, the open door left a gap between the frame and the wall.
+SHEET_SHIFT = (0, 0, 0, 1, 4)
 
 # Original sheet index -> Landing Site PAL1 index.  Only these indices occur in
 # the changing strip; the rest of the sheet (red doors, pink trim) is refused.
@@ -37,7 +40,9 @@ def main():
     vertical = Image.new('P', (64 * FRAMES, 32))
     vertical.putpalette(result.getpalette())
     for frame in range(FRAMES):
-        cap = sheet.crop((frame * 32, 0, frame * 32 + 32, 64))
+        shift = SHEET_SHIFT[frame]
+        cap = Image.new('P', (32, 64))
+        cap.paste(sheet.crop((frame * 32 + shift, 0, frame * 32 + 32, 64)), (0, 0))
         mapped = []
         for index in cap.get_flattened_data():
             if index not in COLORS:

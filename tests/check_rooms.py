@@ -26,7 +26,7 @@ assert len(rooms[0]['doors']) == 4 and len(rooms[0]['zones']) == 2
 assert rooms[2]['node'] == '92B3' and len(rooms[2]['doors']) == 2 and len(rooms[2]['zones']) == 1
 assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5, 6, 6, 6, 6]  # Wavers and Yapping Maws; the original's population
 assert sorted(e[0] for e in rooms[3]['enemies']) == [1] * 11 + [2] * 3 + [3] * 2
-assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 1
+assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 3
 assert rooms[4]['node'] == '95D4' and len(rooms[4]['doors']) == 2 and len(rooms[4]['zones']) == 1 and not rooms[4]['enemies']
 assert rooms[5]['node'] == '98E2' and len(rooms[5]['doors']) == 2 and len(rooms[5]['zones']) == 1
 assert [e[0] for e in rooms[5]['enemies']] == [7, 7, 7, 8]  # Mellows and a Rio.
@@ -39,6 +39,14 @@ assert rooms[7]['items'] == [('missile_tank', 10, 224, 144)] and rooms[7]['block
 assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.
 # The camera of the original leaves the last 32 px of these rooms off the screen: in one screen, it never moves down.
 assert [rooms[i]['zones'][0][1][3] for i in (1, 2, 4, 5, 7)] == [224, 224, 224, 224, 480]
+# A door in a wall is at the edge of the view, as in the original: past it there is nothing to see.
+for r in rooms:
+    for d in r['doors']:
+        if d['facing'] not in ('left', 'right'):
+            continue
+        x, y = d['x'] + 16, d['y'] + 32
+        box = next((b for t, b in r['zones'] if t[0] <= x < t[2] and t[1] <= y < t[3]), [0, 0, r['width'], r['height']])
+        assert (box[2] == d['x'] + 32) if d['facing'] == 'left' else (box[0] == d['x']), (r['id'], d)
 assert not rooms[0]['enemies']  # Only the ship, in the original.
 
 

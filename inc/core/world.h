@@ -156,6 +156,9 @@ MmInput mm_input(MmInputState *state, unsigned short buttons,
                  unsigned short left, unsigned short right, unsigned short jump);
 const char *mm_state_name(MmState state);
 MmCamera mm_camera(int x, int y, int width, int height, MmRect bounds);
+#define MM_CAMERA_STEP 8 /* Pixels a tick: more than Samus ever moves. */
+#define MM_CAMERA_SLIDE 64 /* Farther than this, she was put somewhere else. */
+MmCamera mm_camera_ease(MmCamera from, MmCamera to);
 MmRect mm_camera_bounds(int x, int y, MmRect fallback,
                         const MmCameraZone *zones, int count);
 
