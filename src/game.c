@@ -805,6 +805,25 @@ static void follow_sky(Game *g)
     VDP_setVerticalScrollVSync(BG_B, g->camera.y);
 }
 
+/* The cave behind a room goes at 3/4 of the camera, as in the original. It is 256x256 px: two copies fill the
+   plane, which then wraps by itself and only needs to be drawn once. */
+static void render_cave(Game *g, s16 shake)
+{
+    u16 *cells = (u16 *)sky_scroll, row; /* The room has no sky: its table is free to hold two rows. */
+    if (g->sky_row < 0) {
+        SYS_disableInts();
+        for (row = 0; row < 32; ++row) {
+            if (!(row & 1)) MAP_getTilemapRect(g->background, 0, row >> 1, 16, 1, FALSE, cells);
+            VDP_setTileMapDataRow(BG_B, cells + (row & 1) * 32, row, 0, 32, CPU);
+            VDP_setTileMapDataRow(BG_B, cells + (row & 1) * 32, row, 32, 32, CPU);
+        }
+        SYS_enableInts();
+        g->sky_row = 0;
+    }
+    VDP_setHorizontalScrollVSync(BG_B, -((g->camera.x * 3 >> 2) + shake));
+    VDP_setVerticalScrollVSync(BG_B, (g->camera.y * 3 >> 2) + shake);
+}
+
 static void send_sky_scroll(void)
 {
     DMA_queueDma(DMA_VRAM, sky_scroll, VDP_HSCROLL_TABLE + SKY_FIRST_LINE * 4, sizeof sky_scroll / 2, 2);
@@ -908,7 +927,7 @@ static void render(Game *g)
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
     if (g->room->water) render_water(g);
     else if (g->room->sky) render_sky(g);
-    else MAP_scrollTo(g->background, shake, shake);
+    else render_cave(g, shake);
     SPR_setPosition(g->sprite, x - g->camera.x - SAMUS_DRAW_X, y - g->camera.y - SAMUS_DRAW_Y);
     if (animation != g->animation) {
         if (g->animation != 0xFFFF && walk_row(animation) && walk_row(g->animation))

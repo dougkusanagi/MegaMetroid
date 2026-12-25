@@ -84,7 +84,7 @@ typedef struct {
     MmCamera camera;
     MmInputState input;
     Map *foreground, *background; /* background is NULL in a room with a sky or water. */
-    s16 sky_row; /* First row of the sky, or of the water, in the plane; -1 before the first. */
+    s16 sky_row; /* First row of the sky, or of the water, in the plane; -1 before drawing the background. */
     u16 sky_drift[5]; /* Of each speed, in 1/256 px; the whole sky is 256 px wide. */
     u16 wave_ticks, wave_phase; /* Of the water: ticks into the step, and lines the wave has gone down. */
     u16 lightning; /* Ticks into its cycle. */

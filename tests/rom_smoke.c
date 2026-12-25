@@ -309,6 +309,29 @@ static int vram_holds(const TileSet *set, u16 first_tile)
     return ok;
 }
 
+/* The cave behind the room fills the plane, twice across, and is at 3/4 of the camera. */
+static int cave_follows(const Game *g)
+{
+    static u16 cells[64];
+    vu32 *const control = (vu32 *)VDP_CTRL_PORT;
+    vu16 *const data = (vu16 *)VDP_DATA_PORT;
+    u16 row, column, ok = 1;
+    if (g->room->sky || g->shake) return 1;
+    SYS_disableInts();
+    VDP_setAutoInc(2);
+    *control = VDP_READ_VRAM_ADDR((u32)VDP_HSCROLL_TABLE + 2);
+    if ((*data & 0x3FF) != (-(g->camera.x * 3 >> 2) & 0x3FF)) ok = 0;
+    *control = VDP_READ_VSRAM_ADDR(2);
+    if ((*data & 0x3FF) != ((g->camera.y * 3 >> 2) & 0x3FF)) ok = 0;
+    for (row = 0; row < 32; ++row) {
+        if (!(row & 1)) MAP_getTilemapRect(g->background, 0, row >> 1, 16, 1, FALSE, cells);
+        *control = VDP_READ_VRAM_ADDR((u32)VDP_getPlaneAddress(BG_B, 0, row));
+        for (column = 0; column < 64; ++column) if (*data != cells[(row & 1) * 32 + (column & 31)]) ok = 0;
+    }
+    SYS_enableInts();
+    return ok;
+}
+
 /* The room on screen is the room in memory: tiles in VRAM, palettes in CRAM, collision and maps. */
 static int room_loaded(const Game *g)
 {
@@ -320,6 +343,7 @@ static int room_loaded(const Game *g)
         PAL_getColor(33) == pal_samus_power_suit.data[1] &&
         vram_holds(room->tileset_fg, TILE_USER_INDEX) &&
         vram_holds(room->tileset_bg, TILE_USER_INDEX + room->tileset_fg->numTile) &&
+        cave_follows(g) &&
         !mm_blocked(&g->world, &g->player, mm_pixel(g->player.x), mm_pixel(g->player.y));
 }
 
