@@ -1128,3 +1128,10 @@ ligada, e o tratador ignora as repetidas. A física tem 13 trajetórias conferid
 `0x0F` e `0x11` da biblioteca 2 e `0x2F` da biblioteca 1. O teste da pausa mostrou um defeito antigo nas salas com menos
 de 124 tiles de cenário, corrigido em commit próprio. Capturas: `docs/capturas/2026-12-24-agua-crateria-8.png` (antes e
 depois) e `docs/capturas/2026-12-24-agua-original-e-porte.png`.
+
+**Fundo da `98E2` e câmera das salas baixas** (2026-12-25). Relato do usuário: os tiles da sala não pareciam os do original.
+`library_background` montava todo fundo com o tileset 0; a `98E2` é a única sala do porte com o tileset 2. Agora cada fundo
+declara o seu, e o extrator confere com o estado da sala na ROM. Os outros fundos saíram idênticos. Na PAL1 `FLYWAY`, o
+azul (0, 16, 48) do original fica em (0, 0, 64). A entrada 15 da PAL1 precisa ser amarela: o mini-mapa pisca com ela.
+Câmera: sem tabela de rolagem, ou com o valor 1 na última linha, o original não mostra os 32 px finais da sala; conferido na
+`98E2` pelo Mesen (câmera em y = 0 com a Samus no chão) e aplicado também a `93AA`, `92B3`, `95D4` e `95FF`.

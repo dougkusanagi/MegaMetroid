@@ -69,7 +69,8 @@ SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of th
 RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
 RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is no rain.
 RAIN_CLUSTERS = 4
-BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4, 'original-bg-B920.png': 0xB920}
+# Background: address of its library entry and the tile set of the rooms that use it (state + 3); its tiles come from there.
+BACKGROUNDS = {'original-bg-B899.png': (0xB899, 0), 'original-bg-B8B4.png': (0xB8B4, 0), 'original-bg-B920.png': (0xB920, 2)}
 # Water of the Moat: a layer added to the picture, whose tile map in bank 8A starts with a row of the status bar. The
 # rows of the surface come first; the other four repeat to the bottom. Tiles in $9A:B200, colors by $89:AA02 + 0x48.
 WATER = 'original-water.png', 0x9080, 0xAA4A
@@ -224,9 +225,9 @@ def compact(image, palette):
     return out
 
 
-def library_background(rom, address):
-    """A 32x32 tile background; the tile set is the one of Crateria (0)."""
-    art, palette, _ = tileset(rom, CRATERIA_TILESET)
+def library_background(rom, address, number):
+    """A 32x32 tile background, drawn with a tile set."""
+    art, palette, _ = tileset(rom, number)
     assert rom.word(0x8F, address) == 4, 'only backgrounds that start by decompressing a tile map'
     words = np.frombuffer(rom.decompress(*rom.pointer(0x8F, address + 2))[:0x800], '<u2')
     image = np.zeros((256, 256), np.uint8)
@@ -410,8 +411,12 @@ if __name__ == '__main__':
     for name, sheet in drawn.items():
         sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
         sheet.save(EFFECTS / f'{name}.png', transparency=0)
-    for name, address in BACKGROUNDS.items():
-        library_background(rom, address).save(MAPS / name)
+    sets = dict(BACKGROUNDS.values())
+    for header, state in CEILINGS.items():
+        used = rom.word(0x8F, state + 22), rom.data[rom.at(0x8F, state) + 3]
+        assert sets.get(used[0], used[1]) == used[1], f'{header:04X} draws the background {used[0]:04X} with tile set {used[1]}'
+    for name, source in BACKGROUNDS.items():
+        library_background(rom, *source).save(MAPS / name)
     scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])
     rain(rom, *RAIN[1:]).save(MAPS / RAIN[0], transparency=0)
     water(rom, *WATER[1:]).save(MAPS / WATER[0])

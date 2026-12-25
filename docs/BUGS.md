@@ -21,4 +21,5 @@ Impressões de playtest do usuário também entram aqui.
 | B38 | baixa | Os respingos nos passos em chão molhado só existem na Crateria 8. No original aparecem também no Landing Site com chuva e na `948C` | B | `$90:EDA1` no disassembly público |
 | B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar, e os respingos são esverdeados em vez de cinza | B | ADR 0010; não há cinza neutro livre na PAL2 |
 | B41 | média | Nas rampas a Samus é mais rápida que no original: lá, com ela no chão, o deslocamento horizontal cai para 75% nas rampas de 45° (2,06 em vez de 2,75 px/quadro andando), subindo ou descendo. O porte não aplica essa redução | B | `docs/FISICA.md`, "Velocidade nas rampas"; `walk_right` e `run_left` |
+| B42 | média | Nas cavernas e na Crateria 6 o fundo fica parado na tela. No original ele anda a 3/4 da câmera; no porte só a Crateria 8 faz isso | B | Captura da `98E2` no Mesen; `render` em `src/game.c` |
 | B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram cerca de 303 KB. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |

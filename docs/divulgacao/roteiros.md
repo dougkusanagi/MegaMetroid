@@ -278,6 +278,7 @@ Servem para conferir a cena ou como base da edição. Têm rótulos em portuguê
 | 1 | `2026-12-24-agua-original-e-porte.png` | A água no original e no porte |
 | 1 | `2026-12-24-agua-crateria-8.png` | A sala seca → com água |
 | 3 | `2026-12-24-inimigos-arte-original.png` | Figuras provisórias → desenhos do original (Mellow, Rio, Kihunter e Sciser) |
+| 3 | `2026-12-25-crateria-6-fundo.png` | A sala dos Mellows e do Rio: fundo errado → certo, e o original. Na imagem da linha acima o fundo ainda é o errado |
 | 3 | `2026-12-24-crateria-7-sala.png` | A sala dos Kihunters e dos Scisers |
 
 #### Cortes verticais

@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-25 14:10:56 −03:00 (America/Sao_Paulo) — Fundo da Crateria 6 e câmera das salas baixas
+
+### Corrigido
+
+- O fundo da Crateria 6 (`98E2`) era montado com os gráficos de outra região. Agora é a parede azul-escura com relevos do
+  original. Os Mellows voltaram a ser avermelhados, e o mini-mapa pisca em amarelo nessa sala, e não em marrom.
+- Nas Crateria 2, 3, 5 e 6 a câmera não desce mais: o teto não some atrás da barra, e a faixa abaixo do chão não aparece.
+  No fundo da Crateria 8 ela para 32 px antes. É a regra do original.
+
+Comparação: `docs/capturas/2026-12-25-crateria-6-fundo.png`.
+
+Validação: captura da sala no original (Mesen), `scripts/test.ps1` e smoke completo no BlastEm (GDB, acelerado, sem áudio,
+headless): PASS em 8 sessões, sem quadros perdidos.
+
 ## 2026-12-25 14:03:27 −03:00 (America/Sao_Paulo) — Roteiros dos vídeos 5 e 6
 
 ### Adicionado

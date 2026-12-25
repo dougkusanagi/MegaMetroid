@@ -24,3 +24,5 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - Criar vários sprites no mesmo quadro derruba o quadro (`SPR_addSprite` é caro): distribua a criação, um por quadro.
 - O VDP guarda a interrupção de linha (HInt) que vence enquanto ela está desligada e a entrega ao religar: deixe-a ligada e ignore as repetidas no tratador (`src/water.c`).
 - Com a tela ligada, o VDP em H32 aceita ~16 palavras por linha: 8 cores escritas pela CPU no retorno horizontal terminam a um terço da linha seguinte.
+- A entrada 15 da PAL1 é o amarelo que pisca no mini-mapa: toda sala nova precisa mantê-la amarela.
+- Cada sala do original tem o seu tileset (estado + 3): fundo e cenário precisam ser montados com ele, senão os tiles saem trocados.
