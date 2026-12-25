@@ -72,7 +72,8 @@ enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
     MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
     MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024,
-    MM_SOUND_ENEMIES = 2048 /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
+    MM_SOUND_WATER_IN = 2048, MM_SOUND_WATER_OUT = 4096, MM_SOUND_BUBBLES = 8192,
+    MM_SOUND_ENEMIES = 16384 /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
 };
 
 typedef struct {
@@ -82,9 +83,10 @@ typedef struct {
     MmBody player;
     MmCamera camera;
     MmInputState input;
-    Map *foreground, *background; /* background is NULL in a room with a sky. */
-    s16 sky_row; /* First row of the sky in the plane; -1 before the first. */
+    Map *foreground, *background; /* background is NULL in a room with a sky or water. */
+    s16 sky_row; /* First row of the sky, or of the water, in the plane; -1 before the first. */
     u16 sky_drift[5]; /* Of each speed, in 1/256 px; the whole sky is 256 px wide. */
+    u16 wave_ticks, wave_phase; /* Of the water: ticks into the step, and lines the wave has gone down. */
     u16 lightning; /* Ticks into its cycle. */
     s16 rain_speed; /* Sideways, picked when she enters the room. */
     u16 rain_x, rain_y, rain_frame, rain_ticks; /* Of the whole pattern; ticks left of its frame. */
@@ -132,6 +134,8 @@ typedef struct {
     u16 animation;
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */
     u16 spin_ticks; /* Render ticks in the current spin frame. */
+    bool spin_turned; /* It has just started over: under water, that is when it sounds. */
+    u16 drawn_animation, drawn_frame; /* The last drawing on a timer, to make each new one last longer under water. */
     u32 sounds; /* MM_SOUND_* of the last tick. */
     u16 item_pause; /* Ticks left with the game still, while the fanfare of an item plays. */
     u16 shake; /* Ticks left of the super missile screen shake (original $93:8128). */

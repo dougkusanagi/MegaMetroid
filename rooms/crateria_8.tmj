@@ -21,7 +21,17 @@
   {
    "name": "bg_image",
    "type": "string",
-   "value": "maps/crateria/bg-93AA.png"
+   "value": "maps/crateria/bg-95FF.png"
+  },
+  {
+   "name": "scrolling_sky",
+   "type": "int",
+   "value": 1
+  },
+  {
+   "name": "water",
+   "type": "int",
+   "value": 176
   },
   {
    "name": "world_node",

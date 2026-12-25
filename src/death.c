@@ -1,5 +1,6 @@
 #include "death.h"
 #include "title.h"
+#include "water.h"
 #include "resources.h"
 
 #define DARKEN_FRAMES 8
@@ -57,7 +58,7 @@ void death_open(Death *d, Game *g)
     d->colors = varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
     memset(colors, 0, sizeof colors);
     memcpy(&colors[32], d->colors, 16 * sizeof(u16));
-    PAL_fadeToAll(colors, DARKEN_FRAMES, FALSE);
+    fade_to(colors, DARKEN_FRAMES);
     for (i = 0; i < ALONE_FRAMES; ++i) SYS_doVBlankProcess();
     game_close(g);
     SYS_disableInts();

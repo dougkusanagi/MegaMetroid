@@ -36,6 +36,8 @@ FLYWAY_COLORS = {(0, 0, 0): 1, (8, 8, 8): 1, (16, 8, 8): 1, (16, 16, 0): 1, (24,
                  (112, 112, 112): 5, (160, 160, 160): 14, (120, 80, 88): 13, (120, 64, 80): 13, (248, 248, 248): 3}
 HIVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (160, 32, 0), 7: (64, 128, 64),
         8: (224, 32, 128), 15: (224, 224, 0)}  # 948C: Scisers, Kihunters and their acid
+# 95FF: the cave and, below the surface, the four sums of its two darkest colors and the two of the water.
+MOAT = {2: (0, 32, 32), 4: (32, 32, 96), 5: (0, 32, 64), 6: (0, 64, 64), 7: (32, 64, 96), 8: (32, 96, 96)}
 # Original palette entry -> PAL1 entry, for each sheet.
 SPRITES = {
     'skree': (SHAFT, {1: 7, 2: 7, 3: 5, 4: 1, 5: 7, 6: 7, 7: 5, 8: 5, 10: 15, 11: 15, 12: 12, 13: 14, 14: 6, 15: 12}),
@@ -67,6 +69,11 @@ BACKGROUNDS = {
 }
 
 
+# Room: background, water, PAL1, first row under water and height. A row more than the room, as the view may cut one.
+WATER = {'bg-95FF.png': ('original-bg-B8B4.png', 'original-water.png', MOAT, 176, 520)}
+WATER_SURFACE = 32  # Rows of the drawing before the ones that repeat.
+
+
 def palette(entries):
     colors = Image.open(LANDING).getpalette()[:48]
     for index, color in entries.items():
@@ -86,6 +93,29 @@ def remap(source, table, colors):
     return image
 
 
+def flood(wall, water, entries, surface, height):
+    """The background with the water added to it. The original adds a layer to the other as it draws; here each sum
+    is a color of PAL1, the nearest at the levels of the VDP."""
+    colors, shades = np.array(wall.getpalette()[:48]).reshape(-1, 3), np.array(water.getpalette()[:12]).reshape(-1, 3)
+    dry = {i: CAVE_COLORS[tuple(colors[i])] for i in np.unique(np.array(wall))}
+    wall, water, out = np.array(wall), np.array(water), np.zeros((height, 256), np.uint8)
+    y, x = np.mgrid[:height, :256]
+    wall = wall[y % len(wall), x]
+    down = np.maximum(y - surface, -1)
+    rows = np.where(down < WATER_SURFACE, down, WATER_SURFACE + (down - WATER_SURFACE) % (len(water) - WATER_SURFACE))
+    water = water[rows, x % 32]
+    wet = [i for i in entries if i >= 5]
+    for i, slot in dry.items():
+        out[(wall == i) & (down < 0)] = slot
+        for k in np.unique(water):
+            total = np.minimum(colors[i] + shades[k], 248) * 7 / 248 * 32
+            nearest = min(wet, key=lambda e: sum((total - entries[e]) ** 2))
+            out[(wall == i) & (water == k) & (down >= 0)] = nearest
+    image = Image.fromarray(out, 'P')
+    image.putpalette(palette(entries))
+    return image
+
+
 def build():
     out = {}
     for name, (entries, table) in SPRITES.items():
@@ -95,6 +125,8 @@ def build():
         flat = image.getpalette()
         table = {i: colors[tuple(flat[i * 3:i * 3 + 3])] for i in np.unique(np.array(image))}
         out[MAPS / name] = remap(image, table, palette(entries))
+    for name, (wall, water, *rest) in WATER.items():
+        out[MAPS / name] = flood(Image.open(MAPS / wall), Image.open(MAPS / water), *rest)
     return out
 
 

@@ -137,6 +137,7 @@ const room_def room_crateria_7 = {
     .palette_bg = &crateria_7_bg_palette,
     .map_width = 768,
     .map_height = 768,
+    .water = 0,
     .map_collision = &map_collision_crateria_7[0][0],
     .player_initial_pos = {40, 112},
     .camera_zones = crateria_7_camera_zones,

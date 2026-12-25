@@ -1116,3 +1116,15 @@ segundo arco procura o chão. Capturas: `docs/capturas/2026-12-24-inimigos-arte-
 e os tons mais escuros dividem entradas vizinhas. O tanque de mísseis (`EEDB`, bloco 14, 9) recebeu o número 10. O bloco
 do tipo 15 no pé do pilar (14, 24) quebra com bomba. A fileira do teto do tipo 14 (blocos do gancho) é só sólida: a arma não existe
 no porte. A água ficou no B37. Capturas: `docs/capturas/2026-12-24-crateria-8.png`.
+
+**Água da Crateria 8 (fecha o B37)** (2026-12-24, ADR 0010). Efeito 6 da ROM: mapa de tiles `$8A:9080`, tiles
+`$9A:B200` e cores `$89:AA4A`. O padrão tem 32×64 px: 32 de superfície e 32 que se repetem. Somado à caverna, cabe em
+180 tiles, e o cenário ficou com cerca de 126. A água corre 1/4 px por tick para a esquerda, com uma onda de 1 px e
+período de 8 linhas que desce uma linha a cada 10 ticks. A troca da PAL0 leva dois retornos horizontais. O VDP guarda a
+interrupção de linha que chega enquanto ela está desligada e a entrega no começo do quadro seguinte; por isso ela fica
+ligada, e o tratador ignora as repetidas. A física tem 13 trajetórias conferidas tick a tick com o original (constantes em
+`FISICA.md`). Respingo (desenhos 399 a 407 da tabela `$92:808D`), bolhas (390 a 397, a cada 128 quadros, com a cabeça
+24 px abaixo da superfície) e gotas dos passos vêm da ROM, nas cores da PAL2, como a fumaça. Sons: `0x0D`, `0x0E`,
+`0x0F` e `0x11` da biblioteca 2 e `0x2F` da biblioteca 1. O teste da pausa mostrou um defeito antigo nas salas com menos
+de 124 tiles de cenário, corrigido em commit próprio. Capturas: `docs/capturas/2026-12-24-agua-crateria-8.png` (antes e
+depois) e `docs/capturas/2026-12-24-agua-original-e-porte.png`.

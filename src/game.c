@@ -5,6 +5,7 @@
 #include "item_art.h"
 #include "savefile.h"
 #include "pause.h"
+#include "water.h"
 
 #define ROOM_FADE_FRAMES 20
 #define VIEW_WIDTH 256
@@ -145,7 +146,8 @@ static u16 player_row(const MmBody *p)
     return row + side;
 }
 
-/* What the plain drawing turns into with low energy or the spin upgrades. The screw wins over the space jump. */
+/* What the plain drawing turns into with low energy or the spin upgrades. The screw wins over the space jump, and
+   covered by water she has neither. */
 static u16 samus_row(const Game *g)
 {
     u16 row = player_row(&g->player), side = row & 1;
@@ -156,7 +158,8 @@ static u16 samus_row(const Game *g)
     case PLAYER_ANIM_CROUCH_R:
         return g->health.energy < MM_LOW_ENERGY && !g->player.shoot_pose_timer ? PLAYER_ANIM_CROUCH_LOW_HEALTH_R + side : row;
     case PLAYER_ANIM_SPIN_R:
-        return mm_has(&g->progress, MM_ITEM_SCREW_ATTACK) ? PLAYER_ANIM_SCREW_ATTACK_R + side :
+        return g->player.submerged ? row :
+               mm_has(&g->progress, MM_ITEM_SCREW_ATTACK) ? PLAYER_ANIM_SCREW_ATTACK_R + side :
                mm_has(&g->progress, MM_ITEM_SPACE_JUMP) ? PLAYER_ANIM_SPACE_JUMP_R + side : row;
     default: return row;
     }
@@ -217,7 +220,7 @@ static const Palette *const varia_glow[GLOW_STEPS] = {
 /* PAL2: the suit she wears, replaced for a tick at a time by the original glow palettes. */
 static bool screw_attacking(const Game *g)
 {
-    return g->player.spin_jumping && !g->player.stun && mm_has(&g->progress, MM_ITEM_SCREW_ATTACK);
+    return g->player.spin_jumping && !g->player.stun && !g->player.submerged && mm_has(&g->progress, MM_ITEM_SCREW_ATTACK);
 }
 
 static const Palette *const power_screw[3] = {&pal_samus_power_green_0, &pal_samus_power_green_1, &pal_samus_power_green_2};
@@ -578,6 +581,15 @@ static void render_drops(Game *g)
     }
 }
 
+/* Drawings of each effect and where its point is in their cell; none for the one that only spawns others. */
+typedef struct { const SpriteDefinition *definition; s16 x, y; } EffectArt;
+static const EffectArt effect_art[] = {
+    [MM_EFFECT_SMOKE] = {&smoke_sprite, 4, 4}, [MM_EFFECT_EXPLOSION] = {&explosion_sprite, 16, 16},
+    [MM_EFFECT_SUPER_EXPLOSION] = {&super_explosion_sprite, 24, 24}, [MM_EFFECT_SPLASH] = {&splash_sprite, 16, 24},
+    [MM_EFFECT_STEP] = {&step_splash_sprite, 4, 4}, [MM_EFFECT_BUBBLES] = {&bubbles_sprite, 8, 24},
+    [MM_EFFECT_DEATH] = {&explosion_sprite, 16, 16}, [MM_EFFECT_BIG_DEATH] = {NULL, 0, 0}
+};
+
 static void render_effects(Game *g)
 {
     u16 i;
@@ -585,16 +597,14 @@ static void render_effects(Game *g)
     g->effects_shown = g->effects.live;
     for (i = 0; i < MM_EFFECT_MAX; ++i) {
         const MmEffect *effect = &g->effects.effects[i];
-        bool smoke = effect->kind == MM_EFFECT_SMOKE, super = effect->kind == MM_EFFECT_SUPER_EXPLOSION;
-        s16 half = smoke ? 4 : super ? 24 : 16;
+        const EffectArt *art = &effect_art[effect->kind];
         Sprite *sprite;
         if (effect->kind == MM_EFFECT_NONE && !g->effect_sprites[i]) continue;
-        sprite = passing_sprite(&g->effect_sprites[i], smoke ? &smoke_sprite : super ? &super_explosion_sprite : &explosion_sprite,
-                                effect->kind != MM_EFFECT_NONE && effect->kind != MM_EFFECT_BIG_DEATH &&
+        sprite = passing_sprite(&g->effect_sprites[i], art->definition, art->definition && effect->age >= 0 &&
                                 on_screen(g, effect->x, effect->y), SPR_MAX_DEPTH - 3);
         if (!sprite) continue;
         SPR_setFrame(sprite, mm_effect_frame(effect));
-        SPR_setPosition(sprite, effect->x - g->camera.x - half, effect->y - g->camera.y - half);
+        SPR_setPosition(sprite, effect->x - g->camera.x - art->x, effect->y - g->camera.y - art->y);
     }
 }
 
@@ -671,6 +681,9 @@ static void sync_lightning(Game *g)
     if (level) colors = cloud_flash[level - 1];
     PAL_setColors(16 + 5, colors, 3, DMA_QUEUE);
 }
+
+/* A sky is more than its tile map: only the one of the Landing Site has lightning and rain. */
+static bool stormy(const room_def *room) { return room->sky && !room->water; }
 
 /* The rain of the Landing Site. The original has a third layer for it, added to the picture; here it is a set of
    hardware sprites in front of the ones of the engine, Samus included. Their two tones are the original's; as they
@@ -775,11 +788,11 @@ static void draw_sky_row(const Game *g, u16 row, TransferMethod method)
     VDP_setTileMapDataRowEx(BG_B, tiles, base, row & 31, 32, 32, method);
 }
 
-static void render_sky(Game *g)
+/* Brings the rows the camera reaches: the sky is taller than the plane. */
+static void follow_sky(Game *g)
 {
-    s16 row = g->camera.y >> 3, moved = row - g->sky_row, y;
-    u16 i, band = 0;
-    u32 *out = sky_scroll, across = (u32)(u16)-g->camera.x << 16;
+    s16 row = g->camera.y >> 3, moved = row - g->sky_row;
+    u16 i;
     if (g->sky_row < 0 || moved > 4 || moved < -4) { /* A new place: the whole screen. */
         SYS_disableInts();
         for (i = 0; i < SKY_ROWS; ++i) draw_sky_row(g, row + i, CPU);
@@ -790,6 +803,47 @@ static void render_sky(Game *g)
     }
     g->sky_row = row;
     VDP_setVerticalScrollVSync(BG_B, g->camera.y);
+}
+
+static void send_sky_scroll(void)
+{
+    DMA_queueDma(DMA_VRAM, sky_scroll, VDP_HSCROLL_TABLE + SKY_FIRST_LINE * 4, sizeof sky_scroll / 2, 2);
+}
+
+/* A room with water: the cave behind goes at 3/4 of the camera, as in the original, and the water with it. The
+   water also drifts to the left, with a wave that comes down a line every 10 ticks. */
+#define WAVE_TICKS 10
+#define WATER_DRIFT 64 /* 1/256 px a tick. */
+#define WAVE_LINES 8
+static void render_water(Game *g)
+{
+    static const s8 wave[WAVE_LINES] = {0, 1, 1, 0, 0, -1, -1, 0};
+    u32 *out = sky_scroll, across = (u32)(u16)-g->camera.x << 16, lines[WAVE_LINES];
+    s16 surface = g->room->water - g->camera.y, line, first = MM_HUD_ROWS * 8, i;
+    u32 cave = across | (u16)(-(g->camera.x * 3 >> 2) & 0x3FF);
+    follow_sky(g);
+    if (++g->wave_ticks == WAVE_TICKS) { g->wave_ticks = 0; ++g->wave_phase; }
+    g->sky_drift[0] += WATER_DRIFT;
+    for (line = SKY_FIRST_LINE; line < VIEW_HEIGHT && line < surface; ++line) *out++ = cave;
+    for (i = 0; i < WAVE_LINES; ++i)
+        lines[i] = across | (u16)((-g->camera.x - (g->sky_drift[0] >> 8) + wave[(line - surface + i - g->wave_phase) & (WAVE_LINES - 1)]) & 0x3FF);
+    for (; line <= VIEW_HEIGHT - WAVE_LINES; line += WAVE_LINES) {
+        *out++ = lines[0]; *out++ = lines[1]; *out++ = lines[2]; *out++ = lines[3];
+        *out++ = lines[4]; *out++ = lines[5]; *out++ = lines[6]; *out++ = lines[7];
+    }
+    for (i = 0; line < VIEW_HEIGHT; ++line) *out++ = lines[i++];
+    send_sky_scroll();
+    /* The status bar keeps its colors, with the row of the message too. */
+    if (g->door_prompt_ticks) first += 8;
+    water_line(surface > first ? surface : first);
+}
+
+static void render_sky(Game *g)
+{
+    s16 y;
+    u16 i, band = 0;
+    u32 *out = sky_scroll, across = (u32)(u16)-g->camera.x << 16;
+    follow_sky(g);
     for (i = 0; i < DRIFT_COUNT; ++i) g->sky_drift[i] += sky_speeds[i];
     y = g->camera.y + SKY_FIRST_LINE;
     while (sky_bands[band + 1].top <= (u16)y) ++band;
@@ -804,8 +858,25 @@ static void render_sky(Game *g)
         }
         while (lines--) *out++ = line;
     }
-    DMA_queueDma(DMA_VRAM, sky_scroll, VDP_HSCROLL_TABLE + SKY_FIRST_LINE * 4, sizeof sky_scroll / 2, 2);
+    send_sky_scroll();
     sync_lightning(g);
+}
+
+static void add_steps(Game *g, int x, int y, s16 front, s16 back, s16 delay)
+{
+    int slot;
+    mm_effect_add(&g->effects, MM_EFFECT_STEP, x + back, y, 0);
+    slot = mm_effect_add(&g->effects, MM_EFFECT_STEP, x + front, y, 0);
+    if (slot >= 0) g->effects.effects[slot].age = -delay;
+}
+
+/* Two drops where the feet of a Samus that walks on the shore touch the ground, the front one 2 ticks later. */
+static void shore_steps(Game *g)
+{
+    int x = mm_pixel(g->player.x) + (g->player.hitbox.left + g->player.hitbox.right) / 2;
+    int y = mm_pixel(g->player.y) + g->player.hitbox.bottom - 5;
+    if (g->player.facing_left) add_steps(g, x, y, -12, 8, 2);
+    else add_steps(g, x, y, 12, -8, 2);
 }
 
 static void render(Game *g)
@@ -820,6 +891,8 @@ static void render(Game *g)
     /* Left is its own row, not a flip: the facing picks the row of the action. */
     u16 side = g->player.facing_left ? 1 : 0;
     u16 animation = samus_row(g);
+    /* Under water every drawing lasts 3 ticks more. */
+    s16 drag = g->player.wet ? MM_WATER_FRAME_TICKS : 0, longest = 0; /* Ticks of a drawing, if there is a limit. */
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
     s16 shake = g->shake && (g->shake & 2) ? 1 : 0;
     MmCamera base;
@@ -833,7 +906,8 @@ static void render(Game *g)
     SPR_setVisibility(g->sprite, g->health.invulnerable > 0 && !g->health.stun && (g->health.invulnerable & 1) ?
                                  HIDDEN : VISIBLE);
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
-    if (g->room->sky) render_sky(g);
+    if (g->room->water) render_water(g);
+    else if (g->room->sky) render_sky(g);
     else MAP_scrollTo(g->background, shake, shake);
     SPR_setPosition(g->sprite, x - g->camera.x - SAMUS_DRAW_X, y - g->camera.y - SAMUS_DRAW_Y);
     if (animation != g->animation) {
@@ -853,17 +927,18 @@ static void render(Game *g)
         SPR_setFrame(g->sprite, g->player.jump_frame < 2 ? g->player.jump_frame : g->player.jump_frame - 2);
     } else if ((animation & ~1) == PLAYER_ANIM_MORPH_R || (animation & ~1) == PLAYER_ANIM_UNMORPH_R) {
         SPR_setAutoAnimation(g->sprite, FALSE);
-        SPR_setFrame(g->sprite, (MM_MORPH_TICKS - g->player.pose_timer) / 3);
+        SPR_setFrame(g->sprite, g->player.pose_timer <= MM_MORPH_TICKS / 2 + drag);
     } else if ((animation & ~1) == PLAYER_ANIM_LAND_R || (animation & ~1) == PLAYER_ANIM_SPIN_LAND_R ||
                (animation & ~1) == PLAYER_ANIM_LAND_SHOOT_R) {
         SPR_setAutoAnimation(g->sprite, FALSE);
-        SPR_setFrame(g->sprite, g->player.pose == MM_POSE_LAND && g->player.pose_timer <= 2 ? 1 : 0);
+        SPR_setFrame(g->sprite, g->player.pose == MM_POSE_LAND && g->player.pose_timer <= 2 + drag ? 1 : 0);
     } else if ((animation & ~1) == PLAYER_ANIM_KNOCKBACK_R) {
         SPR_setAutoAnimation(g->sprite, FALSE);
         SPR_setFrame(g->sprite, g->player.stun <= MM_HIT_STUN_TICKS / 2);
     } else if ((animation & ~1) == PLAYER_ANIM_TURN_R || (animation & ~1) == PLAYER_ANIM_TURN_AIR_R) {
         SPR_setAutoAnimation(g->sprite, FALSE);
-        SPR_setFrame(g->sprite, (MM_TURN_POSE_TICKS - g->player.turn_pose_ticks) / 2);
+        /* Three drawings; getting wet or dry half way through may leave more ticks than they have. */
+        SPR_setFrame(g->sprite, g->player.turn_pose_ticks > 2 * (2 + drag) ? 0 : g->player.turn_pose_ticks > 2 + drag ? 1 : 2);
     } else if (animation == PLAYER_ANIM_JUMP_UP_R + side) {
         /* These frames follow the simulation, including PAL's extra ticks, rather than looping. */
         SPR_setAutoAnimation(g->sprite, FALSE);
@@ -872,24 +947,32 @@ static void render(Game *g)
         /* The spin strip is driven by the simulation clock, not the sprite timer: a facing
            flip swaps rows, and SPR_setAnim would restart the rotation from frame 0 (B8). */
         SPR_setAutoAnimation(g->sprite, FALSE);
+        if (g->spin_frame >= g->sprite->definition->animations[animation]->numFrame) g->spin_frame = 0; /* The water changed the strip. */
         SPR_setFrame(g->sprite, g->spin_frame);
         /* The upgraded spins turn a frame a tick, as in the public disassembly. */
-        if (++g->spin_ticks >= ((animation & ~1) == PLAYER_ANIM_SPIN_R || !g->spin_frame ? g->sprite->frame->timer : 1)) {
+        if (++g->spin_ticks >= ((animation & ~1) == PLAYER_ANIM_SPIN_R || !g->spin_frame ? g->sprite->frame->timer : 1) + drag) {
             g->spin_ticks = 0;
             if (++g->spin_frame >= g->sprite->definition->animations[animation]->numFrame)
                 g->spin_frame = (animation & ~1) == PLAYER_ANIM_SPIN_R ? 0 : 1;
+            if (g->spin_frame <= 1) g->spin_turned = TRUE;
         }
     } else if (rolling) {
         /* The ball only turns while it moves, and a turn takes about the time it rolls its own
            circumference (16 px * pi at 2.75 px/tick): 2 ticks a frame. */
         SPR_setAutoAnimation(g->sprite, g->player.vx != 0);
-        if (g->sprite->timer > 2) g->sprite->timer = 2;
+        longest = 2;
     } else {
         SPR_setAutoAnimation(g->sprite, TRUE);
     }
     /* Shorten the walk cycle as dash momentum builds. */
-    if (walk_row(animation) && g->player.run_extra && g->sprite->timer > 3)
-        g->sprite->timer = 3;
+    if (walk_row(animation) && g->player.run_extra) longest = 3;
+    if (animation != g->drawn_animation || g->sprite->frameInd != g->drawn_frame) {
+        g->drawn_animation = animation;
+        g->drawn_frame = g->sprite->frameInd;
+        if (longest && g->sprite->timer > longest) g->sprite->timer = longest;
+        if (g->sprite->timer) g->sprite->timer += drag;
+        if (g->room->water && !drag && walk_row(animation) && (g->drawn_frame == 3 || g->drawn_frame == 8)) shore_steps(g);
+    } else if (longest && !drag && g->sprite->timer > longest) g->sprite->timer = longest;
     /* Full transparent door sprites preserve the room underlay and occlude Samus
        at the metal jamb. */
     for (i = 0; i < g->door_lock_count; ++i) {
@@ -1053,7 +1136,7 @@ static void render(Game *g)
     draw_hud(g, FALSE);
     draw_map(g, FALSE);
     SPR_update();
-    if (g->room->sky) render_rain(g);
+    if (stormy(g->room)) render_rain(g);
 #if MM_DEBUG_OVERLAY
     draw_debug_overlay(g);
 #endif
@@ -1092,7 +1175,8 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, room_index);
     g->map_node = node == MM_NO_NODE ? NULL : &world_nodes[node];
     g->map_column = g->map_row = -1; /* Forces the mini-map to be drawn. */
-    g->animation = 0xFFFF;
+    g->animation = g->drawn_animation = 0xFFFF;
+    g->spin_turned = FALSE;
     mm_weapon_clear_shots(&g->weapon);
     mm_bombs_init(&g->bombs);
     memset(g->broken_blocks, 0, sizeof g->broken_blocks);
@@ -1101,6 +1185,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->world.tiles = room->map_collision;
     g->world.columns = room->map_width / MM_TILE;
     g->world.rows = room->map_height / MM_TILE;
+    g->world.water = room->water;
     g->door_lock_count = room->door_count < MM_ROOM_MAX_DOORS ? room->door_count : MM_ROOM_MAX_DOORS;
     for (i = 0; i < g->door_lock_count; ++i) {
         const RoomDoorDef *door = &room->doors[i];
@@ -1131,7 +1216,7 @@ u16 game_room_tiles(void)
 
 bool game_room_fits_vram(const room_def *room)
 {
-    return room->tileset_fg->numTile + room->tileset_bg->numTile + (room->sky ? rain_tiles.numTile : 0) <= game_room_tiles();
+    return room->tileset_fg->numTile + room->tileset_bg->numTile + (stormy(room) ? rain_tiles.numTile : 0) <= game_room_tiles();
 }
 
 /* The full 32x64 frame of a horizontal door is foreground, including the
@@ -1216,15 +1301,15 @@ static bool load_room_maps(Game *g)
     if (g->foreground) MAP_setDataPatchCallback(g->foreground, patch_map);
     tile += g->room->tileset_fg->numTile;
     VDP_loadTileSet(g->room->tileset_bg, tile, CPU);
-    if (g->room->sky) {
+    if (stormy(g->room)) {
         VDP_loadTileSet(&rain_tiles, tile + g->room->tileset_bg->numTile, CPU);
         start_rain(g);
     }
-    /* Each line of a sky scrolls on its own. */
+    /* Each line of a sky, or of the water, scrolls on its own. */
     VDP_setScrollingMode(g->room->sky ? HSCROLL_LINE : HSCROLL_PLANE, VSCROLL_PLANE);
     g->sky_row = -1;
     memset(g->sky_drift, 0, sizeof g->sky_drift);
-    g->lightning = 0;
+    g->lightning = g->wave_ticks = g->wave_phase = 0;
     if (!g->room->sky) g->background = MAP_create(g->room->map_bg, BG_B, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, tile));
     return g->foreground && (g->room->sky || g->background);
 }
@@ -1422,6 +1507,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
         SPR_setVisibility(g->bomb_sprites[i], HIDDEN);
     }
     SYS_enableInts();
+    if (room->water) water_open(room->palette_fg->data, FALSE);
     draw_hud(g, TRUE);
     draw_map(g, TRUE);
     draw_message(g, NULL);
@@ -1472,7 +1558,7 @@ void game_resume(Game *g, u16 *colors, u16 tiles)
 
 void game_end(Game *g)
 {
-    PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
+    fade_out(ROOM_FADE_FRAMES);
     XGM2_stopPCM(SOUND_PCM_CH1);
     game_close(g);
 }
@@ -1485,6 +1571,7 @@ void game_close(Game *g)
     if (g->background) MAP_release(g->background);
     g->foreground = g->background = NULL;
     SPR_end();
+    water_close();
     VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
     SYS_doVBlankProcess(); /* Sends the empty sprite list. */
 }
@@ -1518,7 +1605,8 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
         return FALSE; /* Refused before touching the current room. */
     open_door = arrival_door(g->room_index, from_door, room_index);
     /* The picture goes black before anything in VRAM changes, so the swap is never seen. */
-    PAL_fadeOutAll(ROOM_FADE_FRAMES, FALSE);
+    fade_out(ROOM_FADE_FRAMES);
+    water_close();
     for (i = 0; i < MM_BEAM_COUNT; ++i) SPR_setVisibility(g->beam_sprites[i], HIDDEN);
     for (i = 0; i < MM_BOMB_MAX; ++i) SPR_setVisibility(g->bomb_sprites[i], HIDDEN);
     SPR_setVisibility(g->charge_sprite, HIDDEN);
@@ -1541,13 +1629,14 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     if (loaded) loaded = create_room_sprites(g);
     SYS_enableInts();
     if (!loaded) return FALSE;
+    if (room->water) water_open(room->palette_fg->data, TRUE);
     render(g);
     SYS_doVBlankProcess(); /* Flushes the first full redraw of both planes while still black. */
     memcpy(&colors[0], room->palette_fg->data, 16 * sizeof(u16));
     memcpy(&colors[16], room->palette_bg->data, 16 * sizeof(u16));
     memcpy(&colors[32], g->suit_colors, 16 * sizeof(u16));
     memcpy(&colors[48], g->shot_colors, 16 * sizeof(u16));
-    PAL_fadeInAll(colors, ROOM_FADE_FRAMES, FALSE);
+    fade_in(colors, ROOM_FADE_FRAMES);
     return TRUE;
 }
 
@@ -1790,8 +1879,31 @@ static void collect_items(Game *g, MmRect body)
     }
 }
 
+/* In and out of the water, and the air she lets out under it. The numbers are the original's. */
+#define BUBBLES_PERIOD 128
+#define BUBBLES_DEPTH 24
+static void touch_water(Game *g, bool was_wet)
+{
+    const MmBody *p = &g->player;
+    int x = mm_pixel(p->x) + (p->hitbox.left + p->hitbox.right) / 2, y = mm_pixel(p->y);
+    if (p->wet != was_wet) {
+        g->sounds |= p->wet ? MM_SOUND_WATER_IN : MM_SOUND_WATER_OUT;
+        /* A ball that rolls in, or a Samus standing, only gets her feet wet. */
+        if (p->grounded && (p->ball || !p->vx)) add_steps(g, x, y + p->hitbox.bottom - 4, 4, -3, 0);
+        else mm_effect_add(&g->effects, MM_EFFECT_SPLASH, x, g->room->water, 0);
+    }
+    if (p->wet && !(g->frame & (BUBBLES_PERIOD - 1)) && y + p->hitbox.top - BUBBLES_DEPTH >= g->room->water) {
+        mm_effect_add(&g->effects, MM_EFFECT_BUBBLES, x, y + p->hitbox.top + 6, 0);
+        g->sounds |= MM_SOUND_BUBBLES;
+    }
+}
+
 static void play_spin(const Game *g)
 {
+    if (g->player.submerged) { /* Not a loop: once a turn. */
+        XGM2_playPCMEx(spin_water_sfx, sizeof(spin_water_sfx), SOUND_PCM_CH2, 14, FALSE, FALSE);
+        return;
+    }
     if (mm_has(&g->progress, MM_ITEM_SCREW_ATTACK))
         XGM2_playPCMEx(screw_sfx, sizeof(screw_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
     else XGM2_playPCMEx(spin_sfx, sizeof(spin_sfx), SOUND_PCM_CH2, 14, FALSE, TRUE);
@@ -1817,9 +1929,17 @@ static void sound_alarm(Game *g, MmPose pose_before)
    free for the music; channel 3 carries what a shot does (firing, weapon click, enemy hits, doors) and
    channel 2 what happens to Samus (spin loop, landing, damage, pickups). Within a tick the last sound
    of a channel wins, so the calls go from the least to the most important. */
-static void play_sounds(Game *g, MmPose pose_before)
+static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
 {
     MmPose pose = g->player.pose;
+    if (g->sounds & MM_SOUND_BUBBLES) {
+        if (next_random(g) & 1) XGM2_playPCMEx(bubble_1_sfx, sizeof(bubble_1_sfx), SOUND_PCM_CH3, 14, FALSE, FALSE);
+        else XGM2_playPCMEx(bubble_2_sfx, sizeof(bubble_2_sfx), SOUND_PCM_CH3, 14, FALSE, FALSE);
+    }
+    if (g->sounds & MM_SOUND_WATER_IN)
+        XGM2_playPCMEx(water_enter_sfx, sizeof(water_enter_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_WATER_OUT)
+        XGM2_playPCMEx(water_leave_sfx, sizeof(water_leave_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     if (g->weapon.fired) {
         if (g->weapon.fired_kind == MM_WEAPON_MISSILE)
             XGM2_playPCMEx(missile_sfx, sizeof(missile_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
@@ -1839,7 +1959,9 @@ static void play_sounds(Game *g, MmPose pose_before)
     if (g->sounds & MM_SOUND_CHARGE)
         XGM2_playPCMEx(charge_sfx, sizeof(charge_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     /* Only the spin and the wall kick make the spin sound, looped while spinning; a standing jump is silent. */
-    if ((g->player.jumped || g->player.space_jumped) && g->player.spin_jumping) play_spin(g);
+    if (g->player.spin_jumping && (g->player.jumped || g->player.space_jumped || g->player.submerged != was_submerged ||
+                                   (g->player.submerged && g->spin_turned))) play_spin(g);
+    g->spin_turned = FALSE;
     if (pose != pose_before && (pose == MM_POSE_LAND || pose == MM_POSE_SPIN_LAND))
         XGM2_playPCMEx(land_sfx, sizeof(land_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     else if (!g->player.spin_jumping && pose_before == MM_POSE_SPIN && pose != MM_POSE_SPIN)
@@ -1883,7 +2005,7 @@ static void play_sounds(Game *g, MmPose pose_before)
     if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_ITEM | MM_SOUND_HURT)) g->spin_silenced = TRUE;
     else if (!g->player.spin_jumping || g->player.jumped) g->spin_silenced = FALSE;
     else if (g->spin_silenced && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH2_MSK)) {
-        play_spin(g);
+        if (!g->player.submerged) play_spin(g);
         g->spin_silenced = FALSE;
     }
     sound_alarm(g, pose_before);
@@ -1915,6 +2037,7 @@ void game_update(Game *g, MmInput input)
     }
     while (steps--) {
         MmPose pose_before = g->player.pose;
+        bool was_wet = g->player.wet, was_submerged = g->player.submerged;
         int selected_before = g->weapon.selected, station;
         ++g->frame;
         g->sounds = 0;
@@ -1935,6 +2058,7 @@ void game_update(Game *g, MmInput input)
             if (g->weapon.charge >= MM_CHARGE_TICKS && !input.shoot_held && !g->player.ball) body.shoot_pressed = 1;
             mm_tick(&g->world, &g->player, body);
         }
+        if (g->room->water) touch_water(g, was_wet);
         /* Ice blocks are Samus's alone: shots must reach the enemy inside. */
         g->world.solid_count = g->door_solid_count;
         {
@@ -1973,7 +2097,7 @@ void game_update(Game *g, MmInput input)
         }
         if (station >= 0 && !g->health.dead) save_game(g, station);
         door_shots(g);
-        play_sounds(g, pose_before);
+        play_sounds(g, pose_before, was_submerged);
         /* Presses count once, even when a PAL frame runs two ticks. */
         input.jump_pressed = 0;
         input.shoot_pressed = 0;

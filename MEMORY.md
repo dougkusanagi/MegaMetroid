@@ -22,3 +22,5 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - A pilha do SGDK tem 2.560 bytes: vetores locais grandes nos testes da ROM (256 bytes já bastaram) travam o smoke com timeout do GDB. Declare-os `static`.
 - Qualquer som do original sai do `title.spc.gz`: escreva o número nas portas do SPC (RAM 0xF4 = música, 0xF5–0xF7 = bibliotecas 1–3) e toque com `ffmpeg`. Música de outro conjunto precisa dos dados da ROM (`$8F:E7E1`).
 - Criar vários sprites no mesmo quadro derruba o quadro (`SPR_addSprite` é caro): distribua a criação, um por quadro.
+- O VDP guarda a interrupção de linha (HInt) que vence enquanto ela está desligada e a entrega ao religar: deixe-a ligada e ignore as repetidas no tratador (`src/water.c`).
+- Com a tela ligada, o VDP em H32 aceita ~16 palavras por linha: 8 cores escritas pela CPU no retorno horizontal terminam a um terço da linha seguinte.

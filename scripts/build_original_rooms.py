@@ -1,7 +1,8 @@
 """Foreground and collision of the rooms read from the original ROM (scripts/extract_original_art.py).
 
 Art: the original pixels in PAL0, each color at the nearest level of the VDP unless the table below sends it to
-a neighbor. The footprint of a door stays transparent: the door sprites draw it.
+a neighbor. The footprint of a door stays transparent: the door sprites draw it. So do the darkest colors under
+water (the "water" property of the map): the background draws there the water the original adds to them.
 Collision (the "collision" layer of rooms/crateria_N.tmj): an 8x8 tile is solid when more than 60% of its
 pixels are, so the half filled tiles of a 45 degree floor are open and become the ramps of mm_rect_blocked.
 The slopes of the ceilings come from scripts/ceilings.py.
@@ -47,6 +48,9 @@ ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_8': ('95FF', MOAT_PAL, MOAT_SHARED)}
 
 
+DARKEST = (0, 0, 0), (0, 8, 8), (8, 32, 24)  # The black of the rock and the teal of its dots.
+
+
 def build(name):
     """Returns (art image, collision values as a rows x columns array)."""
     node, entries, shared = ROOMS[name]
@@ -59,6 +63,7 @@ def build(name):
     for x, y, w, h in door_rects(doc):
         clear[y:y + h, x:x + w] = True
     pixels = np.zeros_like(original)
+    water = next((p['value'] for p in doc['properties'] if p['name'] == 'water'), len(original))
     for index in np.unique(original[~clear]):
         if index:
             color = tuple(colors[index * 3:index * 3 + 3])
@@ -66,6 +71,8 @@ def build(name):
             slot = shared.get(color) or next((i for i, c in palette.items() if c == level), None)
             assert slot, f'{name}: color {color} ({level}) has no PAL0 entry'
             pixels[original == index] = slot
+            if color in DARKEST:
+                pixels[water:][original[water:] == index] = 0
     pixels[clear] = 0
     image = Image.fromarray(pixels, 'P')
     image.putpalette([v for i in range(16) for v in palette.get(i, (0, 0, 0))] + [0] * 720)

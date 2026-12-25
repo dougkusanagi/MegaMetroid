@@ -76,6 +76,10 @@ SPRITE drop_sprite "images/objects/drops.png" 2 2 NONE 0 NONE
 SPRITE explosion_sprite "images/objects/explosion.png" 4 4 NONE 0 NONE
 SPRITE super_explosion_sprite "images/objects/super_explosion.png" 6 6 NONE 0 NONE
 SPRITE smoke_sprite "images/objects/smoke.png" 1 1 NONE 0 NONE
+# Water: diving in or out, steps on its shore, and the air Samus lets out.
+SPRITE splash_sprite "images/objects/splash.png" 4 6 NONE 0 NONE
+SPRITE step_splash_sprite "images/objects/step_splash.png" 1 1 NONE 0 NONE
+SPRITE bubbles_sprite "images/objects/bubbles.png" 3 4 NONE 0 NONE
 # Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
 SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE
 WAV				beam_sfx				"sound/Sound-Effects/beam_shot.wav"							XGM2
@@ -102,6 +106,11 @@ WAV				alcoon_rise_sfx			"sound/original/alcoon_rise.wav"							XGM2
 WAV				alcoon_spit_sfx			"sound/original/alcoon_spit.wav"							XGM2
 WAV				rio_swoop_sfx			"sound/original/rio_swoop.wav"								XGM2
 WAV				kihunter_spit_sfx		"sound/original/kihunter_spit.wav"							XGM2
+WAV				water_enter_sfx			"sound/original/water_enter.wav"							XGM2
+WAV				water_leave_sfx			"sound/original/water_leave.wav"							XGM2
+WAV				bubble_1_sfx			"sound/original/bubble_1.wav"								XGM2
+WAV				bubble_2_sfx			"sound/original/bubble_2.wav"								XGM2
+WAV				spin_water_sfx			"sound/original/spin_water.wav"							XGM2
 WAV				low_energy_sfx			"sound/original/low_energy.wav"								XGM2
 WAV				death_music				"sound/original/death_music.wav"							XGM2 6650
 WAV				item_fanfare			"sound/original/item_fanfare.wav"							XGM2 6650

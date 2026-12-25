@@ -70,12 +70,15 @@ RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
 RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is no rain.
 RAIN_CLUSTERS = 4
 BACKGROUNDS = {'original-bg-B899.png': 0xB899, 'original-bg-B8B4.png': 0xB8B4, 'original-bg-B920.png': 0xB920}
+# Water of the Moat: a layer added to the picture, whose tile map in bank 8A starts with a row of the status bar. The
+# rows of the surface come first; the other four repeat to the bottom. Tiles in $9A:B200, colors by $89:AA02 + 0x48.
+WATER = 'original-water.png', 0x9080, 0xAA4A
 # Effects and drops: drawings in the common sprite tiles ($9A:D200), as (tile, x, y, flips) from their centre, one row
 # of a sheet for each kind. The slots are the ones of the port's palettes closest to the original's colors.
 def ring(tile, size): return [(tile, x, y, flips) for x, y, flips in ((-size, -size, 0), (0, -size, 1), (-size, 0, 2), (0, 0, 3))]
 # Four copies of a tile, mirrored around the centre; (x, y) is the place of the one at the bottom right.
 def quad(t, x, y, size): return [(t, -x - size, -y - size, 0), (t, x, -y - size, 1), (t, -x - size, y, 2), (t, x, y, 3)]
-SMALL_TILES = {0xB2, 0xB7, 0xBB, 0xC2}  # 8x8 in spite of their numbers.
+SMALL_TILES = {0xB2, 0xB7, 0xBA, 0xBB, 0xC2, 0xC7, 0xCA}  # 8x8 in spite of their numbers.
 SAMUS_SLOTS = [0, 6, 2, 10, 14, 9, 15, 15, 4, 4, 13, 7, 8, 5, 3, 3]        # PAL2
 ROOM_SLOTS = [0, 3, 3, 13, 8, 4, 8, 1, 13, 13, 8, 13, 8, 8, 1, 1]         # PAL0, the entries of the status bar
 ORB_SLOTS = [0, 3, 3, 13, 8, 4, 4, 8, 13, 13, 8, 13, 8, 8, 1, 1]          # PAL0 too: a small drop with the pinks lighter
@@ -89,6 +92,7 @@ EFFECT_SHEETS = {
         quad(0xB0, 0, 0, 16) + quad(0xB2, 0, 16, 8) + quad(0xC2, 16, 0, 8),
         quad(0xB3, 0, 8, 16) + quad(0xB5, 8, 0, 16),
         quad(0xB8, 8, 8, 16) + quad(0xB7, 16, 0, 8) + quad(0xBB, 0, 16, 8))]]),
+    'step_splash': (8, [[([(t, -4, -4, 0)], SAMUS_SLOTS) for t in (0x2C, 0x2D, 0x2E, 0x2F)]]),
     'smoke': (8, [[([(t, -4, -4, 0)], SAMUS_SLOTS) for t in (0x48, 0x49, 0x4A, 0x4B)]]),
     'drops': (16, [
         [([(t, -4, -4, 0)], ORB_SLOTS) for t in (0x3E, 0x3D, 0x41, 0x42)],
@@ -96,6 +100,8 @@ EFFECT_SHEETS = {
         [([(0x59, -3, -9, 0), (0x5A, -3, -1, 0)], slots) for slots in (ROOM_SLOTS, FLASH_SLOTS)],
         [([(0x69, -4, -8, 0), (0x6A, -4, 0, 0)], slots) for slots in (SAMUS_SLOTS, FLASH_SLOTS)]]),
 }
+# The water around Samus: drawings of her own set, by number, in cells of (width, height) with their origin at (x, y).
+WATER_SHEETS = {'splash': ((32, 48), (16, 24), range(399, 408)), 'bubbles': ((24, 32), (8, 24), range(390, 398))}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
 
@@ -243,6 +249,19 @@ def scrolling_sky(rom, table, screens):
     return compact(image, palette)
 
 
+def water(rom, tile_map, shades):
+    """The 32x64 px the water repeats: its surface and, below, the rest. Colors 1 to 3 as they are added."""
+    words = np.frombuffer(rom.data[rom.at(0x8A, tile_map) + 64:][:0x200], '<u2').reshape(8, 32)
+    assert all(np.array_equal(words[:, :4], words[:, k:k + 4]) for k in range(4, 32, 4)), 'the water repeats every 32 px'
+    planes = np.frombuffer(rom.data[rom.at(0x9A, 0xB200):][:0x4000], np.uint8).reshape(-1, 8, 2)
+    bits = np.unpackbits(planes, axis=2).reshape(-1, 8, 2, 8)
+    art = bits[:, :, 0] + 2 * bits[:, :, 1]
+    image = Image.fromarray(np.block([[flip(art[w & 0x3FF], int(w)) for w in row[:4]] for row in words]), 'P')
+    start = rom.at(0x89, shades)
+    image.putpalette([0, 0, 0] + colors(rom.data[start:start + 6]).flatten().tolist() + [0] * 756)
+    return image
+
+
 def rain(rom, tile_map, frames, first):
     """The densest pieces of 4x4 tiles of the rain that do not overlap, side by side, for each of the frames.
     Those have nearly twice its average, which makes up for the sprites that cover half of the screen."""
@@ -275,20 +294,34 @@ def rain(rom, tile_map, frames, first):
     return image
 
 
-def effect_sheet(rom, size, rows):
-    """A sheet of cells of size x size. Tiles from 0x90 on are 16x16, but for SMALL_TILES, and the rest 8x8, as the drawings use them."""
+def samus_drawing(rom, number):
+    """The parts of one of the drawings that go with Samus, the one on top last."""
+    address = rom.word(0x92, 0x808D + 2 * number)
+    parts = []
+    for part in range(address + 2, address + 2 + 5 * rom.word(0x92, address), 5):
+        x, y, attribute = rom.word(0x92, part), rom.data[rom.at(0x92, part + 2)], rom.word(0x92, part + 3)
+        n = attribute & 0xFF
+        assert (x >> 15 == 1) == (n >= 0x90 and n not in SMALL_TILES)
+        parts.insert(0, (n, ((x & 0x1FF) ^ 0x100) - 0x100, (y ^ 0x80) - 0x80, attribute >> 14))
+    return parts
+
+
+def effect_sheet(rom, size, rows, origin=None):
+    """A sheet of cells of size, one number or (width, height). Tiles from 0x90 on are 16x16, but for SMALL_TILES, and the rest 8x8, as the drawings use them."""
     def tile(n):
         planes = np.frombuffer(rom.data[rom.at(0x9A, 0xD200) + 32 * n:][:32], np.uint8).reshape(2, 8, 2)
         bits = np.unpackbits(planes, axis=2).reshape(2, 8, 2, 8)
         return bits[0, :, 0] + 2 * bits[0, :, 1] + 4 * bits[1, :, 0] + 8 * bits[1, :, 1]
-    sheet = np.zeros((len(rows) * size, max(map(len, rows)) * size), np.uint8)
+    width, height = size if origin else (size, size)
+    from_left, from_top = origin or (size // 2, size // 2)
+    sheet = np.zeros((len(rows) * height, max(map(len, rows)) * width), np.uint8)
     for v, row in enumerate(rows):
         for u, (parts, slots) in enumerate(row):
             for n, x, y, flips in parts:
                 art = tile(n) if n < 0x90 or n in SMALL_TILES else np.block([[tile(n), tile(n + 1)], [tile(n + 16), tile(n + 17)]])
                 art = flip(np.array(slots, np.uint8)[art], flips << 14)
-                top, left = v * size + size // 2 + y, u * size + size // 2 + x
-                clip = max(0, v * size - top)  # The nose of the missile is a pixel taller than its cell.
+                top, left = v * height + from_top + y, u * width + from_left + x
+                clip = max(0, v * height - top)  # The nose of the missile is a pixel taller than its cell.
                 cell = sheet[top + clip:top + len(art), left:left + len(art)]
                 cell[art[clip:] > 0] = art[clip:][art[clip:] > 0]
     return Image.fromarray(sheet, 'P')
@@ -371,18 +404,21 @@ if __name__ == '__main__':
         enemy_sheet(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
     for name, spec in PARTS.items():
         enemy_part(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
-    for name, spec in EFFECT_SHEETS.items():
-        sheet = effect_sheet(rom, *spec)
+    drawn = {name: effect_sheet(rom, *spec) for name, spec in EFFECT_SHEETS.items()}
+    for name, (size, origin, numbers) in WATER_SHEETS.items():
+        drawn[name] = effect_sheet(rom, size, [[(samus_drawing(rom, n), SAMUS_SLOTS) for n in numbers]], origin)
+    for name, sheet in drawn.items():
         sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
         sheet.save(EFFECTS / f'{name}.png', transparency=0)
     for name, address in BACKGROUNDS.items():
         library_background(rom, address).save(MAPS / name)
     scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])
     rain(rom, *RAIN[1:]).save(MAPS / RAIN[0], transparency=0)
+    water(rom, *WATER[1:]).save(MAPS / WATER[0])
     for header in ROOMS:
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)
         solid.save(MAPS / f'original-{header:04X}-solid.png')
     for header, state in CEILINGS.items():
         ceilings(rom, header, state).save(MAPS / f'original-ceilings-{header:04X}.png')
-    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds, the rain, {len(ROOMS)} rooms and the ceilings of {len(CEILINGS)}')
+    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds, the rain, the water, {len(ROOMS)} rooms and the ceilings of {len(CEILINGS)}')

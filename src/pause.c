@@ -1,4 +1,5 @@
 #include "pause.h"
+#include "water.h"
 #include "resources.h"
 #include "pause_art.h"
 #include "world_map.h"
@@ -165,7 +166,7 @@ static s16 centred(s16 at, s16 view, s16 size)
     return at < 0 ? 0 : at > size - view ? size - view : at;
 }
 
-static void fade_in(const Pause *p)
+static void fade_screen_in(const Pause *p)
 {
     u16 colors[64], i;
     memcpy(colors, p->colors, 16 * sizeof(u16));
@@ -174,7 +175,7 @@ static void fade_in(const Pause *p)
     for (i = 0; i < 2; ++i) colors[16 + lit[i]] = p->colors[16 + lit[i]];
     colors[32 + 1] = ON_BOX; colors[32 + 3] = ON_TEXT;
     colors[48 + 1] = OFF_BOX; colors[48 + 3] = OFF_TEXT;
-    PAL_fadeInAll(colors, FADE_FRAMES, FALSE);
+    fade_in(colors, FADE_FRAMES);
 }
 
 void pause_open(Pause *p, Game *g)
@@ -185,7 +186,9 @@ void pause_open(Pause *p, Game *g)
     XGM2_playPCMEx(map_sfx, sizeof(map_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     SYS_doVBlankProcess(); /* Colors still in the queue reach the VDP before they are read. */
     PAL_getColors(0, p->colors, 64);
-    PAL_fadeOutAll(FADE_FRAMES, FALSE);
+    water_dry(p->colors);
+    fade_out(FADE_FRAMES);
+    water_hold(TRUE);
     p->screen = PAUSE_MAP;
     p->frame = 0;
     p->first_column = MM_MAP_COLUMNS; p->first_row = MM_MAP_ROWS;
@@ -206,7 +209,7 @@ void pause_open(Pause *p, Game *g)
     VDP_setWindowVPos(FALSE, PAUSE_ROW + PAUSE_ROWS);
     SYS_enableInts();
     draw_screen(p, g);
-    fade_in(p);
+    fade_screen_in(p);
 }
 
 static void scroll_map(Pause *p, const Game *g, u16 held)
@@ -283,9 +286,10 @@ bool pause_step(Pause *p, Game *g, u16 held, u16 pressed)
 
 void pause_close(Pause *p, Game *g)
 {
-    PAL_fadeOutAll(FADE_FRAMES, FALSE);
+    fade_out(FADE_FRAMES);
     game_resume(g, p->colors, PAUSE_TILES);
-    PAL_fadeInAll(p->colors, FADE_FRAMES, FALSE);
+    water_hold(FALSE);
+    fade_in(p->colors, FADE_FRAMES);
 }
 
 void pause_screen(Game *g)

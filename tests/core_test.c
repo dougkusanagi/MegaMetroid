@@ -2326,6 +2326,19 @@ static void effects(void) {
     mm_effect_add(&pool, MM_EFFECT_SUPER_EXPLOSION, 0, 0, 0);
     for (i = 0; pool.live; ++i) { assert(mm_effect_frame(&pool.effects[0]) == i / 5); assert(!mm_effects_tick(&pool)); }
     assert(i == 30);
+    {   /* The water: how long each lasts and its last drawing; a step may wait to start. */
+        static const struct { short kind, ticks, last; } water[] = {{MM_EFFECT_SPLASH, 31, 8}, {MM_EFFECT_STEP, 12, 3}, {MM_EFFECT_BUBBLES, 40, 7}};
+        int k, frame = 0;
+        for (k = 0; k < 3; ++k) {
+            mm_effect_add(&pool, water[k].kind, 0, 0, 0);
+            for (i = 0; pool.live; ++i) { frame = mm_effect_frame(&pool.effects[0]); assert(!mm_effects_tick(&pool)); }
+            assert(i == water[k].ticks && frame == water[k].last);
+        }
+        pool.effects[mm_effect_add(&pool, MM_EFFECT_STEP, 0, 0, 0)].age = -2;
+        assert(mm_effect_frame(&pool.effects[0]) == 0);
+        for (i = 0; pool.live; ++i) mm_effects_tick(&pool);
+        assert(i == 14);
+    }
     puts("PASS effects: timing of the drawings, end of a death, smoke gives way");
 }
 

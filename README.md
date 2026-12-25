@@ -137,6 +137,7 @@ mergulha quando a Samus passa perto, enterra no chão e solta quatro fragmentos;
 sala da bomba de força do original, com três Alcoons, que saltam de dentro dos pilares e cospem fogo. O Landing Site não tem inimigos, como no original.
 Os poços das Crateria 6 e 7 têm Mellows, um Rio, dois Scisers e dois Kihunters, nas posições do original e com o
 comportamento dele. A arte e os sons deles vêm da ROM original.
+A Crateria 8 é um poço com água: dentro dela a Samus acelera, pula e cai devagar, solta bolhas e não usa o salto espacial nem o ataque giratório.
 A Crateria 3 tem também quatro Yapping Maws, plantas presas ao teto e ao chão: elas agarram a Samus sem ferir e a soltam depois. Presa, ela só pode atirar.
 O Landing Site e as Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
 A bola continua bola ao atravessar uma porta.

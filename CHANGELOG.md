@@ -10,6 +10,21 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 22:45:00 −03:00 (America/Sao_Paulo) — Água da Crateria 8
+
+### Adicionado
+
+- A Crateria 8 (`95FF`) tem a água do original, com a superfície em y = 176: o desenho vem da ROM, com a corrente e a
+  ondulação, e o cenário abaixo da superfície fica azulado (ADR 0010).
+- Física na água, medida no original: a Samus acelera devagar, pula mais baixo, cai devagar e tem animações mais longas.
+  O ataque giratório e o salto espacial não funcionam com ela toda submersa.
+- Respingo ao entrar e sair, gotas nos passos na margem, bolhas de ar e os cinco sons da água, todos do original.
+- Dezesseis medições do original na água, em `tests/reference/super_metroid/water_*.csv.gz`.
+
+Validação: `scripts/test.ps1` (13 trajetórias na água repetidas tick a tick) e smoke completo no BlastEm (GDB, acelerado,
+sem áudio, headless): PASS em 8 sessões. O smoke lê as cores acima e abaixo da superfície, mergulha atirando sem perder
+quadro, e abre e fecha a pausa dentro da água. Os sons foram gerados da ROM, mas não foram ouvidos em jogo.
+
 ## 2026-12-24 22:26:00 −03:00 (America/Sao_Paulo) — Fundo das salas pequenas depois da pausa
 
 ### Corrigido

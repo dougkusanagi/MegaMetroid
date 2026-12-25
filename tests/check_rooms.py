@@ -34,6 +34,7 @@ assert rooms[6]['node'] == '948C' and len(rooms[6]['doors']) == 3 and len(rooms[
 assert [e[0] for e in rooms[6]['enemies']] == [10, 10, 9, 9]  # Kihunters and Scisers.
 assert rooms[6]['blocks'] == [('shot', 368, 208, 400, 240)] and rooms[6]['scroll'] == 0
 assert rooms[7]['node'] == '95FF' and len(rooms[7]['doors']) == 2 and not rooms[7]['enemies']
+assert rooms[7]['water'] == 176 and rooms[7]['scroll'] == 1 and not any(r['water'] for r in rooms[:7])
 assert rooms[7]['items'] == [('missile_tank', 10, 224, 144)] and rooms[7]['blocks'] == [('bomb', 224, 384, 240, 400)]
 assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.
 assert not rooms[0]['enemies']  # Only the ship, in the original.

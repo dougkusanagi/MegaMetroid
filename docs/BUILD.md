@@ -120,6 +120,12 @@ python scripts/sm_reference_report.py
   (`Documentos\Mesen2\SaveStates\Super Metroid (Japan, USA) (En,Ja)_1.mss`). Troque com `-Mesen`, `-Rom` e `-State`.
 - O save state é a Samus em pé sobre a nave no Landing Site, com os controles padrão (X tiro, A pulo,
   B corrida). Os cenários dependem desse ponto de partida.
+- Sem esse save state, recrie-o a partir da ROM. O wrapper exige um `.mss` qualquer em `-State`, que o script não usa:
+  `./scripts/sm_reference.ps1 -State <qualquer>.mss -Script "$PWD/scripts/sm_make_state.lua" -Out tests/out/ship.mss`.
+  Depois, use `-State "$PWD/tests/out/ship.mss"`. As velocidades, os quadros e as poses saem iguais às das capturas arquivadas; o
+  x inicial difere em 1 px.
+- `-Scenario` aceita curingas (`-Scenario 'water_*'`). Os cenários `water_*` forçam a água na sala da nave;
+  `scripts/sm_water_reference.lua` entra na `95FF` de verdade e grava telas e memória de vídeo.
 - O `--testrunner` não abre ROM dentro de `.zip`: o script extrai para uma pasta temporária.
 - O script Lua precisa de `io`/`os` (ler o state e gravar o CSV). O `.ps1` liga a opção só nesta
   execução, por linha de comando, sem mudar as configurações do Mesen.
@@ -151,7 +157,7 @@ As salas não são mais editadas em C. Cada `rooms/<id>.tmj` é um mapa do
 [Tiled](https://www.mapeditor.org/) (JSON, tiles 8×8) com a camada de colisão
 (`collision.tsj`: sólido, aberto, duas rampas e dois tetos inclinados), o ponto de partida (`spawn`),
 zonas de câmera (`camera`), portas (`doors`) e inimigos (`enemies`); as
-propriedades do mapa dão as imagens de cenário, a rolagem do fundo e `world_node`, a sala
+propriedades do mapa dão as imagens de cenário, a rolagem do fundo, a linha da água (`water`) e `world_node`, a sala
 do Super Metroid (`rooms/world.json`) que o mapa é ou representa. Cada porta tem `color`,
 `facing` e `link`, o índice da porta no nó dessa sala: destino e ponto de chegada vêm do
 grafo, e uma porta cuja sala vizinha ainda não foi construída fica sem destino. A ordem em

@@ -264,6 +264,28 @@ pelo BlastEm via API. As larguras e alturas foram atualizadas na 2.8.4 abaixo.
   pulo do chão não baste.
 - Sem deslizar na parede: a queda continua no ritmo normal enquanto encosta.
 
+## Água
+
+Medida no original com os cenários `water_*` (superfície forçada na altura desejada). A Samus está **na água** quando a
+superfície fica acima da última linha dos pés, e **submersa** quando fica acima do topo da hitbox. O teste usa a posição do
+começo do tick.
+
+| Constante | Valor | Equivale a | Origem |
+|---|---|---|---|
+| `MM_WATER_ACCEL` / `MM_WATER_SNAP` | 4 / 512 | +1/64 px/tick por tick; em 2 px/tick passa a 2,75 | Medido |
+| `MM_WATER_DECEL` | 8 | −1/32 px/tick: soltar, virar e inverter | Medido |
+| `MM_WATER_BALL_AIR_SPEED` | 384 | 1,5 px/tick, bola no meio da água | Medido |
+| `MM_WATER_GRAVITY` | 8 | 1/32 px/tick² | Medido |
+| `MM_WATER_JUMP` / `MM_WATER_HIGH_JUMP` | 448 / 640 | 1,75 / 2,5 px/tick | Medido |
+| `MM_WATER_WALL_JUMP` | 64 | 0,25 px/tick | Medido |
+| `MM_WATER_HIGH_WALL_JUMP`, `MM_WATER_BOMB_JUMP` | 128, 16 | 0,5 e 1/16 px/tick | Disassembly público, não medido |
+| `MM_WATER_FRAME_TICKS` | 3 | 3 ticks a mais em cada desenho das animações | Medido |
+
+O teste `water()` repete 13 capturas tick a tick. A tolerância é de 4/256 px. `walk_right`, `run_left` e
+`walk_spin` são comparados até a Samus tocar uma parede ou rampa da sala medida (ticks 140, 126 e 134).
+
+Diferença conhecida: uma bola que passa a rolar para o lado oposto espera 2 ticks no original; no porte ela responde na hora.
+
 ## Limites e próximos passos
 
 - A integração segue a ordem do Super Metroid: `y += vy` e depois `vy += g`, com a saída

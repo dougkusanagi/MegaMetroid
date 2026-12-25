@@ -315,7 +315,8 @@ static int room_loaded(const Game *g)
     const room_def *room = g->room;
     return g->world.tiles == room->map_collision && g->world.columns == room->map_width / MM_TILE &&
         g->world.rows == room->map_height / MM_TILE && g->foreground && !g->background == !!room->sky &&
-        PAL_getColor(1) == room->palette_fg->data[1] && PAL_getColor(17) == room->palette_bg->data[1] &&
+        /* Under water PAL0 has two versions: surface_split() reads them. */
+        (room->water || PAL_getColor(1) == room->palette_fg->data[1]) && PAL_getColor(17) == room->palette_bg->data[1] &&
         PAL_getColor(33) == pal_samus_power_suit.data[1] &&
         vram_holds(room->tileset_fg, TILE_USER_INDEX) &&
         vram_holds(room->tileset_bg, TILE_USER_INDEX + room->tileset_fg->numTile) &&
@@ -378,6 +379,33 @@ static int shoot_door(Game *g, int lock_index)
    door after its animation, and only then can she cross. Arriving in a room leaves the paired
    door open behind her. Etapa 6.4: three round trips return every byte of heap, and each room
    fits in VRAM. */
+/* Reads PAL0 while the screen is on a line: the real colors there, whatever the interrupts did before it. */
+static bool same_palette(u16 line, const u16 *colors, bool wet)
+{
+    u16 i, seen[16];
+    vu16 *data = (vu16 *)VDP_DATA_PORT;
+    while (GET_VCOUNTER != 1) ; /* A new frame. */
+    while (GET_VCOUNTER != line) ;
+    SYS_disableInts();
+    *(vu32 *)VDP_CTRL_PORT = VDP_READ_CRAM_ADDR(0);
+    for (i = 0; i < 16; ++i) seen[i] = *data & 0xEEE;
+    SYS_enableInts();
+    for (i = 0; i < 16; ++i) {
+        u16 green = colors[i] >> 5 & 7, blue = colors[i] >> 9 & 7;
+        if (wet) { green = green < 7 ? green + 1 : 7; blue = blue < 5 ? blue + 2 : 7; }
+        if (seen[i] != ((colors[i] & 0xE) | green << 5 | blue << 9)) return FALSE;
+    }
+    return TRUE;
+}
+
+/* The colors change within a line of the surface, or under the status bar when the surface is above it. */
+static bool surface_split(const Game *g)
+{
+    s16 line = g->room->water - g->camera.y;
+    if (line < MM_HUD_ROWS * 8) line = MM_HUD_ROWS * 8;
+    return same_palette(line - 4, g->room->palette_fg->data, FALSE) && same_palette(line + 1, g->room->palette_fg->data, TRUE);
+}
+
 static int room_transitions(Game *g)
 {
     int failed = 0, trip, i;
@@ -556,15 +584,34 @@ static int room_transitions(Game *g)
     mm_samus_init(&g->player, 224, 100);
     idle(g, 60);
     if (!mm_item_collected(&g->progress, 10) || g->item_sprites[0]) failed |= 8192;
-    { /* Off the pillar and down to the bottom of the pit, across the room's art, without losing a frame. */
+    { /* Off the pillar and down through the water to the bottom of the pit, without losing a frame. */
         u32 missed = 0;
-        for (i = 0; i < 180; ++i) {
+        bool splash = FALSE, bubbles = FALSE;
+        if (g->player.wet || !surface_split(g)) failed |= 16384;
+        SYS_doVBlankProcess(); /* From here on, whole frames. */
+        for (i = 0; i < 300; ++i) {
             u32 start = vtimer;
-            game_update(g, (MmInput){.axis = i < 60 ? 1 : 0});
+            u16 k;
+            game_update(g, (MmInput){.axis = i < 60 ? 1 : 0, .shoot_pressed = !(i & 15)});
+            for (k = 0; k < MM_EFFECT_MAX; ++k) if (g->effect_sprites[k]) {
+                if (g->effects.effects[k].kind == MM_EFFECT_SPLASH) splash = TRUE;
+                if (g->effects.effects[k].kind == MM_EFFECT_BUBBLES) bubbles = TRUE;
+            }
             SYS_doVBlankProcess();
             if (vtimer > start + 1) missed += vtimer - start - 1;
         }
-        if (missed || !g->player.grounded || mm_pixel(g->player.y) < 380) failed |= 16384;
+        if (missed || !g->player.grounded || mm_pixel(g->player.y) < 380 || !g->player.submerged || !splash || !bubbles ||
+            !surface_split(g)) failed |= 16384;
+        { /* The pause has PAL0 for itself, and the water comes back after it. */
+            static Pause pause;
+            pause_open(&pause, g);
+            for (i = 0; i < 3; ++i) SYS_doVBlankProcess();
+            if (!same_palette(20, g->room->palette_fg->data, FALSE) || !same_palette(150, g->room->palette_fg->data, FALSE)) failed |= 16384;
+            pause_close(&pause, g);
+            game_update(g, (MmInput){0});
+            SYS_doVBlankProcess();
+            if (!surface_split(g) || !room_loaded(g)) failed |= 16384;
+        }
     }
     /* The room beyond the east door (93FE) is not built. Enter and leave the strip: draw and clear the text. */
     mm_samus_init(&g->player, 430, 112);
@@ -583,13 +630,14 @@ static int room_transitions(Game *g)
         if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_8) ||
             VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
     }
-    /* The enemies of the two shafts, with Samus among them: all drawn, no frame lost. */
+    /* The two shafts, dry again, and their enemies, with Samus among them: all drawn, no frame lost. */
     for (trip = 0; trip < 2; ++trip) {
         const room_def *room = room_get(trip ? ROOM_CRATERIA_7 : ROOM_CRATERIA_6);
         u32 missed = 0;
         int drawn = 0;
         if (!game_change_room(g, trip ? ROOM_CRATERIA_7 : ROOM_CRATERIA_6, room->player_initial_pos, -1) ||
-            g->enemies.count != 4) return failed | 16384;
+            g->enemies.count != 4 || g->world.water || !same_palette(20, room->palette_fg->data, FALSE) ||
+            !same_palette(200, room->palette_fg->data, FALSE)) return failed | 16384;
         mm_samus_init(&g->player, trip ? 220 : 300, trip ? 140 : 110);
         for (i = 0; i < 300; ++i) {
             u32 start = vtimer;
@@ -692,7 +740,7 @@ __attribute__((noinline, used, externally_visible)) void mm_smoke_finish(void)
 static int beam_motion(void)
 {
     static unsigned char air[32 * 32];
-    MmWorld world = {air, 32, 32, 0, 0, NULL};
+    MmWorld world = {air, 32, 32, 0, 0, NULL, 0};
     MmBody b;
     MmWeapon w;
     MmCamera camera = {0, 0};
@@ -729,7 +777,7 @@ static int wall_jump_animation(Game *g)
         memset(tiles, 1, sizeof tiles);
         for (y = 0; y < 30; ++y) tiles[y * 64 + wall] = 0;
         memset(tiles + 30 * 64, 0, 64 * 2);
-        g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL};
+        g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
         mm_samus_init(&g->player, side ? 359 : 121, 144);
         g->player.spin_jumping = 1; g->player.pose = MM_POSE_SPIN;
         mm_weapon_init(&g->weapon);
@@ -768,7 +816,7 @@ static int shooting_landings(Game *g)
     int side, frame, failed = 0;
     memset(tiles, 1, sizeof tiles);
     memset(tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL};
+    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
     for (side = 0; side < 2; ++side) {
         mm_samus_init(&g->player, 200, 180);
         g->player.facing_left = side;
@@ -809,7 +857,7 @@ static int moonwalk(Game *g)
     int saved_enemy_count = g->enemies.count;
     int side, frame, failed = 0;
     memset(tiles, 1, sizeof tiles); memset(tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL};
+    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
     g->enemies.count = 0;
     for (side = 0; side < 2; ++side) {
         int direction = side ? 1 : -1;
@@ -1319,7 +1367,7 @@ static int enemy_walker(Game *g)
     memset(tiles, 1, sizeof tiles);
     for (i = 0; i < 32; ++i) tiles[12 * 32 + i] = 0;
     for (i = 9; i < 12; ++i) tiles[i * 32 + 24] = 0;
-    g->world = (MmWorld){tiles, 32, 16, 0, 0, NULL};
+    g->world = (MmWorld){tiles, 32, 16, 0, 0, NULL, 0};
     mm_samus_init(&g->player, 100, 48);
     mm_weapon_init(&g->weapon);
     mm_enemy_pool_init(&g->enemies);

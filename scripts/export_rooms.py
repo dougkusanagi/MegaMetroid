@@ -23,6 +23,8 @@ to be edited by hand in src/map_<id>.c:
   map properties            fg_image, bg_image (relative to res/images),
                             scrolling_sky (optional, 1: the background is as tall as the room
                             or taller, follows the camera and drifts in bands),
+                            water (optional): first pixel row under water; its background scrolls
+                            like a sky and has the water drawn from that row down,
                             world_node (optional): the Super Metroid room of rooms/world.json
                             this map is (or stands in for)
 
@@ -167,6 +169,10 @@ def load_room(path, root=ROOT, world=None):
     need(size == (width_px, height_px), rid, f'fg_image is {size}, map is {(width_px, height_px)} pixels')
     scroll = int_prop(p, 'scrolling_sky', rid, lo=0, hi=1, default=0)
 
+    water = int_prop(p, 'water', rid, lo=0, hi=height_px - 1, default=0)
+    need(water % TILE == 0, rid, 'water must start on the 8 px grid')
+    need(not water or scroll, rid, 'a room with water needs scrolling_sky: its background follows the camera')
+
     spawns = layers['spawn']['objects']
     need(len(spawns) == 1 and spawns[0].get('point'), rid, 'spawn layer needs exactly one point')
     spawn = (round(spawns[0]['x']), round(spawns[0]['y']))
@@ -263,7 +269,7 @@ def load_room(path, root=ROOT, world=None):
     need(len(spikes) <= MAX_SPIKES, rid, f'{len(spikes)} spikes; a room holds at most {MAX_SPIKES}')
 
     return dict(blocks=blocks, spikes=spikes, items=items, id=rid, node=p.get('world_node'), cols=cols, rows=rows, width=width_px, height=height_px, values=values, images=images,
-                scroll=scroll, spawn=spawn, zones=zones, doors=doors, enemies=enemies)
+                scroll=scroll, water=water, spawn=spawn, zones=zones, doors=doors, enemies=enemies)
 
 
 def resolve_routes(rooms, world):
@@ -364,6 +370,7 @@ def render_c(r):
             f'    .map_fg = &{rid}_fg_map,', f'    .{"sky" if r["scroll"] else "map_bg"} = &{rid}_bg_map,',
             f'    .palette_fg = &{rid}_fg_palette,', f'    .palette_bg = &{rid}_bg_palette,',
             f'    .map_width = {r["width"]},', f'    .map_height = {r["height"]},',
+            f'    .water = {r["water"]},',
             f'    .map_collision = &map_collision_{rid}[0][0],',
             '    .player_initial_pos = {%d, %d},' % r['spawn']]
     out += ref(r['zones'], 'camera_zones', 'camera_zone_count', f'{rid}_camera_zones')

@@ -18,4 +18,6 @@ Impressões de playtest do usuário também entram aqui.
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
 | B36 | baixa | O comportamento do Mellow, do Rio, do Sciser e do Kihunter vem do código do original, mas ainda não foi comparado em jogo com ele | B | Disassembly público |
 | B35 | baixa | Na Crateria 7 a câmera segue a Samus pela sala toda. No original, as telas do poço ficam travadas até ela passar pelo bloco; o porte não tem rolagem suave para trocar de zona | B | Grade de rolagem de `8F:94B9` |
-| B37 | média | Falta a água da Crateria 8: no original a superfície fica em y = 176, 16 px abaixo da entrada, e deixa a Samus mais lenta. O porte não tem líquidos (nem desenho, nem física) | B | Efeito `$83:816A` da ROM |
+| B38 | baixa | Os respingos nos passos em chão molhado só existem na Crateria 8. No original aparecem também no Landing Site com chuva e na `948C` | B | `$90:EDA1` no disassembly público |
+| B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar, e os respingos são esverdeados em vez de cinza | B | ADR 0010; não há cinza neutro livre na PAL2 |
+| B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram cerca de 303 KB. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |
