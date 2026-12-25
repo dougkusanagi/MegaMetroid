@@ -363,6 +363,7 @@ da saída estão em `FISICA.md`.
 `python scripts/build_door_cap.py` gera cinco quadros completos de 32×64 px
 (160×64), mantendo índice 0 transparente. O quadro 0 é a porta fechada;
 1–3 retraem a tampa em passos de seis ticks; 4 conserva o batente aberto.
+O metal fica no mesmo lugar nos cinco quadros: a folha desloca os dois últimos (1 e 4 px), e `SHEET_SHIFT` desfaz isso.
 O metal e a tampa pertencem ao mesmo sprite. A PAL1 mantém azuis 9/10/11,
 cinzas 3/6/8/12/13 e realce 14; o branco original aproxima para 14.
 

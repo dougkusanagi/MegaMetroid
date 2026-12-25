@@ -10,6 +10,21 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-25 14:31:35 −03:00 (America/Sao_Paulo) — Rampas, fundo das cavernas e portas abertas
+
+### Corrigido
+
+- Nas rampas a Samus anda a 3/4 da velocidade, subindo ou descendo, como no original (B41).
+- O fundo das cavernas e da Crateria 6 anda a 3/4 da câmera, em vez de ficar parado na tela (B42).
+- Ao abrir, a moldura da porta não se afasta mais da parede. Ela andava 4 px e deixava uma faixa vazia em todas as portas.
+- Nas quatro portas do meio da Crateria 4, a câmera para na borda da porta e não mostra mais o vazio atrás dela. Ao entrar
+  e sair dos dois poços da sala, a câmera desliza até o novo limite.
+
+Comparação: `docs/capturas/2026-12-25-portas-abertas.png` e `docs/capturas/2026-12-25-fundo-acompanha.png`.
+
+Validação: `scripts/test.ps1`, com cinco trechos de rampa que terminam onde o original termina; captura das 23 portas
+abertas; smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 8 sessões, sem quadros perdidos.
+
 ## 2026-12-25 14:10:56 −03:00 (America/Sao_Paulo) — Fundo da Crateria 6 e câmera das salas baixas
 
 ### Corrigido

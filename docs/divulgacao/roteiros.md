@@ -219,7 +219,7 @@ Primeiras linhas dos outros cortes:
 
 ### Vídeo 6 — "I Added Water to Super Metroid on the Mega Drive"
 
-Novidades de 24/12/2026. Duração prevista: cerca de 3 min. Publique depois do Vídeo 5; a gravação dos dois é a mesma
+Novidades de 24 e 25/12/2026. Duração prevista: cerca de 3 min 30 s. Publique depois do Vídeo 5; a gravação dos dois é a mesma
 (veja "Gravação dos vídeos 5 e 6").
 
 #### Roteiro falado
@@ -238,31 +238,34 @@ rocha e o pilar; aproximação na linha da superfície.
 > Second, right at the surface, in the middle of drawing the screen, the game swaps the colors of the rocks.
 > Above the line, normal rock. Below it, blue rock. Same tiles, two palettes, sixty times a second.
 
-**2. O movimento na água (0:55–1:30) — corte 6b** — Imagem: um pulo fora e um pulo dentro da água; respingo e bolhas;
-o salto espacial falhando com a Samus toda submersa.
+**2. O movimento na água e nas rampas (0:55–1:42) — corte 6b** — Imagem: um pulo fora e um pulo dentro da água; respingo e bolhas;
+o salto espacial falhando com a Samus toda submersa; por fim, uma descida e uma subida de rampa no Landing Site.
 
 > Water also has to feel heavy. I recorded the original game underwater, sixteen different moves, and used
 > those numbers.
 > On land, Samus jumps a hundred and eleven pixels. Down here, forty-nine.
 > She takes longer to speed up, and she falls slowly.
 > And if you're fully underwater, forget the Space Jump and the Screw Attack. They don't work, just like in the original.
+> On land there was one thing left: slopes. The original slows Samus down to three quarters of her speed there.
+> Mine didn't. Now it does, and in every stretch I measured she ends up on the same pixel as the original.
 
-**3. Salas e inimigos novos (1:30–2:25) — corte 6c** — Imagem: um inimigo por vez, com o nome na tela. O Kihunter fica
+**3. Salas e inimigos novos (1:42–2:45) — corte 6c** — Imagem: um inimigo por vez, com o nome na tela. O Kihunter fica
 por último.
 
-> The port now has eight rooms, all built from the original game's data. And the new ones aren't empty.
+> The port now has eight rooms, all built from the original game's data. The cave walls in the back now move slower
+> than the rocks in front, so the rooms finally have some depth. And the new rooms aren't empty.
 > Mellows circle around, then come at you.
 > The Rio hangs from the ceiling and swoops down.
 > Scisers crawl around the platforms.
 > And this is the Kihunter. Hurt it enough, and its wings come off. They float down like leaves.
 > But it's not dead. Now it jumps, and spits acid.
 
-**4. Desempenho (2:25–2:45)** — Imagem: giro atirando entre os Zoomers.
+**4. Desempenho (2:45–3:05)** — Imagem: giro atirando entre os Zoomers.
 
 > The game used to drop frames in busy caves. Now, in all my test scenes, it drops none.
 > So if it feels faster than before, that's why: when a frame was lost, the whole game slowed down.
 
-**5. O que falta (2:45–3:10)** — Imagem: jogo corrido na sala da água.
+**5. O que falta (3:05–3:30)** — Imagem: jogo corrido na sala da água.
 
 > There are still no Power Bombs, no bosses, and most of Crateria is missing. And I've only tested it in an emulator,
 > not on a real console.
@@ -279,6 +282,8 @@ Servem para conferir a cena ou como base da edição. Têm rótulos em portuguê
 | 1 | `2026-12-24-agua-crateria-8.png` | A sala seca → com água |
 | 3 | `2026-12-24-inimigos-arte-original.png` | Figuras provisórias → desenhos do original (Mellow, Rio, Kihunter e Sciser) |
 | 3 | `2026-12-25-crateria-6-fundo.png` | A sala dos Mellows e do Rio: fundo errado → certo, e o original. Na imagem da linha acima o fundo ainda é o errado |
+| 3 | `2026-12-25-fundo-acompanha.png` | O fundo da Crateria 6: parado → acompanha a câmera |
+| 3 | `2026-12-25-portas-abertas.png` | Portas abertas: afastadas da parede → encostadas |
 | 3 | `2026-12-24-crateria-7-sala.png` | A sala dos Kihunters e dos Scisers |
 
 #### Cortes verticais
@@ -288,7 +293,7 @@ Mesmo formato do Vídeo 5.
 | Corte | Bloco | Texto na tela no primeiro quadro | Título | Duração |
 |---|---|---|---|---|
 | 6a | 1 | This water shouldn't work on a Mega Drive | Faking Super Metroid's water on a Mega Drive | ~40 s |
-| 6b | 2 | 111 pixels → 49 pixels | Super Metroid's water physics on a Mega Drive | ~30 s |
+| 6b | 2 | 111 pixels → 49 pixels | Super Metroid's water physics on a Mega Drive | ~30 s; termine antes das rampas |
 | 6c | 3 | Watch its wings | The Kihunter is on the Mega Drive now | ~40 s |
 
 Primeiras linhas das legendas:
@@ -303,8 +308,8 @@ Ordem de postagem: D0, vídeo longo e **6a**; D1, **6c**; D2, **6b**.
 
 - Que a água é igual à do original: as linhas claras não passam sobre a rocha e o pilar, e os respingos são esverdeados.
 - Que os inimigos novos se comportam igual ao original: as regras vêm dele, mas ainda não foram comparadas em jogo.
+- "No mesmo pixel" vale para os cinco trechos de rampa medidos no Landing Site, não para todas as rampas do jogo.
 - Que o jogo nunca perde quadros: vale para as cenas de teste, no emulador.
-- Que a Samus anda igual ao original em todo lugar: nas rampas ela ainda é mais rápida (B41 em `docs/BUGS.md`).
 
 ### Gravação dos vídeos 5 e 6, nesta ordem
 
@@ -315,11 +320,11 @@ refeitas no mesmo jogo. Grave pelo menos 3 s parados antes e depois de cada aç�
 |---|---|---|---|
 | 1 | Título | A abertura inteira, sem apertar nada, até o menu; depois NOVO JOGO | 5: 6 |
 | 2 | Sobre a nave | 2 min sem mexer: chuva e relâmpagos | 5: 0, 1, 2 |
-| 3 | Landing Site | Subir até o alto, devagar, para mostrar o céu inteiro | 5: 2 |
+| 3 | Landing Site | Subir até o alto, devagar, para mostrar o céu inteiro; andar numa rampa, descendo e subindo | 5: 2; 6: 2 |
 | 4 | Torre do Landing Site | Chegar à passagem fechada | 5: 3 |
 | 5 | Porta oeste de cima (Crateria 3) | Wavers e Yapping Maws; deixe uma delas agarrar a Samus | 5: 0, 4 |
 | 6 | Porta oeste de baixo (Crateria 4) | Pegar as bombas, perto da entrada; Zoomers, Skrees e Rippers; giro atirando entre os Zoomers | 5: 3, 4; 6: 4 |
-| 7 | Porta direita no poço da Crateria 4 (Crateria 6) | Mellows e o Rio | 6: 3 |
+| 7 | Porta direita no poço da Crateria 4 (Crateria 6) | Mellows e o Rio; atravessar a sala sem parar, para o fundo se mover | 6: 3 |
 | 8 | Torre do Landing Site | Virar bola (↓ duas vezes), soltar bomba (A) e passar | 5: 3 |
 | 9 | Porta leste de baixo, depois do túnel (Crateria 7) | Kihunter só com tiro comum, até perder as asas e cuspir; atirar no bloco do chão e descer até os Scisers | 6: 0, 3 |
 | 10 | Porta leste de cima (Crateria 2) | Alcoons, antes de pegar os itens; não toque nas garras do teto | 5: 4 |
@@ -357,7 +362,6 @@ Tema: deixar de "parecer" Super Metroid e passar a "se mover" como ele.
    running speeds and used those numbers on the Mega Drive. Jumping on slopes now
    keeps your speed, and crouch, morph ball and landings line up with the original.
    Each pose also uses the original hitbox size."
-   Não diga que ela anda igual nas rampas: o original a freia ali, e o porte ainda não (B41).
    Mostre: pulo, rampa, agachar → bola com dois toques para baixo.
 3. **Power Beam (≈30 s)** — "The beam now has the original speed and
    acceleration, and the shots have impact animations."

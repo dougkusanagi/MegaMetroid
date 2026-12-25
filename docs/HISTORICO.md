@@ -1135,3 +1135,14 @@ declara o seu, e o extrator confere com o estado da sala na ROM. Os outros fundo
 azul (0, 16, 48) do original fica em (0, 0, 64). A entrada 15 da PAL1 precisa ser amarela: o mini-mapa pisca com ela.
 Câmera: sem tabela de rolagem, ou com o valor 1 na última linha, o original não mostra os 32 px finais da sala; conferido na
 `98E2` pelo Mesen (câmera em y = 0 com a Samus no chão) e aplicado também a `93AA`, `92B3`, `95D4` e `95FF`.
+
+**Rampas, fundo e portas abertas (fecha B41 e B42)** (2026-12-25). Rampas: `slope_drag` reduz só o deslocamento, pelo bloco
+de 16×16 da borda da frente (`FISICA.md`). Fundo: `render_cave` desenha a caverna uma vez, em duas cópias lado a lado que
+enchem o plano de 512×256, e depois só troca os dois registradores de rolagem; `cave_follows` confere plano e rolagem no
+smoke. Portas: a folha de origem tem o desenho da porta aberta 4 px à direita da célula (o anterior, 1 px); o
+`SHEET_SHIFT` de `build_door_cap.py` tira esse desvio, e `check_assets.py` exige o metal igual nos cinco quadros. No Landing
+Site a falha não aparecia, porque o cenário tem o metal por baixo. Câmera: as quatro portas do meio da `92FD` ficam na borda
+de uma tela, travada no original (`8F:9370`). Duas zonas travam os lados dos poços a partir de y = 208, e `mm_camera_ease`
+limita a 8 px por tick a troca de zona, valor do porte. `check_rooms.py` exige que toda porta de parede esteja na borda da
+câmera. A primeira versão do teste de rampa perdeu um quadro entre os Zoomers da Crateria 4; ler os tiles direto resolveu
+(sobram 2 linhas, B43). Capturas: `docs/capturas/2026-12-25-{portas-abertas,fundo-acompanha}.png`.
