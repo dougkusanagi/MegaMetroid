@@ -188,6 +188,20 @@ lados, botão segurado, teto baixo e desmorfagem sem pulo. A ROM testa retençã
 da agachada, retorno da bola para agachada e os quadros de morfar/desmorfar
 pelo BlastEm via API. As larguras e alturas foram atualizadas na 2.8.4 abaixo.
 
+## Velocidade nas rampas (diferença conhecida, B41)
+
+Conferido em 2026-12-25 nas capturas `walk_right` e `run_left`, já arquivadas, e em
+`SamusBlockCollisionDetection_Horizontal_Slope_NonSquare` (`$94:84D6`) do disassembly público.
+
+- No original, com velocidade vertical zero, o deslocamento horizontal sobre um bloco de rampa é multiplicado por um
+  fator do tipo da rampa: 0,75 nas de 45° (tipos `12`, `14` e `15`), 0,84 nas de meia altura (`16` e `17`), 0,69 na
+  irregular (`0F`) e 0,5 nas de meia largura (`1B` e `1C`). A velocidade guardada não muda, só o deslocamento.
+- Vale subindo e descendo. Nas capturas, a caminhada passa de 2,75 para 2,06 px/quadro, e a corrida de 4,75 para 3,56.
+  Nem todo quadro na rampa tem a redução: na descida, vários andam a velocidade cheia.
+- O porte anda sempre a velocidade cheia. A colisão dele guarda só o formato da rampa em tiles de 8×8, não o tipo.
+- Fora das rampas não há diferença: em chão plano, `walk_stop` e `turn` dão os mesmos deslocamentos, salvo 1 quadro em 100.
+  O movimento do porte no seco é idêntico entre os commits `ac77447` (06/11) e `afe08ac` (24/12) nas nove capturas repetidas.
+
 ## Rampas e tetos inclinados (45°)
 
 - Os tiles 2 e 3 são rampas de 45°. Em `mm_rect_blocked`, o tile 2 bloqueia a
