@@ -32,12 +32,19 @@ FLYWAY_SHARED = {(120, 88, 88): 5, (152, 104, 120): 13}
 # 948C has the grass of the western caves: its lightest metal shares the lilac of the status bar.
 SHAFT_PAL = {5: (3, 2, 2), 6: (1, 1, 2), 7: (0, 1, 1), 9: (2, 3, 2), 10: (1, 2, 1), 11: (3, 4, 3),
              12: (3, 3, 3), 14: (2, 2, 2), 15: (1, 1, 1)}
+# 95FF: blue rock, a purple pillar and green stalks. The purples lean on the lilacs of the status bar.
+MOAT_PAL = {5: (0, 1, 1), 6: (1, 1, 2), 7: (2, 2, 3), 9: (3, 3, 5), 10: (0, 1, 2), 11: (2, 2, 0),
+            12: (2, 3, 1), 14: (2, 1, 2), 15: (2, 2, 2)}
+MOAT_SHARED = {(168, 120, 184): 13, (112, 64, 88): 8, (96, 40, 0): 8, (24, 8, 40): 14, (0, 0, 40): 1,
+               (24, 24, 32): 6, (32, 32, 40): 6, (24, 40, 24): 5, (16, 32, 0): 5, (48, 64, 24): 11,
+               (72, 96, 56): 12, (96, 128, 72): 12, (96, 128, 96): 12}
 ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_5': ('95D4', CRATERIA_PAL, {**CRATERIA_SHARED, (160, 160, 160): 13, (112, 112, 112): 8}),
          'crateria_6': ('98E2', FLYWAY_PAL, FLYWAY_SHARED),
          'crateria_7': ('948C', SHAFT_PAL, {(160, 160, 160): 13,
                                                # The frame of the floor door, below the 32 px of its sprites.
-                                               (216, 168, 184): 13, (152, 104, 120): 8})}
+                                               (216, 168, 184): 13, (152, 104, 120): 8}),
+         'crateria_8': ('95FF', MOAT_PAL, MOAT_SHARED)}
 
 
 def build(name):

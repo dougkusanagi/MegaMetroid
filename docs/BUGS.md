@@ -8,7 +8,7 @@ Impressões de playtest do usuário também entram aqui.
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
-| B6 | baixa | Portas sem sala de destino (oeste da Crateria 3, cinco portas da Crateria 4, leste da Crateria 6, e leste e fundo da Crateria 7) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
+| B6 | baixa | Portas sem sala de destino (oeste da Crateria 3, cinco portas da Crateria 4, leste da Crateria 6, fundo da Crateria 7 e leste da Crateria 8) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
 | B12 | baixa | Com o raio de gelo e o míssil selecionado, um inimigo congelado volta à cor normal (continua parado e sólido): o azul vem da PAL3, que o míssil ocupa | 4.4 | Escolha registrada em `HISTORICO.md`, 4.4 |
 | B13 | baixa | Cores do gelo e da onda, desenho do tiro carregado, largura da onda e escolha dos sons são do porte; falta referência do original | 4.4 | `HISTORICO.md`, 4.4 |
 | B18 | baixa | O Ripper sai marrom-rosado em vez de laranja: a PAL1 da `92FD` não tem entrada livre | 5.2 | ADR 0004 |
@@ -18,3 +18,4 @@ Impressões de playtest do usuário também entram aqui.
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
 | B36 | baixa | O comportamento do Mellow, do Rio, do Sciser e do Kihunter vem do código do original, mas ainda não foi comparado em jogo com ele | B | Disassembly público |
 | B35 | baixa | Na Crateria 7 a câmera segue a Samus pela sala toda. No original, as telas do poço ficam travadas até ela passar pelo bloco; o porte não tem rolagem suave para trocar de zona | B | Grade de rolagem de `8F:94B9` |
+| B37 | média | Falta a água da Crateria 8: no original a superfície fica em y = 176, 16 px abaixo da entrada, e deixa a Samus mais lenta. O porte não tem líquidos (nem desenho, nem física) | B | Efeito `$83:816A` da ROM |

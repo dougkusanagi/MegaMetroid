@@ -10,6 +10,17 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 21:37:17 −03:00 (America/Sao_Paulo) — Sala Crateria 8 (95FF)
+
+### Adicionado
+
+- Nova sala `crateria_8` (`95FF`, 512×512 px), a leste da Crateria 7, lida da ROM original (ADR 0005): poço fundo com um
+  pilar no meio e um tanque de mísseis no topo dele, na posição do original. O pé do pilar tem o bloco que só uma
+  bomba quebra. A água do original ainda não existe no porte, e a porta leste, para a `93FE`, abre sem destino.
+
+Validação: `scripts/test.ps1` e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 8 sessões. O
+smoke entra pela Crateria 7, coleta o tanque, cai até o fundo sem perder quadro e testa a porta leste.
+
 ## 2026-12-24 21:35:49 −03:00 (America/Sao_Paulo) — Arte e sons originais dos inimigos das salas 98E2 e 948C
 
 ### Corrigido

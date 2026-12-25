@@ -111,7 +111,7 @@ static const MmCameraZone crateria_7_camera_zones[] = {
 
 static const RoomDoorDef crateria_7_doors[] = {
     {{0, 96}, ROOM_CRATERIA_5, {192, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0},
-    {{736, 96}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1},
+    {{736, 96}, ROOM_CRATERIA_8, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1},
     {{352, 720}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_UP, 2}
 };
 

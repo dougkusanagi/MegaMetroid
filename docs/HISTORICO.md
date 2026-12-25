@@ -1110,3 +1110,9 @@ ROM (`scripts/extract_original_art.py`) e são remapeadas para a PAL1 de cada sa
 verde do Rio, e a nova `HIVE` na `948C` (fundo `bg-948C.png`). Sons `0x65` e `0x4C` da biblioteca 2. A queda das asas do
 Kihunter segue `$A8:F7DB` e `$A8:F8AD`: arcos de 48 px e 18 ticks, alternados, com a velocidade da tabela `$A0:CBC7`; só o
 segundo arco procura o chão. Capturas: `docs/capturas/2026-12-24-inimigos-arte-original.png`.
+
+**Sala Crateria 8 (`95FF`)** (2026-12-24, Marco B / B6 em parte). 2×2 telas (512×512 px), tileset 0, fundo `B8B4`
+(`bg-93AA`, PAL1), sem inimigos nem travas de câmera no original. Na PAL0 (`MOAT_PAL`), os roxos do pilar usam os lilases do HUD
+e os tons mais escuros dividem entradas vizinhas. O tanque de mísseis (`EEDB`, bloco 14, 9) recebeu o número 10. O bloco
+do tipo 15 no pé do pilar (14, 24) quebra com bomba. A fileira do teto do tipo 14 (blocos do gancho) é só sólida: a arma não existe
+no porte. A água ficou no B37. Capturas: `docs/capturas/2026-12-24-crateria-8.png`.

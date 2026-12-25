@@ -541,23 +541,45 @@ static int room_transitions(Game *g)
     if (g->door_locks[2].state != MM_DOOR_OPEN || g->room != room_get(ROOM_CRATERIA_7) || !g->door_prompt ||
         strcmp(g->door_prompt, "SALA AINDA EM CONSTRUCAO") ||
         mm_pixel(g->player.y) + g->player.hitbox.bottom > g->room->map_height) failed |= 8192;
-    /* Its east door (1) is not built either (95FF). Enter and leave the strip: draw and clear the text. */
+    /* Its east door (1) leads to Crateria 8 (95FF). */
     mm_samus_init(&g->player, 690, 112);
     idle(g, 40);
     if (shoot_door(g, 1) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
     if (g->door_locks[1].state != MM_DOOR_OPEN) failed |= 4096;
+    if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_8)) return failed | 4096;
+    idle(g, 40);
+    if (!room_loaded(g) || mm_pixel(g->player.x) != 24 || !g->player.grounded ||
+        g->door_locks[0].state != MM_DOOR_OPEN || !g->item_sprites[0]) failed |= 4096;
+    /* Onto the pillar: the missile tank, collected once. */
+    mm_samus_init(&g->player, 224, 100);
+    idle(g, 60);
+    if (!mm_item_collected(&g->progress, 10) || g->item_sprites[0]) failed |= 8192;
+    { /* Off the pillar and down to the bottom of the pit, across the room's art, without losing a frame. */
+        u32 missed = 0;
+        for (i = 0; i < 180; ++i) {
+            u32 start = vtimer;
+            game_update(g, (MmInput){.axis = i < 60 ? 1 : 0});
+            SYS_doVBlankProcess();
+            if (vtimer > start + 1) missed += vtimer - start - 1;
+        }
+        if (missed || !g->player.grounded || mm_pixel(g->player.y) < 380) failed |= 16384;
+    }
+    /* The room beyond the east door (93FE) is not built. Enter and leave the strip: draw and clear the text. */
+    mm_samus_init(&g->player, 430, 112);
+    idle(g, 40);
+    if (shoot_door(g, 1) < 0) failed |= 4096;
+    idle(g, MM_DOOR_OPEN_TICKS);
     for (trip = 0; trip < 3; ++trip) {
         for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
-        if (g->room != room_get(ROOM_CRATERIA_7) || !g->door_prompt ||
+        if (g->room != room_get(ROOM_CRATERIA_8) || !g->door_prompt ||
             strcmp(g->door_prompt, "SALA AINDA EM CONSTRUCAO") ||
-            mm_pixel(g->player.x) + g->player.hitbox.right != 768 ||
+            mm_pixel(g->player.x) + g->player.hitbox.right != 512 ||
             VDP_getReg(18) != MM_HUD_MESSAGE_ROW + 1) failed |= 8192;
         idle(g, 130);
         if (g->door_prompt_ticks || !g->door_prompt || VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
-        /* A short step back: further left the floor has 16 px steps, walls when walking, as in the original. */
         for (i = 0; i < 24; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
-        if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_7) ||
+        if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_8) ||
             VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
     }
     /* The enemies of the two shafts, with Samus among them: all drawn, no frame lost. */
