@@ -674,6 +674,36 @@ static void samus_slope_sweep(void) {
     assert(walked >= 70 && !stalls && !floats);
     printf("PASS production Samus slope sweep: %d surfaces, no stalls or floating\n", walked);
 }
+/* The ramps of the Landing Site against the original (walk_right and run_left in tests/reference/super_metroid): where
+   the middle of the body starts and ends, at full speed. Slowed ticks in the wrong place would change the end. */
+static void ramps_as_original(void) {
+    static const struct { int from, feet, side, to, ticks, run; } legs[] = {
+        {302988, 1083, 1, 320764, 28, 0}, {337340, 1179, 1, 432556, 137, 0},
+        {217188, 1179, -1, 170372, 39, MM_RUN_EXTRA_MAX}, {201988, 1211, -1, 111092, 76, MM_RUN_EXTRA_MAX},
+        {113524, 1195, -1, 31140, 70, MM_RUN_EXTRA_MAX},
+    };
+    MmWorld landing = {&real_map_1[0][0], 288, 156, 0, 0};
+    unsigned i;
+    int t;
+    for (i = 0; i < sizeof legs / sizeof *legs; ++i) {
+        MmBody b = {0};
+        MmInput held = {.axis = legs[i].side, .run_held = legs[i].run != 0};
+        int x = mm_pixel(legs[i].from) - 20, y = legs[i].feet - 28;
+        do mm_samus_init(&b, x, y); while (mm_blocked(&landing, &b, x, y--));
+        for (t = 0; t < 200 && !b.grounded; ++t) mm_tick(&landing, &b, idle);
+        assert(b.grounded);
+        b.x = legs[i].from - 20 * MM_UNIT;
+        b.speed = MM_SPEED; b.walking = 1; b.run_extra = legs[i].run; b.facing_left = legs[i].side < 0;
+        b.vx = legs[i].side * (b.speed + b.run_extra);
+        for (t = 0; t < legs[i].ticks; ++t) {
+            mm_tick(&landing, &b, held);
+            assert(b.vx == legs[i].side * (MM_SPEED + legs[i].run)); /* The ramp takes nothing from the speed. */
+        }
+        /* The fixture has 1/256 px, the original 1/65536. */
+        assert(b.x + 20 * MM_UNIT >= legs[i].to - 1 && b.x + 20 * MM_UNIT <= legs[i].to + 1);
+    }
+    puts("PASS ramps: 5 stretches of the Landing Site end where the original does");
+}
 /* A ball crosses a 2-tile tunnel and cannot un-morph inside it. Crouch under a 3-tile ceiling holds. */
 static void tunnels(void) {
     MmBody b;
@@ -2919,7 +2949,7 @@ static void water(void) {
 int main(void) {
     diagonal_controls();
     samus_jump_measure();
-    samus_slope_sweep();
+    samus_slope_sweep(); ramps_as_original();
     samus_hitboxes(); samus_tunnels();
     measured_postures();
     turn_animation();

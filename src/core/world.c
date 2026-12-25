@@ -251,8 +251,43 @@ static int feet_blocked(const MmWorld *w, const MmBody *b, int x, int y, int cle
     return mm_rect_blocked(w, r);
 }
 
+/* Whether the 16x16 block of the original that holds this point is a floor slope. */
+static int slope_block(const MmWorld *w, short x, short y)
+{
+    const unsigned char *cell;
+    x = x >> 4 << 1; y = y >> 4 << 1;
+    if (x < 0 || y < 0 || x + 1 >= w->columns || y + 1 >= w->rows) return 0;
+    cell = w->tiles + y * w->columns + x;
+    if ((unsigned char)(cell[0] - 2) < 2 || (unsigned char)(cell[1] - 2) < 2) return 1;
+    cell += w->columns;
+    return (unsigned char)(cell[0] - 2) < 2 || (unsigned char)(cell[1] - 2) < 2;
+}
+
+/* On the ground, the original moves Samus 3/4 of her speed while the edge she leads with is in a block with a
+   45 degree slope, up or down; the speed itself does not change (docs/FISICA.md). The original stands on slopes with
+   the middle of the body and the port with a corner, up to 5 px higher: when that changes the block, what is under
+   the middle tells which one the original looks at. */
+static int slope_drag(const MmWorld *w, const MmBody *b)
+{
+    short edge, feet, below, middle;
+    int slope;
+    if (!b->samus_hitboxes || !b->grounded || !b->vx || b->vy < 0) return b->vx;
+    edge = mm_pixel(b->x + b->vx) + (b->vx > 0 ? b->hitbox.right - 1 : b->hitbox.left);
+    feet = mm_pixel(b->y) + b->hitbox.bottom;
+    slope = slope_block(w, edge, feet - 1);
+    below = (feet + 4) & ~15;
+    if (below >= feet && slope != slope_block(w, edge, below)) {
+        MmRect r;
+        middle = mm_pixel(b->x) + (b->hitbox.left + b->hitbox.right) / 2;
+        r.left = middle; r.top = feet; r.right = middle + 1; r.bottom = below + 1;
+        if (!mm_rect_blocked(w, r)) slope = !slope;
+    }
+    return slope ? b->vx - b->vx / 4 : b->vx;
+}
+
 void mm_move(const MmWorld *w, MmBody *b)
 {
+    int move = slope_drag(w, b);
     int clear_above = 0;
     int target, p, step, lift, x = mm_pixel(b->x), y = mm_pixel(b->y);
     int was_grounded = b->grounded;
@@ -270,8 +305,8 @@ void mm_move(const MmWorld *w, MmBody *b)
         b->y = hit_y ? p * MM_UNIT : b->y + b->vy;
         y = p;
     }
-    target = mm_pixel(b->x + b->vx);
-    step = b->vx < 0 ? -1 : 1;
+    target = mm_pixel(b->x + move);
+    step = move < 0 ? -1 : 1;
     p = x != target && clear_across(w, b, x, target, y) ? target : x;
     /* On a slope every pixel is tested, up to twice. The body climbs at most a pixel for each one it advances,
        so what is above that, the whole way, is tested once, and each step is left with the feet alone. */
@@ -293,7 +328,7 @@ void mm_move(const MmWorld *w, MmBody *b)
         }
         p += step;
     }
-    b->x = hit_x ? p * MM_UNIT : b->x + b->vx;
+    b->x = hit_x ? p * MM_UNIT : b->x + move;
     x = p;
     target = rising ? y : mm_pixel(b->y + b->vy);
     step = b->vy < 0 ? -1 : 1;
