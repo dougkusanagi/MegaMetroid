@@ -21,6 +21,7 @@ local SETUP = {
   -- Dá a Morph Ball (bit 4 em equipados e coletados) para medir agachar e bola.
   morph = function() w16(0x09A2, r16(0x09A2) | 0x0004); w16(0x09A4, r16(0x09A4) | 0x0004) end,
   -- Dá munição e escolhe o item no HUD (1 = mísseis, 2 = super mísseis).
+  boots = function() w16(0x09A2, r16(0x09A2) | 0x0100); w16(0x09A4, r16(0x09A4) | 0x0100) end,
   missiles = function() w16(0x09C6, 10); w16(0x09CA, 10); w16(0x09D2, 1) end,
   supers = function() w16(0x09C6, 10); w16(0x09CA, 10); w16(0x09D2, 2) end,
 }
@@ -103,6 +104,30 @@ local mash = {}
 for _ = 1, 30 do mash[#mash + 1] = {1, "shot"}; mash[#mash + 1] = {1, ""} end
 SCENARIOS[#SCENARIOS + 1] = {name = "shoot_mash", steps = after_prep(table.unpack(mash))}
 
+-- Água: o chão plano do Landing Site com a superfície forçada em `level` (o tipo de efeito 6 e $195E são tudo
+-- o que a física e as animações da Samus consultam), a partir do quadro `from`, para a corrida até o chão plano
+-- acontecer no seco. 900 cobre a Samus inteira; os pés ficam em y 1232.
+local function water(name, level, setup, steps, from)
+  SCENARIOS[#SCENARIOS + 1] = {name = "water_" .. name, water = level, from = from or 216, setup = setup, steps = steps}
+end
+water("walk_right", 900, nil, after_prep({150, "right"}))
+water("walk_stop", 900, nil, after_prep({60, "left"}, {60, ""}))
+water("run_left", 900, nil, after_prep({150, "left run"}))
+water("walk_turn", 900, nil, after_prep({60, "right"}, {60, "left"}, {40, ""}))
+water("jump_stand", 900, nil, after_prep({200, "jump"}))
+water("jump_tap", 900, nil, after_prep({12, "jump"}, {80, ""}))
+water("jump_reverse", 900, nil, after_prep({12, "jump"}, {40, "right jump"}, {40, "left jump"}, {60, "jump"}))
+water("walk_spin", 900, nil, after_prep({60, "right"}, {150, "right jump"}))
+water("spin_reverse", 900, nil, after_prep({40, "right"}, {40, "right jump"}, {110, "left jump"}))
+water("crouch_morph", 900, "morph", after_prep({1, "down"}, {40, ""}, {1, "down"}, {40, ""}, {1, "up"}, {40, ""}, {1, "up"}, {40, ""}))
+water("morph_roll", 900, "morph", after_prep({1, "down"}, {20, ""}, {1, "down"}, {40, ""}, {150, "left"}, {30, ""}, {30, "right"}))
+water("wall_open", 100, nil, {{300, "left run"}, {15, "right"}, {10, "left"}, {14, "left jump"}, {2, "right"}, {80, "right jump"}}, 339)
+water("high_jump", 900, "boots", after_prep({240, "jump"}))
+-- A superfície na altura do peito: o pulo sai da água e volta para ela.
+water("surface_jump", 1205, nil, after_prep({160, "jump"}))
+water("surface_spin", 1205, nil, after_prep({20, "right"}, {120, "right jump"}))
+water("ledge_fall", 1000, nil, {{120, "right"}}, 1)
+
 local scenario_index = 0
 local frame = 0
 local inputs = {}
@@ -127,7 +152,8 @@ end
 
 local function next_scenario()
   repeat scenario_index = scenario_index + 1
-  until scenario_index > #SCENARIOS or not ONLY or SCENARIOS[scenario_index].name == ONLY
+  until scenario_index > #SCENARIOS or not ONLY or SCENARIOS[scenario_index].name == ONLY or
+        (ONLY:sub(-1) == "*" and SCENARIOS[scenario_index].name:sub(1, #ONLY - 1) == ONLY:sub(1, -2))
   if scenario_index > #SCENARIOS then
     out:close()
     emu.stop(0)
@@ -154,9 +180,11 @@ local MAP = {left = "left", right = "right", up = "up", down = "down", jump = "a
 emu.addEventCallback(function()
   if pending_load or frame < 0 then return end
   -- Keep the room intact; relocate the spinning Samus to a wall without the old low ceiling.
-  if SCENARIOS[scenario_index].name == "wall_open" and frame == 339 then
+  if SCENARIOS[scenario_index].name:find("wall_open") and frame == 339 then
     w16(0x0AF6, 629); w16(0x0AFA, 720); w16(0x0B2E, 0); w16(0x0B2C, 0)
   end
+  local level = SCENARIOS[scenario_index].water
+  if level and frame + 1 >= SCENARIOS[scenario_index].from then w16(0x196E, 6); w16(0x195E, level); w16(0x1978, level); w16(0x197E, 1) end
   local pad = {a = false, b = false, x = false, y = false, l = false, r = false,
                up = false, down = false, left = false, right = false, start = false, select = false}
   for word in buttons_for(frame + 1):gmatch("%a+") do pad[MAP[word]] = true end

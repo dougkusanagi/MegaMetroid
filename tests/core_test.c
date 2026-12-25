@@ -22,6 +22,7 @@
 #include "out/sm_missiles.h"
 #include "out/sm_wall.h"
 #include "out/sm_moonwalk.h"
+#include "out/sm_water.h"
 
 static unsigned char tiles[64 * 32];
 static MmWorld world = {tiles, 64, 32, 0, 0};
@@ -2813,6 +2814,95 @@ static void saves(void)
     puts("PASS saves: round trip, damaged copies refused, newest copy found across the wrap");
 }
 
+/* Replays the buttons of a trace of the original on flat ground and follows Samus's centre tick by tick.
+   Up to 1/64 px apart: an unmeasured fraction is left at the end of a slide. */
+static void water_trace(const char *name, const WaterSample *trace, int count, int above_feet, int high_jump) {
+    static unsigned char pool[256 * 64];
+    MmWorld w = {pool, 256, 64, 0, 0};
+    MmBody b;
+    int i, x, y, before = 0;
+    for (i = 0; i < 256 * 64; ++i) pool[i] = i < 256 * 40;
+    mm_samus_init(&b, 900, 320 - 48); b.can_morph = 1;
+    if (high_jump) b.jump_speed = MM_HIGH_JUMP;
+    for (i = 0; i < 8; ++i) mm_tick(&w, &b, idle);
+    assert(b.grounded && !b.wet);
+    w.water = (short)(320 - above_feet);
+    x = b.x; y = b.y + (b.hitbox.top + b.hitbox.bottom) * 128;
+    for (i = 0; i < count; ++i) {
+        int held = trace[i].buttons, pressed = held & ~before, dx, dy;
+        MmInput in = {0};
+        before = held;
+        in.axis = (short)((held >> 1 & 1) - (held & 1)); in.aim_y = (short)((held >> 3 & 1) - (held >> 2 & 1));
+        in.up_pressed = pressed >> 2 & 1; in.down_pressed = pressed >> 3 & 1;
+        in.jump_held = held >> 4 & 1; in.jump_pressed = pressed >> 4 & 1; in.run_held = held >> 5 & 1;
+        mm_tick(&w, &b, in);
+        dx = b.x - x; dy = b.y + (b.hitbox.top + b.hitbox.bottom) * 128 - y;
+        /* The original records the tick she lands on before it puts her back on the floor. */
+        if (abs(dx - trace[i].dx) > 4 || (abs(dy - trace[i].dy) > 4 && !b.grounded)) {
+            fprintf(stderr, "%s, tick %d: %d %d, Super Metroid %d %d\n", name, i, dx, dy, trace[i].dx, trace[i].dy);
+            assert(0);
+        }
+    }
+}
+#define WATER_TRACE(name, count, feet, high) water_trace(#name, reference_water_##name, count, feet, high)
+#define WATER_COUNT(name) (int)(sizeof reference_water_##name / sizeof *reference_water_##name)
+static void water(void) {
+    MmWorld pool = {tiles, 64, 32, 0, 0};
+    MmBody b;
+    MmHealth h;
+    MmInput left_jump = {.axis = -1, .jump_pressed = 1, .jump_held = 1}, left = {.axis = -1, .jump_held = 1};
+    int i, down;
+    /* The first three meet a wall or a slope of the room they were measured in after these ticks. */
+    WATER_TRACE(walk_right, 140, 300, 0); WATER_TRACE(run_left, 126, 300, 0); WATER_TRACE(walk_spin, 134, 300, 0);
+    WATER_TRACE(walk_stop, WATER_COUNT(walk_stop), 300, 0); WATER_TRACE(walk_turn, WATER_COUNT(walk_turn), 300, 0);
+    WATER_TRACE(jump_stand, WATER_COUNT(jump_stand), 300, 0); WATER_TRACE(jump_tap, WATER_COUNT(jump_tap), 300, 0);
+    WATER_TRACE(jump_reverse, WATER_COUNT(jump_reverse), 300, 0);
+    WATER_TRACE(spin_reverse, WATER_COUNT(spin_reverse), 300, 0);
+    WATER_TRACE(crouch_morph, WATER_COUNT(crouch_morph), 300, 0);
+    WATER_TRACE(high_jump, WATER_COUNT(high_jump), 300, 1);
+    WATER_TRACE(surface_jump, WATER_COUNT(surface_jump), 28, 0); /* In and out of the water. */
+    WATER_TRACE(surface_spin, WATER_COUNT(surface_spin), 28, 0);
+
+    /* The kick off a wall barely rises: 0.25 px a tick (water_wall_open). */
+    reset();
+    for (i = 0; i < 32; ++i) tiles[i * 64 + 40] = 0;
+    pool.water = 1;
+    mm_samus_init(&b, 40 * 8 - 25, 100);
+    b.grounded = 0; b.spin_jumping = 1; b.pose = MM_POSE_SPIN;
+    mm_tick(&pool, &b, left_jump);
+    assert(b.wet && b.submerged && b.pose == MM_POSE_WALL_KICK && b.vy == -MM_WATER_WALL_JUMP);
+    for (i = 0; b.vy < 0; ++i) { mm_tick(&pool, &b, left); assert(b.pose == MM_POSE_WALL_KICK); }
+    assert(i == 8);
+
+    /* The Space Jump needs the head out of the water, and there it takes a slower fall. */
+    b.can_space_jump = 1; b.vy = MM_SPACE_JUMP_MIN;
+    mm_tick(&pool, &b, left_jump); assert(!b.space_jumped);
+    pool.water = (short)(mm_pixel(b.y) + b.hitbox.bottom - 8); b.vy = MM_WATER_SPACE_JUMP_MIN;
+    mm_tick(&pool, &b, left_jump); assert(b.wet && !b.submerged && b.space_jumped);
+    pool.water = 0; b.vy = MM_WATER_SPACE_JUMP_MIN;
+    mm_tick(&pool, &b, left_jump); assert(!b.wet && !b.space_jumped);
+
+    /* Dry again above the surface, and a hit or a blast throws her less under it. */
+    pool.water = 200;
+    mm_samus_init(&b, 100, 40); mm_tick(&pool, &b, idle); assert(!b.wet && b.vy == MM_GRAVITY);
+    mm_samus_init(&b, 100, 180); mm_tick(&pool, &b, idle); assert(b.wet && b.submerged == 0 && b.vy == MM_WATER_GRAVITY);
+    mm_health_init(&h); mm_health_hit(&h, &b, 5, 0); assert(b.vy == -MM_WATER_KNOCKBACK);
+    mm_body_bomb_jump(&b, 0); assert(b.vy == -MM_WATER_BOMB_JUMP);
+
+    /* A ball rolls up to the walking speed. */
+    reset(); floor_at(20); pool.water = 1;
+    mm_samus_init(&b, 60, 160 - 48); b.can_morph = 1;
+    for (i = 0; i < 8; ++i) mm_tick(&pool, &b, idle);
+    for (down = 0; down < 2; ++down) {
+        mm_tick(&pool, &b, (MmInput){.aim_y = 1, .down_pressed = 1});
+        for (i = 0; i < 20; ++i) mm_tick(&pool, &b, idle);
+    }
+    assert(b.ball);
+    for (i = 0; i < 127; ++i) mm_tick(&pool, &b, (MmInput){.axis = 1});
+    assert(b.vx == MM_WATER_SNAP - MM_WATER_ACCEL);
+    mm_tick(&pool, &b, (MmInput){.axis = 1}); assert(b.vx == MM_SPEED);
+}
+
 int main(void) {
     diagonal_controls();
     samus_jump_measure();
@@ -2828,6 +2918,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

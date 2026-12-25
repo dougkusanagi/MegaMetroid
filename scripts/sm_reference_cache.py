@@ -225,6 +225,21 @@ def check():
         beam_header += f'static const int reference_{name}[][2] = {{\n'
         beam_header += ''.join(f'    {{{x}, {y}}},\n' for x, y in vectors) + '};\n'
     (out / 'sm_beams.h').write_text(beam_header)
+    # The water traces, for the host tests to replay: buttons and the way gone since the water rose.
+    water_header = '/* {left 1, right 2, up 4, down 8, jump 16, run 32; dx, dy of the centre in 1/256 px; original pose}. */\n'
+    water_header += 'typedef struct { short buttons; int dx, dy; short pose; } WaterSample;\n'
+    bits = {'left': 1, 'right': 2, 'up': 4, 'down': 8, 'jump': 16, 'run': 32}
+    place = lambda r, axis: int(r[axis]) * 256 + int(r[axis + 'sub']) // 256
+    for name in sorted(n for n in manifest['scenarios'] if n.startswith('water_')):
+        rows = list(csv.DictReader(io.StringIO(gzip.decompress((DEST / (name + '.csv.gz')).read_bytes()).decode())))
+        if name in ('water_wall_open', 'water_ledge_fall'): continue # Not on flat ground.
+        start = rows[214]
+        water_header += f'static const WaterSample reference_{name}[] = {{\n'
+        for r in rows[215:]:
+            water_header += '    {%d, %d, %d, 0x%02X},\n' % (sum(bits[b] for b in r['buttons'].split('+') if b),
+                place(r, 'x') - place(start, 'x'), place(r, 'y') - place(start, 'y'), int(r['pose']))
+        water_header += '};\n'
+    (out / 'sm_water.h').write_text(water_header)
     missile_header = '/* Exact Q8.8 missile velocities sampled from original RAM, first 16 live frames. */\n'
     for name, vectors in sorted(missile_vectors.items()):
         missile_header += f'static const int reference_{name}[][2] = {{\n'

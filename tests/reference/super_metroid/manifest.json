@@ -6016,6 +6016,1332 @@
         "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72",
         "state_sha256": "19fc0e06e192cf66662e18b9853de096065b950092ee02fed3b005329bd1366c"
       }
+    },
+    "water_crouch_morph": {
+      "file": "water_crouch_morph.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 379,
+      "csv_sha256": "7704c5a296ee55bc20e3046ef0dc9c29aa85904fe4e94ff51c5a2e0cefab9d10",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 69
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "1D",
+          "x": 5,
+          "y": 7,
+          "samples": 29
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "27",
+          "x": 5,
+          "y": 16,
+          "samples": 64
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "35",
+          "x": 5,
+          "y": 16,
+          "samples": 6
+        },
+        {
+          "pose": "37",
+          "x": 5,
+          "y": 7,
+          "samples": 12
+        },
+        {
+          "pose": "3B",
+          "x": 5,
+          "y": 16,
+          "samples": 1
+        },
+        {
+          "pose": "3B",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "3D",
+          "x": 5,
+          "y": 7,
+          "samples": 1
+        },
+        {
+          "pose": "3D",
+          "x": 5,
+          "y": 16,
+          "samples": 11
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_high_jump": {
+      "file": "water_high_jump.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 455,
+      "csv_sha256": "4129ef36fbd59f70ac1ccd9f97855dda3141cc25f7444814eca5257a3b81c0b2",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 94
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 19,
+          "samples": 3
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4D",
+          "x": 5,
+          "y": 19,
+          "samples": 163
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 2
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 21,
+          "samples": 12
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_jump_reverse": {
+      "file": "water_jump_reverse.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 367,
+      "csv_sha256": "09f7d05628e2ceb885f2f375114fffa175c03ae752acb96af7dbffa284bbc0b2",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "02",
+          "x": 5,
+          "y": 21,
+          "samples": 19
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "2F",
+          "x": 5,
+          "y": 19,
+          "samples": 15
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 19,
+          "samples": 3
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4D",
+          "x": 5,
+          "y": 19,
+          "samples": 8
+        },
+        {
+          "pose": "4E",
+          "x": 5,
+          "y": 19,
+          "samples": 28
+        },
+        {
+          "pose": "51",
+          "x": 5,
+          "y": 19,
+          "samples": 40
+        },
+        {
+          "pose": "52",
+          "x": 5,
+          "y": 19,
+          "samples": 25
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        },
+        {
+          "pose": "A5",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        },
+        {
+          "pose": "A5",
+          "x": 5,
+          "y": 21,
+          "samples": 12
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_jump_stand": {
+      "file": "water_jump_stand.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 415,
+      "csv_sha256": "d9eb7caa0831a9358218e7345f460db69381c0a517f58d916bf0c693237f1188",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 101
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 19,
+          "samples": 3
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4D",
+          "x": 5,
+          "y": 19,
+          "samples": 116
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 2
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 21,
+          "samples": 12
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_jump_tap": {
+      "file": "water_jump_tap.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 307,
+      "csv_sha256": "3a5a5fba066ea6c7e1028bce84b6df2f485c4f8b21589ab0e3f10744e4aac0c9",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 71
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 19,
+          "samples": 3
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4D",
+          "x": 5,
+          "y": 19,
+          "samples": 38
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 2
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 21,
+          "samples": 12
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_ledge_fall": {
+      "file": "water_ledge_fall.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 120,
+      "csv_sha256": "6421709f5636aa5962f49eecedfda93b76b96c339df53ab3c894a6fb00021234",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 104
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 14
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_morph_roll": {
+      "file": "water_morph_roll.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 487,
+      "csv_sha256": "a9e6ded2f1b248130848c578a9422c661f704dfd3e811fae68957f846106b463",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "1D",
+          "x": 5,
+          "y": 7,
+          "samples": 29
+        },
+        {
+          "pose": "1E",
+          "x": 5,
+          "y": 7,
+          "samples": 30
+        },
+        {
+          "pose": "1F",
+          "x": 5,
+          "y": 7,
+          "samples": 150
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "27",
+          "x": 5,
+          "y": 16,
+          "samples": 15
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "35",
+          "x": 5,
+          "y": 16,
+          "samples": 6
+        },
+        {
+          "pose": "37",
+          "x": 5,
+          "y": 7,
+          "samples": 12
+        },
+        {
+          "pose": "41",
+          "x": 5,
+          "y": 7,
+          "samples": 30
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_run_left": {
+      "file": "water_run_left.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 365,
+      "csv_sha256": "807452e52f74d95f0885905c9d4114606d8fa612ced96a5d1b916744b6f98471",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "02",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "0A",
+          "x": 5,
+          "y": 21,
+          "samples": 134
+        },
+        {
+          "pose": "25",
+          "x": 5,
+          "y": 21,
+          "samples": 15
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_spin_reverse": {
+      "file": "water_spin_reverse.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 405,
+      "csv_sha256": "45631b520b2c521bf5bd7e23e4e6c2522704c0960d7fdf29156cd22cef093949",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 180
+        },
+        {
+          "pose": "0A",
+          "x": 5,
+          "y": 21,
+          "samples": 30
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 12,
+          "samples": 39
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "1A",
+          "x": 5,
+          "y": 12,
+          "samples": 79
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        },
+        {
+          "pose": "A7",
+          "x": 5,
+          "y": 12,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_surface_jump": {
+      "file": "water_surface_jump.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 375,
+      "csv_sha256": "b8b473ad67740fc8231532a60463121ebeb7d2f97b6c6c9bc90c649064f5ac9f",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 120
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 19,
+          "samples": 3
+        },
+        {
+          "pose": "4B",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "4D",
+          "x": 5,
+          "y": 19,
+          "samples": 57
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 2
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 21,
+          "samples": 12
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_surface_spin": {
+      "file": "water_surface_spin.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 355,
+      "csv_sha256": "d2c078033907f54bea8950ccf0a7106092489a3de888bc08338acf5913c71e46",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 226
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 12,
+          "samples": 52
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        },
+        {
+          "pose": "A6",
+          "x": 5,
+          "y": 12,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_walk_right": {
+      "file": "water_walk_right.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 365,
+      "csv_sha256": "b46a49dd6f4234521300d1aad76c25c4228dfcd153c15fcd6999a9743c1944c9",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 280
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "89",
+          "x": 5,
+          "y": 21,
+          "samples": 10
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_walk_spin": {
+      "file": "water_walk_spin.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 425,
+      "csv_sha256": "1b88329626cf57e09f8f34273bec8995e9d232d32b147f2edd85edcbcbeeaddd",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 200
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 12,
+          "samples": 118
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "89",
+          "x": 5,
+          "y": 21,
+          "samples": 30
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        },
+        {
+          "pose": "A6",
+          "x": 5,
+          "y": 12,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_walk_stop": {
+      "file": "water_walk_stop.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 335,
+      "csv_sha256": "ed88aeef02d283d1a179ce112ce211897366f57727cb30bb0a0a7e876750ed6a",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "02",
+          "x": 5,
+          "y": 21,
+          "samples": 38
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 140
+        },
+        {
+          "pose": "0A",
+          "x": 5,
+          "y": 21,
+          "samples": 67
+        },
+        {
+          "pose": "25",
+          "x": 5,
+          "y": 21,
+          "samples": 15
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_walk_turn": {
+      "file": "water_walk_turn.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 375,
+      "csv_sha256": "8aa0f317f0e3192944e49d60a52ee28246e9c7070821c32a89eb4e97a721d2ab",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 34
+        },
+        {
+          "pose": "02",
+          "x": 5,
+          "y": 21,
+          "samples": 18
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 200
+        },
+        {
+          "pose": "0A",
+          "x": 5,
+          "y": 21,
+          "samples": 67
+        },
+        {
+          "pose": "25",
+          "x": 5,
+          "y": 21,
+          "samples": 15
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 5
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 19,
+          "samples": 33
+        },
+        {
+          "pose": "29",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "A4",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
+    },
+    "water_wall_open": {
+      "file": "water_wall_open.csv.gz",
+      "saved_at": "2026-12-24T21:59:23-03:00",
+      "rows": 421,
+      "csv_sha256": "4f6574cda5793304de86836971ac8097c0b0b3ecc5637774080bd7945fb38e39",
+      "last_committed_script_before_saved_at": "e9236a981cdd011d438398c9ca4649db3d1db1aa",
+      "source_file": "all.csv",
+      "observed_radii": [
+        {
+          "pose": "01",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "02",
+          "x": 5,
+          "y": 21,
+          "samples": 2
+        },
+        {
+          "pose": "09",
+          "x": 5,
+          "y": 21,
+          "samples": 8
+        },
+        {
+          "pose": "0A",
+          "x": 5,
+          "y": 21,
+          "samples": 245
+        },
+        {
+          "pose": "19",
+          "x": 5,
+          "y": 12,
+          "samples": 2
+        },
+        {
+          "pose": "1A",
+          "x": 5,
+          "y": 12,
+          "samples": 13
+        },
+        {
+          "pose": "1A",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "25",
+          "x": 5,
+          "y": 21,
+          "samples": 11
+        },
+        {
+          "pose": "25",
+          "x": 5,
+          "y": 24,
+          "samples": 1
+        },
+        {
+          "pose": "26",
+          "x": 5,
+          "y": 21,
+          "samples": 6
+        },
+        {
+          "pose": "2A",
+          "x": 5,
+          "y": 19,
+          "samples": 28
+        },
+        {
+          "pose": "2A",
+          "x": 5,
+          "y": 21,
+          "samples": 1
+        },
+        {
+          "pose": "83",
+          "x": 5,
+          "y": 12,
+          "samples": 1
+        },
+        {
+          "pose": "83",
+          "x": 5,
+          "y": 19,
+          "samples": 79
+        },
+        {
+          "pose": "8A",
+          "x": 5,
+          "y": 21,
+          "samples": 21
+        },
+        {
+          "pose": "A5",
+          "x": 5,
+          "y": 19,
+          "samples": 1
+        }
+      ],
+      "capture_reference": {
+        "script_sha256": "c798d3701b4de034555a77e98a3a8f015d9c45e726ae99e85a372a6267a88a71",
+        "state_sha256": "329d7ae2c55cd366035f827b651677e0b548fc4d8c90686ac7ab92259dd0190b",
+        "rom_sha256": "12b77c4bc9c1832cee8881244659065ee1d84c70c3d29e6eaf92e6798cc2ca72"
+      }
     }
   },
   "reference": {

@@ -115,6 +115,7 @@ void mm_body_init(MmBody *b, int x, int y, MmRect hitbox)
     b->vx = b->vy = 0; b->hitbox = hitbox;
     b->grounded = b->facing_left = b->jumped = 0;
     b->speed = b->run_extra = b->turn = b->slide = b->walking = b->falling = 0;
+    b->wet = b->submerged = b->hang = b->back = 0;
     b->turn_pose_ticks = b->turn_pose_left = 0;
     b->moonwalk_enabled = b->moonwalk_ticks = b->moonwalk_jump = 0;
     b->can_space_jump = b->space_jumped = 0;
@@ -356,20 +357,21 @@ static MmPose looping_pose(const MmBody *b)
    body leaves the ground or, for the standing landing and the stand-up, when it starts walking. */
 static void update_pose(MmBody *b, int was_grounded, int was_crouching, int was_ball)
 {
+    short drag = b->wet ? MM_WATER_FRAME_TICKS : 0;
     /* A body from mm_body_init has GROUND as its pose, so its first tick is not a landing. */
     if (b->grounded && !was_grounded && !b->ball && b->pose != MM_POSE_GROUND) {
         b->pose = b->spin_jumping ? MM_POSE_SPIN_LAND : MM_POSE_LAND;
-        b->pose_timer = b->spin_jumping ? MM_SPIN_LAND_TICKS : MM_LAND_TICKS;
+        b->pose_timer = b->spin_jumping ? MM_SPIN_LAND_TICKS : MM_LAND_TICKS + 2 * drag;
     }
     if (b->grounded && b->crouching && !was_crouching) {
-        b->pose = MM_POSE_CROUCH_DOWN; b->pose_timer = MM_CROUCH_DOWN_TICKS;
+        b->pose = MM_POSE_CROUCH_DOWN; b->pose_timer = MM_CROUCH_DOWN_TICKS + drag;
     }
     if (b->grounded && !b->crouching && was_crouching) {
-        b->pose = MM_POSE_STAND_UP; b->pose_timer = MM_STAND_UP_TICKS;
+        b->pose = MM_POSE_STAND_UP; b->pose_timer = MM_STAND_UP_TICKS + drag;
     }
     /* After the crouch checks: morphing from a crouch curls up instead of standing up. */
-    if (b->ball && !was_ball) { b->pose = MM_POSE_MORPH; b->pose_timer = MM_MORPH_TICKS; }
-    if (!b->ball && was_ball) { b->pose = MM_POSE_UNMORPH; b->pose_timer = MM_UNMORPH_TICKS; }
+    if (b->ball && !was_ball) { b->pose = MM_POSE_MORPH; b->pose_timer = MM_MORPH_TICKS + 2 * drag; }
+    if (!b->ball && was_ball) { b->pose = MM_POSE_UNMORPH; b->pose_timer = MM_UNMORPH_TICKS + 2 * drag; }
     if (b->pose == MM_POSE_LAND && b->vx) b->pose_timer = 0;
     if (b->pose == MM_POSE_STAND_UP && b->vx) b->pose_timer = 0;
     if (!b->grounded && (b->pose == MM_POSE_LAND || b->pose == MM_POSE_SPIN_LAND ||
@@ -385,26 +387,27 @@ static int max_int(int a, int b) { return a > b ? a : b; }
    Fall pose 29/2A is reserved for walking off a ledge. */
 static void update_jump_animation(MmBody *b)
 {
+    short drag = b->wet ? MM_WATER_FRAME_TICKS : 0;
     if (b->pose == MM_POSE_WALL_KICK) {
         if (!b->jumped && !--b->jump_frame_ticks) {
             if (b->jump_frame == 0) {
-                b->jump_frame = 1; b->jump_frame_ticks = MM_WALL_KICK_START_TICKS;
+                b->jump_frame = 1; b->jump_frame_ticks = MM_WALL_KICK_START_TICKS + drag;
             } else {
                 b->jump_frame = b->jump_frame == 1 || b->jump_frame == 10 ? 3 : b->jump_frame + 1;
-                b->jump_frame_ticks = b->jump_frame & 1 ? 3 : 2;
+                b->jump_frame_ticks = (b->jump_frame & 1 ? 3 : 2) + drag;
             }
         }
         return;
     }
     if (b->grounded || b->takeoff || b->spin_jumping || b->pose == MM_POSE_TAKEOFF) {
-        b->jump_frame = 0; b->jump_frame_ticks = 3;
+        b->jump_frame = 0; b->jump_frame_ticks = 3 + drag;
     } else if (b->vy <= 0) {
         if (b->jump_frame_ticks) --b->jump_frame_ticks;
         else b->jump_frame = 1;
     } else if (b->jump_frame < 2) {
-        b->jump_frame = 2; b->jump_frame_ticks = 4;
+        b->jump_frame = 2; b->jump_frame_ticks = 4 + drag;
     } else if (b->jump_frame < 5 && !--b->jump_frame_ticks) {
-        ++b->jump_frame; b->jump_frame_ticks = 4;
+        ++b->jump_frame; b->jump_frame_ticks = 4 + drag;
     }
 }
 
@@ -413,6 +416,7 @@ static void update_jump_animation(MmBody *b)
 static void steer(MmBody *b, int direction, int run_held)
 {
     int facing = b->facing_left ? -1 : 1, nudge = 0, moved;
+    short decel = b->wet ? MM_WATER_DECEL : MM_DECEL;
     if (b->takeoff && !b->spin_jumping) {
         /* A standing jump holds still through its takeoff; a spin takes off at the walking speed. */
         b->speed = b->run_extra = b->turn = b->slide = b->walking = 0;
@@ -424,7 +428,15 @@ static void steer(MmBody *b, int direction, int run_held)
            faces the new way. A spin turns there; a turn on the ground or in a normal jump or fall lasts
            MM_TURN_TICKS in all and only wobbles the new way for the rest, 0.75 px every other tick. */
         if (!b->turned) {
-            b->speed = max_int(0, b->speed - MM_DECEL); b->run_extra = 0;
+            b->speed = max_int(0, b->speed - decel); b->run_extra = 0;
+            if (b->turn == 1 && b->speed) {
+                /* Under water the turn ends before the body stops: its last tick still moves the old way. In the
+                   air the speed left then counts for the new one. */
+                b->vx = b->facing_left ? -b->speed : b->speed;
+                b->facing_left = !b->facing_left; b->turn = b->walking = 0; b->turned = 1;
+                if (b->grounded) b->speed = 0;
+                return;
+            }
             if (!b->speed) {
                 b->turned = 1; b->facing_left = !b->facing_left;
                 if (b->spin_jumping) b->turn = 1;
@@ -434,13 +446,31 @@ static void steer(MmBody *b, int direction, int run_held)
         b->vx = b->facing_left ? -b->speed : b->speed;
         return;
     }
+    /* A spin that reverses under water faces the new way at once, but takes long to stop going the old one. */
+    if (!b->spin_jumping) b->back = 0;
+    if (b->back && direction != -facing) {
+        /* Two ticks at rest before it goes the new way; the 1 is the first of them. */
+        b->back = b->back > decel ? b->back - decel : b->back > 1;
+        b->vx = -facing * b->back;
+        return;
+    }
+    if (b->wet && b->spin_jumping && !b->takeoff && !b->turn && direction == -facing && (b->back || b->speed)) {
+        b->facing_left = !b->facing_left;
+        facing = -facing;
+        if (b->back) { b->speed = b->back; b->back = 0; } /* Reversed again: it still moves that way. */
+        else {
+            b->back = b->speed + b->run_extra; b->speed = b->run_extra = 0; /* This tick still steers the old way. */
+            b->vx = -facing * b->back;
+            return;
+        }
+    }
     if (direction == -facing && !b->ball && !(b->grounded && b->crouching) &&
         (b->speed || b->run_extra || !b->spin_jumping)) {
         /* The tick the opposite way is pressed still steers the old way, as the original does; a body at
            rest on the ground stays put. A spin at rest just faces the new way. */
-        b->turn = MM_TURN_TICKS - 1; b->turned = b->slide = 0;
+        b->turn = MM_TURN_TICKS - 1 + (b->wet ? 3 * MM_WATER_FRAME_TICKS : 0); b->turned = b->slide = 0;
         if (!b->spin_jumping) {
-            b->turn_pose_ticks = MM_TURN_POSE_TICKS;
+            b->turn_pose_ticks = MM_TURN_POSE_TICKS + (b->wet ? 3 * MM_WATER_FRAME_TICKS : 0);
             b->turn_pose_left = b->facing_left;
         }
         direction = b->grounded && !b->walking ? 0 : facing;
@@ -448,13 +478,16 @@ static void steer(MmBody *b, int direction, int run_held)
     if (b->grounded && !b->ball) {
         if (b->crouching || !direction) {
             /* Letting go slides on, slowing down, with one extra pixel a tick, as the original does. */
-            if (b->walking && b->speed) b->slide = 1;
+            if (b->walking && b->speed) {
+                b->slide = 1;
+                if (b->wet) b->speed += MM_WATER_ACCEL; /* That tick still speeds up. */
+            }
             b->walking = b->run_extra = 0;
             if (b->slide) {
                 /* The slide moves at the speed it had, then slows down for the next tick. A spin
                    jump from a slide takes off at that speed, without the extra pixel. */
                 b->vx = facing * (b->speed + (b->takeoff ? 0 : MM_UNIT));
-                if (b->speed) b->speed = max_int(0, b->speed - MM_DECEL);
+                if (b->speed) b->speed = max_int(0, b->speed - decel);
                 else b->slide = 0;
                 return;
             }
@@ -462,6 +495,9 @@ static void steer(MmBody *b, int direction, int run_held)
         } else if (!b->walking) {
             /* The first step from rest moves one pixel, then the walk accelerates from rest. */
             b->walking = 1; b->slide = b->speed = 0; nudge = MM_UNIT;
+        } else if (b->wet) {
+            b->speed = b->speed + MM_WATER_ACCEL >= MM_WATER_SNAP ? MM_SPEED : b->speed + MM_WATER_ACCEL;
+            if (!run_held) b->run_extra = 0; /* The dash does not grow, but keeps what it had. */
         } else {
             b->speed += MM_WALK_ACCEL;
             if (b->speed > MM_WALK_SNAP) b->speed = MM_SPEED;
@@ -473,21 +509,24 @@ static void steer(MmBody *b, int direction, int run_held)
         if (!direction) b->speed = 0;
         else {
             if (direction != facing) { b->facing_left = direction < 0; b->speed = 0; }
-            b->speed = b->speed >= MM_BALL_SPEED ? MM_BALL_SPEED : b->speed + MM_AIR_ACCEL;
+            if (b->wet) b->speed = b->speed + MM_WATER_ACCEL >= MM_WATER_SNAP ? MM_SPEED : b->speed + MM_WATER_ACCEL;
+            else b->speed = b->speed >= MM_BALL_SPEED ? MM_BALL_SPEED : b->speed + MM_AIR_ACCEL;
         }
     } else {
         int max = b->spin_jumping ? MM_SPIN_AIR_SPEED : b->falling || b->ball ? MM_FALL_AIR_SPEED : MM_JUMP_AIR_SPEED;
+        if (b->ball && b->wet) max = MM_WATER_BALL_AIR_SPEED;
         b->slide = b->walking = 0;
         if (!direction && !b->spin_jumping) {
             /* A jump or a fall stops when the direction is let go; a spin carries on as if held. */
             b->speed = b->run_extra = 0;
         } else if (direction && direction != facing && (b->speed || b->run_extra)) {
             /* A ball in the air does not turn around: it slows down, then rolls the new way. */
-            b->speed = max_int(0, b->speed - MM_DECEL); b->run_extra = 0;
+            b->speed = max_int(0, b->speed - decel); b->run_extra = 0;
         } else {
             if (direction) b->facing_left = direction < 0;
             /* A fall alternates 1 and 1.75 px a tick: the original caps it before adding. */
-            if (b->falling || b->ball) b->speed = b->speed > max ? max : b->speed + MM_AIR_ACCEL;
+            if (b->ball && b->wet) b->speed = min_int(b->speed + MM_WATER_ACCEL, max);
+            else if (b->falling || b->ball) b->speed = b->speed > max ? max : b->speed + MM_AIR_ACCEL;
             else b->speed = min_int(b->speed + MM_AIR_ACCEL, max);
         }
     }
@@ -520,13 +559,29 @@ static void steer_moonwalk(MmBody *b, int direction, MmInput input)
    keeps the speed and its direction apart, and a fall stops accelerating once it reaches MM_MAX_FALL. */
 static void fall(MmBody *b)
 {
-    if (b->vy < 0 && b->vy + MM_GRAVITY > 0) b->vy = 0;
-    else if (b->vy < MM_MAX_FALL) b->vy += MM_GRAVITY;
+    short gravity = b->wet ? MM_WATER_GRAVITY : MM_GRAVITY;
+    if (b->hang) { b->hang = 0; return; }
+    if (b->vy < 0 && b->vy + gravity >= 0) {
+        b->hang = b->vy + gravity == 0; /* Coming exactly to rest, it turns around a tick later: always so under water. */
+        b->vy = 0;
+    }
+    else if (b->vy < MM_MAX_FALL) b->vy += gravity;
+}
+
+/* The upgrades set the speeds of a jump in the air; under water it only matters which of the two it is. */
+static int jump_speed(const MmBody *b)
+{
+    return !b->wet ? b->jump_speed : b->jump_speed > MM_JUMP ? MM_WATER_HIGH_JUMP : MM_WATER_JUMP;
+}
+
+static int wall_jump_speed(const MmBody *b)
+{
+    return !b->wet ? b->wall_jump_speed : b->wall_jump_speed > MM_WALL_JUMP ? MM_WATER_HIGH_WALL_JUMP : MM_WATER_WALL_JUMP;
 }
 
 void mm_body_bomb_jump(MmBody *b, int push)
 {
-    b->vy = -MM_BOMB_JUMP;
+    b->vy = b->wet ? -MM_WATER_BOMB_JUMP : -MM_BOMB_JUMP;
     b->grounded = 0;
     b->bomb_jump = 1; b->bomb_push = push;
 }
@@ -538,6 +593,13 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
     int was_ball = b->ball, was_wall_kick = b->pose == MM_POSE_WALL_KICK;
     int was_moonwalk = b->moonwalk_ticks > 0;
     int stunned = b->stun > 0;
+    /* The place she starts the tick at decides, as in the original. */
+    b->wet = b->submerged = 0;
+    if (w->water) {
+        short y = mm_pixel(b->y);
+        b->wet = y + b->hitbox.bottom - 1 > w->water;
+        b->submerged = y + b->hitbox.top > w->water;
+    }
     if (stunned) --b->stun;
     if (b->pose_timer) --b->pose_timer;
     if (b->turn_pose_ticks) --b->turn_pose_ticks;
@@ -558,11 +620,12 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
                 direction && wall_behind(w, b, direction);
     if (wall_jump) {
         b->jumped = 1; b->spin_jumping = 1;
-        b->facing_left = direction < 0; b->speed = b->run_extra = b->turn = 0;
+        b->facing_left = direction < 0; b->speed = b->run_extra = b->turn = b->back = 0;
     }
     b->space_jumped = !stunned && !wall_jump && b->can_space_jump && input.jump_pressed && !b->jumped &&
-        !b->grounded && b->spin_jumping && b->vy >= MM_SPACE_JUMP_MIN && b->vy <= MM_SPACE_JUMP_MAX;
-    if (b->space_jumped) b->vy = -b->jump_speed;
+        !b->grounded && b->spin_jumping && !b->submerged && b->vy >= (b->wet ? MM_WATER_SPACE_JUMP_MIN : MM_SPACE_JUMP_MIN) &&
+        b->vy <= MM_SPACE_JUMP_MAX;
+    if (b->space_jumped) b->vy = -jump_speed(b);
     /* Shooting stops a spin; the cannon stays out while the shot is held and a moment after. */
     if (input.shoot_pressed) b->spin_jumping = 0;
     if (input.shoot_held && !b->ball) b->shoot_pose_timer = MM_SHOOT_POSE_TICKS;
@@ -589,14 +652,14 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
         b->ball = 0;
         b->crouch_latch = b->grounded;
         b->down_window = 0;
-        if (b->samus_hitboxes) { b->pose = MM_POSE_UNMORPH; b->pose_timer = MM_UNMORPH_TICKS; }
+        if (b->samus_hitboxes) { b->pose = MM_POSE_UNMORPH; b->pose_timer = MM_UNMORPH_TICKS + (b->wet ? 2 * MM_WATER_FRAME_TICKS : 0); }
     }
     /* Crouch needs no direction for a hold, and holds while a standing box would hit a ceiling. */
     b->crouching = b->grounded && !b->ball &&
         ((input.aim_y > 0 && !direction) || b->crouch_latch || (b->crouching && !fits(w, b, b->stand_box)));
     if (!b->samus_hitboxes)
         b->hitbox = b->ball ? ball_box(b) : b->crouching ? crouch_box(b) : b->stand_box;
-    if (b->jumped && !wall_jump) b->takeoff = b->spin_jumping ? 1 : MM_JUMP_STILL;
+    if (b->jumped && !wall_jump) b->takeoff = b->spin_jumping ? 1 : MM_JUMP_STILL + (b->wet ? MM_WATER_FRAME_TICKS : 0);
     if (stunned) {
         /* The throw runs on its own: no steering, so the knockback vx is not recomputed. */
         b->speed = b->run_extra = b->slide = b->walking = b->turn = 0;
@@ -605,14 +668,14 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
     if (b->jumped) {
         b->falling = 0;
         /* The kick arms its impulse now; movement starts on the following tick. */
-        if (wall_jump) b->vy = -b->wall_jump_speed;
+        if (wall_jump) b->vy = -wall_jump_speed(b);
         else b->vy = 0;
         b->grounded = 0;
         /* A kick shows its own pose first, a spin goes straight into the spin, a standing jump shows its
            takeoff. A ball that jumps stays a ball. */
         b->pose = wall_jump ? MM_POSE_WALL_KICK : b->spin_jumping ? MM_POSE_SPIN : MM_POSE_TAKEOFF;
-        b->pose_timer = b->spin_jumping ? 0 : MM_TAKEOFF_TICKS;
-        if (wall_jump) { b->jump_frame = 0; b->jump_frame_ticks = MM_WALL_KICK_START_TICKS; }
+        b->pose_timer = b->spin_jumping ? 0 : MM_TAKEOFF_TICKS + (b->wet ? MM_WATER_FRAME_TICKS : 0);
+        if (wall_jump) { b->jump_frame = 0; b->jump_frame_ticks = MM_WALL_KICK_START_TICKS + (b->wet ? MM_WATER_FRAME_TICKS : 0); }
         if (b->ball) { b->pose = MM_POSE_BALL; b->pose_timer = 0; }
         /* Frontal moonwalk jump: the BF/C0 pose (the turn strips) shows for six
            ticks with the old facing, over the normal jump. */
@@ -634,7 +697,7 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
     if (!wall_jump) mm_move(w, b);
     if (b->takeoff) {
         b->grounded = 0;
-        if (!--b->takeoff) b->vy = -b->jump_speed;
+        if (!--b->takeoff) b->vy = -jump_speed(b);
     } else if (!b->grounded && !wall_jump) fall(b);
     if (b->samus_hitboxes && b->grounded && !resize_samus(w, b, samus_box(b), 0) && !b->ball) {
         b->crouching = b->crouch_latch = 1;
@@ -642,8 +705,12 @@ void mm_tick(const MmWorld *w, MmBody *b, MmInput input)
     }
     /* A wall stops the body; so does a landing, which then accelerates again from rest. Walking off a
        ledge is a fall, slower in the air than a jump. */
-    if (!b->vx || (b->grounded && !was_grounded)) { b->speed = b->run_extra = b->slide = b->walking = 0; }
-    if (b->grounded && !was_grounded) b->turn = 0;
+    if (!b->vx || (b->grounded && !was_grounded)) { b->back = b->speed = b->run_extra = b->slide = b->walking = 0; }
+    if (b->grounded && !was_grounded) {
+        /* A turn in mid water can still be going the old way, but it already looks the new one. */
+        if (b->turn && !b->turned && b->wet) b->facing_left = !b->facing_left;
+        b->turn = 0;
+    }
     if (was_grounded && !b->grounded && !b->jumped) b->falling = 1;
     if (b->grounded) b->falling = 0;
     /* Before the spin flag is cleared: a landing needs to know whether it came from a spin. */

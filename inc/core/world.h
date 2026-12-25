@@ -43,12 +43,28 @@
 #define MM_UNMORPH_TICKS 6 /* 3D/3E: two frames, three ticks each; ends crouched on the ground. */
 #define MM_SHOOT_POSE_TICKS 10 /* The cannon stays out this long after the shot button is let go. */
 
+/* Under water, measured in the original (water_* in tests/reference/super_metroid, docs/FISICA.md). */
+#define MM_WATER_ACCEL 4 /* +1/64 px/tick walking or rolling... */
+#define MM_WATER_SNAP 512 /* ...and at 2 px/tick it jumps to MM_SPEED, the maximum of both. */
+#define MM_WATER_DECEL 8 /* -1/32 px/tick letting go, turning around or reversing. */
+#define MM_WATER_BALL_AIR_SPEED 384 /* The ball in mid water; the other maximums do not change. */
+#define MM_WATER_GRAVITY 8 /* 1/32 px/tick^2. */
+#define MM_WATER_JUMP 448 /* 1.75 px/tick; 49 px high. */
+#define MM_WATER_HIGH_JUMP 640
+#define MM_WATER_WALL_JUMP 64
+#define MM_WATER_HIGH_WALL_JUMP 128 /* This one and the next from the public disassembly, not measured. */
+#define MM_WATER_BOMB_JUMP 16
+#define MM_WATER_KNOCKBACK 512
+#define MM_WATER_FRAME_TICKS 3 /* Longer every frame of an animation, and with it takeoffs, turns and poses. */
+#define MM_WATER_SPACE_JUMP_MIN 128 /* With only the feet in it; a Samus covered by water cannot jump again. */
+
 /* Pixels, in 16 bits: no room reaches 32768 px, and the 68000 handles a word in half the time of an int. */
 typedef struct { short left, top, right, bottom; } MmRect;
 /* Tile grid plus rectangles that block like walls on top of it (closed doors); both optional by zero. */
 typedef struct {
     const unsigned char *tiles; short columns, rows; const MmRect *solids; short solid_count;
     const unsigned char *broken; /* One flag per destructible block; NULL: none is broken. */
+    short water; /* First row of pixels under water; 0: dry. */
 } MmWorld;
 /* Tile values: 0 solid, 1 open, 2/3 floors that rise to the right/left, 4/5 ceilings that come down to the
    right/left, all at 45 degrees, and from here on the cells of destructible block 0, 1... */
@@ -92,6 +108,8 @@ typedef struct {
     short turn, turned; /* Ticks left turning around, and whether the body already faces the new way. */
     short turn_pose_ticks, turn_pose_left; /* Visual turn, facing at its start (independent of braking). */
     short slide, walking; /* Ground: sliding after letting go, already walking. */
+    short hang; /* One more tick at the apex. */
+    short back; /* Speed a spin that reversed under water still carries the old way. */
     short falling; /* In the air without a jump: walked off a ledge. */
     short moonwalk_enabled, moonwalk_ticks; /* Option; active cycle 1..96, zero outside moonwalk. */
     short moonwalk_jump; /* Jump started from a frontal moonwalk: shows the BF/C0 turn pose. */
@@ -101,6 +119,7 @@ typedef struct {
     short spin_jumping;
     short stun; /* Ticks left thrown by a hit: steering is ignored and vx/vy are preserved. */
     short shoot_pose_timer; /* Ticks the shooting pose still shows; refilled while the shot is held. */
+    short wet, submerged; /* Water: over the feet, and over the whole body. */
     short ball, crouching; /* Toggled by down/up presses and the d-pad. */
     short crouch_latch; /* Crouch persists after down; jump, direction or a new up press ends it. */
     short down_window; /* Ticks left in which a second press of down morphs the body. */
