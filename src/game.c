@@ -1450,8 +1450,14 @@ void game_pause(Game *g)
 
 void game_resume(Game *g, u16 *colors, u16 tiles)
 {
-    /* The room's foreground is not compressed, so its first tiles can come back alone. */
+    /* The room's foreground is not compressed, so its first tiles can come back alone; a small one brings the
+       background too. */
+    u16 count = g->room->tileset_fg->numTile;
     SYS_disableInts();
+    if (tiles > count) {
+        VDP_loadTileSet(g->room->tileset_bg, TILE_USER_INDEX + count, CPU);
+        tiles = count;
+    }
     VDP_loadTileData(g->room->tileset_fg->tiles, TILE_USER_INDEX, tiles, CPU);
     VDP_setTextPalette(PAL0);
     SYS_enableInts();

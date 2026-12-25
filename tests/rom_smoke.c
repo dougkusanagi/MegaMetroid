@@ -5,6 +5,7 @@
 #include "title.h"
 #include "death.h"
 #include "pause.h"
+#include "pause_art.h"
 #include "title_art.h"
 #include "player_anim.h"
 #include "resources.h"
@@ -1838,6 +1839,12 @@ static int pausing(Game *g)
         (g->weapon.upgrades & MM_BEAM_WAVE)) failed = 1;
     idle(g, 2);
     if (!hud_tiles_intact(g)) failed = 1;
+    /* A room whose foreground has fewer tiles than the pause: the ones of the background come back too. */
+    if (!game_change_room(g, ROOM_CRATERIA_2, room_crateria_2.player_initial_pos, -1)) return 1;
+    idle(g, 2);
+    pause_open(&pause, g);
+    pause_close(&pause, g);
+    if (g->room->tileset_fg->numTile >= PAUSE_TILES || !room_loaded(g)) failed = 1;
     g->progress = kept;
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
     idle(g, 2);

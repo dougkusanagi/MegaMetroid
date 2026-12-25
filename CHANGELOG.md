@@ -10,6 +10,15 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 22:26:00 −03:00 (America/Sao_Paulo) — Fundo das salas pequenas depois da pausa
+
+### Corrigido
+
+- Ao sair da pausa em uma sala com menos de 124 tiles de cenário (a Crateria 2, por exemplo), o fundo voltava com tiles
+  errados. Agora ele é recarregado junto.
+
+Validação: o teste novo do smoke falha sem a correção e passa com ela (BlastEm, GDB, acelerado, sem áudio, headless).
+
 ## 2026-12-24 21:37:17 −03:00 (America/Sao_Paulo) — Sala Crateria 8 (95FF)
 
 ### Adicionado
