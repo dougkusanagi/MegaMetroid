@@ -37,6 +37,8 @@ assert rooms[7]['node'] == '95FF' and len(rooms[7]['doors']) == 2 and not rooms[
 assert rooms[7]['water'] == 176 and rooms[7]['scroll'] == 1 and not any(r['water'] for r in rooms[:7])
 assert rooms[7]['items'] == [('missile_tank', 10, 224, 144)] and rooms[7]['blocks'] == [('bomb', 224, 384, 240, 400)]
 assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.
+# The camera of the original leaves the last 32 px of these rooms off the screen: in one screen, it never moves down.
+assert [rooms[i]['zones'][0][1][3] for i in (1, 2, 4, 5, 7)] == [224, 224, 224, 224, 480]
 assert not rooms[0]['enemies']  # Only the ship, in the original.
 
 

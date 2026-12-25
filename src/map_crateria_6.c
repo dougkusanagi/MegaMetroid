@@ -42,7 +42,7 @@ const u8 map_collision_crateria_6[32][96] = {
 };
 
 static const MmCameraZone crateria_6_camera_zones[] = {
-    {{0, 0, 768, 256}, {0, 0, 768, 256}}
+    {{0, 0, 768, 256}, {0, 0, 768, 224}}
 };
 
 static const RoomDoorDef crateria_6_doors[] = {

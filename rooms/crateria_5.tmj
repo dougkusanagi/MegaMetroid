@@ -144,7 +144,7 @@
       {
        "name": "bounds_bottom",
        "type": "int",
-       "value": 256
+       "value": 224
       }
      ]
     }
