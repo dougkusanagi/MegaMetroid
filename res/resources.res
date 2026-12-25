@@ -62,6 +62,7 @@ SPRITE sciser_sprite "images/enemies/sciser.png" 4 4 NONE 0 NONE
 SPRITE sciser_wall_sprite "images/enemies/sciser_wall.png" 4 4 NONE 0 NONE
 SPRITE kihunter_sprite "images/enemies/kihunter.png" 8 7 NONE 0 NONE
 SPRITE kihunter_wings_sprite "images/enemies/kihunter_wings.png" 6 4 NONE 0 NONE
+SPRITE kihunter_wings_loose_sprite "images/enemies/kihunter_wings_loose.png" 4 2 NONE 0 NONE
 SPRITE acid_sprite "images/enemies/acid.png" 6 2 NONE 0 NONE
 SPRITE death_body_sprite "images/death/body.png" 3 7 NONE 0 NONE
 SPRITE death_pieces_sprite "images/death/pieces.png" 9 11 NONE 0 NONE
@@ -99,6 +100,8 @@ WAV				skree_burrow_sfx		"sound/original/skree_burrow.wav"							XGM2
 WAV				maw_bite_sfx			"sound/original/maw_bite.wav"								XGM2
 WAV				alcoon_rise_sfx			"sound/original/alcoon_rise.wav"							XGM2
 WAV				alcoon_spit_sfx			"sound/original/alcoon_spit.wav"							XGM2
+WAV				rio_swoop_sfx			"sound/original/rio_swoop.wav"								XGM2
+WAV				kihunter_spit_sfx		"sound/original/kihunter_spit.wav"							XGM2
 WAV				low_energy_sfx			"sound/original/low_energy.wav"								XGM2
 WAV				death_music				"sound/original/death_music.wav"							XGM2 6650
 WAV				item_fanfare			"sound/original/item_fanfare.wav"							XGM2 6650

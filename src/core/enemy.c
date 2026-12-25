@@ -448,25 +448,40 @@ static void kihunter_decide(const MmBody *player, MmEnemy *e, int random)
 static void kihunter_shed(MmEnemy *e)
 {
     e->holding = 1;
-    e->rest = MM_WINGS_TICKS;
+    e->rest = 1;
     e->home_x = e->x;
     e->home_y = e->y;
     e->vy = MM_UNIT;
     change(e, MM_KIHUNTER_FALL);
 }
 
+/* The loose wings fall like a leaf: down and across on an arc of 48 px, slowing down, then the other way.
+   Pixels from the start of each arc, from the original's sines and speeds. */
+static void loose_wings(const MmWorld *w, MmEnemy *e)
+{
+    static const signed char arcs[2][MM_WINGS_ARC_TICKS + 1][2] = {
+        {{0, 0}, {-3, 3}, {-6, 6}, {-9, 8}, {-12, 9}, {-15, 11}, {-17, 12}, {-20, 12}, {-22, 13}, {-24, 14},
+         {-27, 14}, {-28, 14}, {-29, 14}, {-31, 14}, {-31, 14}, {-32, 14}, {-32, 14}, {-33, 14}, {-34, 14}},
+        {{0, 0}, {2, 3}, {5, 5}, {8, 7}, {11, 9}, {14, 10}, {16, 11}, {18, 12}, {21, 13}, {23, 13},
+         {25, 14}, {27, 14}, {28, 14}, {30, 14}, {30, 14}, {31, 14}, {31, 14}, {32, 14}, {33, 14}}
+    };
+    const signed char (*arc)[2] = arcs[e->rest > MM_WINGS_ARC_TICKS];
+    int k = (e->rest - 1) % MM_WINGS_ARC_TICKS;
+    e->home_y += (arc[k + 1][1] - arc[k][1]) * MM_UNIT;
+    if (e->rest > MM_WINGS_ARC_TICKS) { /* Only this arc looks for the floor, as in the original. */
+        int x = mm_pixel(e->home_x) + 8, y = mm_pixel(e->home_y) + 18; /* The centre. */
+        MmRect r;
+        r.left = x - 10; r.right = x + 10; r.top = y; r.bottom = y + 10;
+        if (mm_rect_blocked(w, r)) { e->rest = 0; return; }
+    }
+    e->home_x += (arc[k + 1][0] - arc[k][0]) * MM_UNIT;
+    if (++e->rest > 2 * MM_WINGS_ARC_TICKS) e->rest = 1;
+}
+
 /* swing: angle of the swoop, 8.8 of 256 a turn; aim and land_y: its centre; length and step: its radii. */
 static void kihunter(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
     int distance = centre_x(player) - middle_x(e);
-    if (e->rest) { /* The loose wings sway down. */
-        e->home_y += MM_UNIT;
-        if (--e->rest) {
-            MmRect r = {mm_pixel(e->home_x), mm_pixel(e->home_y), mm_pixel(e->home_x) + 16, mm_pixel(e->home_y) + 1};
-            if (mm_rect_blocked(w, r)) e->rest = 0;
-            else e->home_x += e->rest & 32 ? MM_UNIT : -MM_UNIT;
-        }
-    }
     switch (e->state) {
     case MM_KIHUNTER_FLY: {
         int below = centre_y(player) - middle_y(e);
@@ -695,6 +710,7 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
         e->awake = !view || e->state != MM_ENEMY_STATE_IDLE ||
             (e->x < right && e->y < bottom && e->x + e->hitbox.right * MM_UNIT > left &&
              e->y + e->hitbox.bottom * MM_UNIT > top);
+        if (e->kind == MM_ENEMY_KIHUNTER && e->rest) loose_wings(&near, e);
         if (e->frozen) { --e->frozen; continue; }
         if (!e->awake) continue;
         before = e->state;

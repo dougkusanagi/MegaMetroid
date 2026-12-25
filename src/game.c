@@ -478,32 +478,34 @@ static void render_maws(Game *g)
             render_maw(g, &g->enemies.enemies[i], &g->maw_sprites[maw++ * MAW_PARTS], g->enemy_sprites[i]);
 }
 
-/* Behind their Kihunter, or swaying down on their own once it lost them. */
+/* Behind their Kihunter, or falling on their own once it lost them. */
 static void render_wings(Game *g)
 {
     static const u8 beat[5] = {0, 0, 1, 1, 2};
     u16 i, pair = 0;
     for (i = 0; i < g->enemies.count && pair < KIHUNTER_ROOM_MAX; ++i) {
         const MmEnemy *enemy = &g->enemies.enemies[i];
+        const SpriteDefinition *definition = enemy->holding ? &kihunter_wings_loose_sprite : &kihunter_wings_sprite;
         Sprite **slot;
         int x, y;
         if (enemy->kind != MM_ENEMY_KIHUNTER) continue;
         slot = &g->wing_sprites[pair++];
-        x = mm_pixel(enemy->holding ? enemy->home_x : enemy->x) - g->camera.x - KIHUNTER_WINGS_DRAW_X;
-        y = mm_pixel(enemy->holding ? enemy->home_y : enemy->y) - g->camera.y - KIHUNTER_WINGS_DRAW_Y;
+        x = mm_pixel(enemy->holding ? enemy->home_x : enemy->x) - g->camera.x - (enemy->holding ? KIHUNTER_LOOSE_DRAW_X : KIHUNTER_WINGS_DRAW_X);
+        y = mm_pixel(enemy->holding ? enemy->home_y : enemy->y) - g->camera.y - (enemy->holding ? KIHUNTER_LOOSE_DRAW_Y : KIHUNTER_WINGS_DRAW_Y);
         if (!enemy->active || (enemy->holding ? !enemy->rest : !g->enemy_sprites[i]) ||
             x <= -48 || x >= VIEW_WIDTH || y <= -32 || y >= VIEW_HEIGHT) {
             if (*slot) { SPR_releaseSprite(*slot); *slot = NULL; }
             continue;
         }
         if (!*slot) {
-            *slot = SPR_addSprite(&kihunter_wings_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            *slot = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!*slot) continue;
             SPR_setDepth(*slot, SPR_MAX_DEPTH - 2);
             SPR_setAutoAnimation(*slot, FALSE);
         }
-        SPR_setHFlip(*slot, !enemy->facing_left);
-        SPR_setFrame(*slot, beat[modu(enemy->holding ? (u16)enemy->rest : (u16)enemy->age, 5)]);
+        if ((*slot)->definition != definition) SPR_setDefinition(*slot, definition);
+        SPR_setHFlip(*slot, !enemy->holding && !enemy->facing_left);
+        SPR_setFrame(*slot, enemy->holding ? 0 : beat[modu(enemy->age, 5)]);
         SPR_setPosition(*slot, x, y);
     }
 }
@@ -1848,9 +1850,9 @@ static void play_sounds(Game *g, MmPose pose_before)
         if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_SPAT)
             XGM2_playPCMEx(alcoon_spit_sfx, sizeof(alcoon_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_SWOOPED)
-            XGM2_playPCMEx(skree_dive_sfx, sizeof(skree_dive_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+            XGM2_playPCMEx(rio_swoop_sfx, sizeof(rio_swoop_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_ACID)
-            XGM2_playPCMEx(alcoon_spit_sfx, sizeof(alcoon_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+            XGM2_playPCMEx(kihunter_spit_sfx, sizeof(kihunter_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     }
     if (g->sounds & MM_SOUND_BLOCK)
         XGM2_playPCMEx(block_sfx, sizeof(block_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);

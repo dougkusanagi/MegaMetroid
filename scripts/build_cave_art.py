@@ -27,11 +27,15 @@ CAVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (160, 160, 96), 6: (192, 0, 64), 7: 
         8: (128, 96, 160), 15: (224, 224, 160)}  # 92B3: Wavers and Yapping Maws
 PIPES = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (192, 32, 0), 7: (128, 0, 0),
          8: (224, 160, 0), 15: (224, 224, 0)}  # 93AA: Alcoons
-FLYWAY = {2: (32, 32, 32), 4: (64, 64, 64), 5: (96, 96, 96), 6: (160, 160, 160), 7: (128, 64, 96),
-          8: (32, 0, 0), 15: (64, 32, 32)}  # 98E2: steel plating background
-FLYWAY_COLORS = {(0, 0, 0): 1, (8, 8, 8): 1, (16, 8, 8): 1, (16, 16, 0): 1, (24, 16, 16): 8,
+# 98E2: steel plating background, and the Rio's yellows and green. The plating's lightest grey, mauve and darkest
+# red borrow the nearest colors of the doors to leave it room.
+FLYWAY = {2: (32, 32, 32), 4: (64, 64, 64), 5: (96, 96, 96), 6: (224, 224, 64), 7: (128, 128, 0),
+          8: (0, 160, 0), 15: (64, 32, 32)}
+FLYWAY_COLORS = {(0, 0, 0): 1, (8, 8, 8): 1, (16, 8, 8): 1, (16, 16, 0): 1, (24, 16, 16): 15,
                  (40, 32, 32): 2, (48, 40, 40): 15, (56, 48, 48): 15, (64, 56, 56): 4, (64, 64, 64): 4,
-                 (112, 112, 112): 5, (160, 160, 160): 6, (120, 80, 88): 7, (120, 64, 80): 7, (248, 248, 248): 3}
+                 (112, 112, 112): 5, (160, 160, 160): 14, (120, 80, 88): 13, (120, 64, 80): 13, (248, 248, 248): 3}
+HIVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (160, 32, 0), 7: (64, 128, 64),
+        8: (224, 32, 128), 15: (224, 224, 0)}  # 948C: Scisers, Kihunters and their acid
 # Original palette entry -> PAL1 entry, for each sheet.
 SPRITES = {
     'skree': (SHAFT, {1: 7, 2: 7, 3: 5, 4: 1, 5: 7, 6: 7, 7: 5, 8: 5, 10: 15, 11: 15, 12: 12, 13: 14, 14: 6, 15: 12}),
@@ -39,12 +43,18 @@ SPRITES = {
     'ripper': (SHAFT, {1: 14, 2: 12, 3: 12, 4: 1, 5: 14, 6: 13, 7: 13, 8: 12, 13: 15, 14: 7, 15: 5}),
     'waver': (CAVE, {1: 14, 2: 8, 3: 4, 4: 1, 5: 8, 6: 4, 7: 4, 8: 4, 9: 6, 10: 6, 11: 12, 12: 12, 13: 11, 14: 10, 15: 9}),
     'maw': (CAVE, {1: 15, 2: 15, 3: 3, 4: 1, 5: 15, 6: 5, 7: 7, 8: 7}),
+    'mellow': (FLYWAY, {1: 14, 2: 13, 3: 4, 4: 1, 5: 11, 6: 5, 7: 4, 9: 8, 10: 8, 11: 7, 12: 7, 13: 13, 14: 12, 15: 15}),
+    'rio': (FLYWAY, {1: 6, 2: 7, 3: 15, 4: 1, 5: 6, 6: 7, 7: 7, 9: 8, 10: 8, 11: 8, 12: 2, 13: 11, 14: 10, 15: 9}),
+    'sciser': (HIVE, {1: 14, 4: 1, 5: 5, 6: 5, 7: 6, 8: 6, 13: 7, 14: 7, 15: 2}),
+    'kihunter': (HIVE, {1: 14, 3: 2, 4: 1, 5: 7, 6: 7, 7: 7, 8: 2, 9: 8, 10: 8, 11: 6, 12: 1, 13: 15, 14: 5, 15: 6}),
     'alcoon': (PIPES, {1: 8, 2: 5, 3: 7, 4: 1, 5: 5, 6: 6, 7: 6, 8: 7, 9: 14, 10: 13, 11: 12, 12: 3, 13: 15, 14: 8, 15: 7}),
 }
 SPRITES['skree_chip'] = SPRITES['skree']
 SPRITES['fireball'] = SPRITES['alcoon']
 SPRITES['maw_body'] = SPRITES['maw']
 SPRITES['zoomer_wall'] = SPRITES['zoomer']
+SPRITES['sciser_wall'] = SPRITES['sciser']
+SPRITES['kihunter_wings'] = SPRITES['kihunter_wings_loose'] = SPRITES['acid'] = SPRITES['kihunter']
 # Room: background, PAL1 and the entry of each original color.
 TEAL, BLUE, LILAC, BLACK = (8, 32, 24), (40, 48, 80), (72, 64, 88), (0, 8, 8)
 CAVE_COLORS = {BLACK: 1, TEAL: 2, BLUE: 4, LILAC: 4, (0, 0, 0): 1}
@@ -53,6 +63,7 @@ BACKGROUNDS = {
     'bg-92FD.png': ('original-bg-B8B4.png', SHAFT, CAVE_COLORS),
     'bg-93AA.png': ('original-bg-B8B4.png', PIPES, CAVE_COLORS),
     'bg-98E2.png': ('original-bg-B920.png', FLYWAY, FLYWAY_COLORS),
+    'bg-948C.png': ('original-bg-B8B4.png', HIVE, CAVE_COLORS),
 }
 
 

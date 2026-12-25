@@ -326,7 +326,7 @@ static void world_map(void) {
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 2) == WORLD_NODE_92B3);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 3) == WORLD_NODE_92FD);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 6) == WORLD_NODE_948C);
-    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 7) == MM_NO_NODE && mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, -1) == MM_NO_NODE);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 7)  == MM_NO_NODE && mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, -1) == MM_NO_NODE);
     /* Exits to other regions have a destination region and no room. */
     assert(world_nodes[WORLD_NODE_962A].doors[1].to == MM_NO_NODE && world_nodes[WORLD_NODE_962A].doors[1].leaves_area == MM_AREA_BRINSTAR);
     {   /* A graph whose door is not answered, or answered on the same wall, is refused. */
@@ -2222,7 +2222,17 @@ static void enemy_shaft(void) {
 
     mm_samus_init(&player, mm_pixel(e->x) + 40, 160);
     mm_enemy_hurt(e, 30, 0);
-    assert(e->holding && e->rest == MM_WINGS_TICKS && e->state == MM_KIHUNTER_FALL);
+    assert(e->holding && e->rest == 1 && e->state == MM_KIHUNTER_FALL);
+    { /* Its wings: down to the left, then down to the right, through the ROM's arcs, even while it is frozen. */
+        MmEnemy before = *e;
+        reset();
+        e->frozen = 100;
+        for (i = 0; i < MM_WINGS_ARC_TICKS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+        assert(e->home_x == before.home_x - 34 * MM_UNIT && e->home_y == before.home_y + 14 * MM_UNIT);
+        for (i = 0; i < MM_WINGS_ARC_TICKS; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+        assert(e->home_x == before.home_x - MM_UNIT && e->home_y == before.home_y + 28 * MM_UNIT && e->rest == 1);
+        *e = before; floor_at(14);
+    }
     seen = 0;
     for (i = 0; i < 600; ++i) {
         mm_enemy_tick(&world, &player, &pool, NULL);

@@ -94,7 +94,7 @@ enum { MM_KIHUNTER_FLY = MM_ENEMY_STATE_IDLE, MM_KIHUNTER_SWOOP, MM_KIHUNTER_CLI
 #define MM_KIHUNTER_LAND_TICKS 47
 #define MM_KIHUNTER_SPIT_AT 56 /* The drop leaves the mouth... */
 #define MM_KIHUNTER_SPIT_TICKS 80 /* ...and it looks for Samus again. */
-#define MM_WINGS_TICKS 120 /* The loose wings sway down for this long, or to the floor. */
+#define MM_WINGS_ARC_TICKS 18 /* Of each arc of the loose wings; they fall until one reaches the floor. */
 #define MM_ACID_DAMAGE 20
 #define MM_ACID_MOUTH_TICKS 14 /* It swells at the mouth, harmless, then flies. */
 #define MM_ACID_SPEED 768
@@ -125,7 +125,7 @@ typedef struct {
     int swing; /* Maw: 16.16 progress of the attack, up to 128. */
     short length, aim, step; /* Maw: half its reach, the angle of the attack (256 a turn,
                                 counterclockwise from the right) and the index of its speed. */
-    short holding, rest; /* Maw: has Samus; ticks in which it cannot catch her. Its back is where it looks, clockwise in eighths from up. */
+    short holding, rest; /* Kihunter: lost its wings; tick of their fall, from 1, 0 when gone. Maw: has Samus; ticks in which it cannot catch her. Its back is where it looks, clockwise in eighths from up. */
     signed char joints[MM_MAW_SEGMENTS][2]; /* Maw: offsets of its segments from home, px. */
     short spit; /* Set for one tick by an Alcoon (1 ahead, 2 up, 3 down) or a Kihunter. */
     short age, frame; /* Ticks alive and the animation frame chosen by the game layer. */

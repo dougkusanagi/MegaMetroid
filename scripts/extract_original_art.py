@@ -34,6 +34,28 @@ SHEETS = {
     'maw': (0xE7BF, (24, 24), (48, 48), [(0xA8, 0x9F6F, 2), (0xA8, 0x9F79, 1), (0xA8, 0x9F85, 2), (0xA8, 0x9F8F, 1),
                                          (0xA8, 0x9F9B, 2), (0xA8, 0x9FA5, 1)]),
 }
+
+
+def spritemaps(bank, *addresses):
+    """Lists given by the drawings themselves, for the instruction lists that have commands between the frames."""
+    return [(bank, address, 0) for address in addresses]
+
+
+SHEETS.update({
+    'mellow': (0xD0FF, (8, 8), (16, 16), spritemaps(0xA2, 0xB1E8, 0xB1EF, 0xB1F6, 0xB1FD)),
+    'rio': (0xD27F, (16, 16), (32, 32), spritemaps(0xA2, 0xBD6C, 0xBD82, 0xBD98, 0xBDAE, 0xBDC4, 0xBDDA, 0xBDF0, 0xBE06)),
+    'sciser': (0xD77F, (16, 16), (32, 32), spritemaps(0xA3, 0x9703, 0x9719, 0x972F)),       # on a floor
+    'sciser_wall': (0xD77F, (16, 16), (32, 32), spritemaps(0xA3, 0x97C9, 0x97DF, 0x97F5)),  # on a wall on its right
+    # Flying (3), swooping (5), hopping (3) and spitting (5), all facing left.
+    'kihunter': (0xEABF, (32, 24), (64, 56), spritemaps(0xA8, 0xEB2E, 0xEB58, 0xEB82, 0xECEA, 0xED14, 0xECC0, 0xED3E,
+                                                        0xED68, 0xEE64, 0xEE8E, 0xEEB8, 0xEFB4, 0xEFDE, 0xF00D,
+                                                        0xF03C, 0xF06B)),
+    'kihunter_wings': (0xEABF, (24, 28), (48, 32), spritemaps(0xA8, 0xEBAC, 0xEBC2, 0xEBCE)),
+    'kihunter_wings_loose': (0xEABF, (16, 8), (32, 16), spritemaps(0xA8, 0xECA8)),
+    # Its acid, spat to the left: leaving the mouth (4), in flight, and splashing on the floor (5).
+    'acid': (0xEABF, (24, 8), (48, 16), spritemaps(0x8D, 0x9925, 0x992C, 0x9938, 0x993F, 0x9957, 0x995E, 0x9965, 0x9976,
+                                                   0x998C, 0x99A2)),
+})
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
@@ -135,13 +157,13 @@ def flip(tile, attribute):
 
 def enemy_sheet(rom, header, centre, cell, lists):
     size = rom.word(0xA0, header) & 0x7FFF
-    bank = rom.data[rom.at(0xA0, header) + 12]
     art = rom.at(*rom.pointer(0xA0, header + 54))
     art = tiles(rom.data[art:art + size])
-    start = rom.at(bank, rom.word(0xA0, header + 2))
-    maps = [rom.word(source, address + 4 * k + 2) for source, address, count in lists for k in range(count)]
+    start = rom.at(rom.data[rom.at(0xA0, header) + 12], rom.word(0xA0, header + 2))
+    maps = [(source, address) for source, address, count in lists if not count]
+    maps += [(source, rom.word(source, address + 4 * k + 2)) for source, address, count in lists for k in range(count)]
     sheet = np.zeros((cell[1], cell[0] * len(maps)), np.uint8)
-    for index, address in enumerate(maps):
+    for index, (bank, address) in enumerate(maps):
         frame = sheet[:, index * cell[0]:(index + 1) * cell[0]]
         parts = [address + 2 + 5 * k for k in range(rom.word(bank, address))]
         for part in reversed(parts):  # the first one is drawn on top

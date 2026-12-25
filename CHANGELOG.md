@@ -10,6 +10,22 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 21:35:49 −03:00 (America/Sao_Paulo) — Arte e sons originais dos inimigos das salas 98E2 e 948C
+
+### Corrigido
+
+- Mellow, Rio, Sciser, Kihunter e o ácido dele usam os desenhos da ROM original, no lugar das figuras provisórias da
+  entrega anterior. O mergulho do Rio e a cuspida do Kihunter têm os sons do original.
+- As asas soltas do Kihunter caem em zigue-zague, como uma folha, com a trajetória, as velocidades e o desenho do
+  original. Elas somem ao tocar o chão e continuam caindo com o Kihunter congelado.
+
+### Removido
+
+- `scripts/build_enemy_art.py`, que desenhava as figuras provisórias.
+
+Validação: `scripts/test.ps1` e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 8 sessões. As
+posições das asas são conferidas com as calculadas das tabelas da ROM.
+
 ## 2026-12-24 21:22:58 −03:00 (America/Sao_Paulo) — Inimigos das salas 98E2 e 948C
 
 ### Adicionado

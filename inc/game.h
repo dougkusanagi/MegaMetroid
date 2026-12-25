@@ -63,6 +63,8 @@
 #define KIHUNTER_DRAW_Y 6
 #define KIHUNTER_WINGS_DRAW_X 16
 #define KIHUNTER_WINGS_DRAW_Y 10
+#define KIHUNTER_LOOSE_DRAW_X 8 /* Fallen off, they have a smaller drawing. */
+#define KIHUNTER_LOOSE_DRAW_Y (-10)
 #define KIHUNTER_ROOM_MAX 2
 
 /* What happened in a tick that makes a sound (Game.sounds). */

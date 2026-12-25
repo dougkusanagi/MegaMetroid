@@ -1104,3 +1104,9 @@ chão, e o dano passou a depender da arma (`mm_enemy_damage`). As figuras são p
 com cores das tampas de porta, que toda caverna tem na PAL1; a arte e os sons do original não foram copiados. A queda
 das asas soltas é uma simplificação do porte. O smoke ganhou um trecho nas duas salas que exige inimigos desenhados e
 nenhum quadro perdido. Capturas: `docs/capturas/2026-12-24-inimigos-pocos.png`.
+
+**Arte original dos inimigos dos poços** (2026-12-24). As figuras provisórias da entrega anterior saíram. As folhas vêm da
+ROM (`scripts/extract_original_art.py`) e são remapeadas para a PAL1 de cada sala: `FLYWAY` na `98E2`, com os amarelos e o
+verde do Rio, e a nova `HIVE` na `948C` (fundo `bg-948C.png`). Sons `0x65` e `0x4C` da biblioteca 2. A queda das asas do
+Kihunter segue `$A8:F7DB` e `$A8:F8AD`: arcos de 48 px e 18 ticks, alternados, com a velocidade da tabela `$A0:CBC7`; só o
+segundo arco procura o chão. Capturas: `docs/capturas/2026-12-24-inimigos-arte-original.png`.
