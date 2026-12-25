@@ -28,6 +28,9 @@ Roteiro (reconstituído a partir do resumo do vídeo):
 Conteúdo tirado do `CHANGELOG.md` e do `git log` desde 18/10/2026. Antes de gravar,
 confirme na ROM atual (`out/rom.bin`) que cada cena funciona como descrito.
 
+Revisado em 25/12/2026. Ordem sugerida: grave os vídeos 5 e 6 na mesma sessão e publique o 5 primeiro. A água, as
+salas novas e os quatro inimigos novos ficam só no 6.
+
 ### Vídeo 5 — "Super Metroid on Mega Drive: Rain, Save Files & Every Power-Up"
 
 Novidades de 22 e 23/12/2026. Duração prevista: cerca de 5 min. Cada bloco começa
@@ -88,6 +91,7 @@ tela. A Yapping Maw fica por último.
 > Alcoons jump out of the ground and spit fire.
 > And this plant is a Yapping Maw. It doesn't hurt you. It just grabs you and
 > pulls you in.
+> And when they die, they blow up and leave energy or missiles, with the original odds.
 
 **5. Melhorias (2:40–3:45) — cortes 5e e 5f** — Imagem: coletar um item e usá-lo em
 seguida, na ordem da sala. Nome do item na tela.
@@ -104,49 +108,28 @@ seguida, na ordem da sala. Nome do item na tela.
 > Add the Screw Attack, and anything you touch is gone.
 > On a Mega Drive.
 
-**6. Mapa e save (3:45–4:15) — corte 5g** — Imagem: canto do mini-mapa ampliado;
-entrar na nave; salvar; reiniciar; CONTINUAR.
+**6. Título, mapa e save (3:45–4:20) — corte 5g** — Imagem: entrar na nave; salvar; reiniciar; a
+tela de título animada; CONTINUAR; canto do mini-mapa ampliado; START: mapa e equipamento.
 
 > You can finally turn the console off.
 > Press down on the ship: it refills your energy and missiles, and saves your game to
 > the cartridge's battery memory. Then pick "continue" on the title screen.
-> And the map in the corner fills in as you explore.
+> That screen is new too, with the original music.
+> The map in the corner fills in as you explore. Press Start for the full map, and here you can turn each
+> power-up on or off.
 
-**7. O que falta (4:15–4:50)** — Imagem: jogo corrido, sem cortes rápidos.
+**7. O que falta (4:20–4:50)** — Imagem: jogo corrido, sem cortes rápidos.
 
-> It's not finished. There are no Power Bombs, no bosses, and only four rooms to
-> explore. The game still drops a few frames in the busiest fights. And so far I've
-> only tested it in an emulator, not on a real console.
+> It's not finished. There are no Power Bombs, no bosses, and most of Crateria is
+> still missing. And so far I've only tested it in an emulator, not on a real console.
 > This is an unofficial fan port, written in C with SGDK, and I use AI to help me
 > build it.
-> Next up is the rest of Crateria. What should I bring over first? Tell me in
-> the comments, and subscribe if you want to see it.
+> Next video: water. On a console that can't do transparency. Subscribe if you want
+> to see how that works.
 
-#### Gravação, nesta ordem
+#### Gravação
 
-Comece em NOVO JOGO: os itens ficam com a Samus, e as cenas sem eles não podem ser
-refeitas no mesmo jogo. Grave pelo menos 3 s parados antes e depois de cada ação.
-
-| # | Onde | O que gravar | Bloco |
-|---|---|---|---|
-| 1 | Título | Tela de título e NOVO JOGO | 6 |
-| 2 | Sobre a nave | 2 min sem mexer: chuva e relâmpagos | 0, 1, 2 |
-| 3 | Landing Site | Subir até o alto, devagar, para mostrar o céu inteiro | 2 |
-| 4 | Torre do Landing Site | Chegar à passagem fechada | 3 |
-| 5 | Porta oeste de cima | Wavers e Yapping Maws; deixe uma delas agarrar a Samus | 0, 4 |
-| 6 | Porta oeste de baixo | Pegar as bombas, perto da entrada; Zoomers, Skrees e Rippers | 3, 4 |
-| 7 | Torre do Landing Site | Virar bola (↓ duas vezes), soltar bomba (A) e passar | 3 |
-| 8 | Porta leste de cima | Alcoons, antes de pegar os itens | 4 |
-| 9 | Mesma sala | Um item por vez, usado logo após a coleta: salto alto, Varia, carregado, gelo, onda, salto espacial, ataque giratório | 5 |
-| 10 | Landing Site | Salto espacial repetido (C na queda do giro) e ataque giratório contra blocos | 0, 5 |
-| 11 | Escotilha da nave | ↓ para salvar; reiniciar; CONTINUAR | 6 |
-
-Antes de gravar, confira:
-
-- A `out/rom.bin` é a mais recente e cada cena funciona como o texto descreve. Se
-  não funcionar, corte a frase; não a adapte de memória.
-- O emulador guarda o arquivo de save ao reiniciar. Teste isso antes da cena 11.
-- Grave o jogo sem filtro de imagem. Grave a voz separada, para reaproveitá-la nos cortes.
+Junto com o Vídeo 6: veja "Gravação dos vídeos 5 e 6", depois dele.
 
 #### Imagens de antes e depois
 
@@ -234,6 +217,134 @@ Primeiras linhas dos outros cortes:
 - Que as cores e os sons do gelo e da onda são os originais: são do porte.
 - Não deixe link nem oferta da ROM, inclusive em resposta a comentários.
 
+### Vídeo 6 — "I Added Water to Super Metroid on the Mega Drive"
+
+Novidades de 24/12/2026. Duração prevista: cerca de 3 min. Publique depois do Vídeo 5; a gravação dos dois é a mesma
+(veja "Gravação dos vídeos 5 e 6").
+
+#### Roteiro falado
+
+**0. Gancho (0:00–0:12)** — Imagem: a Samus mergulha; corte para o Kihunter perdendo as asas; volta à água.
+
+> The Mega Drive can't do transparent water like the Super Nintendo.
+> So how is Samus swimming in it? Let me show you, and then we'll meet some new enemies.
+
+**1. O desenho da água (0:12–0:55) — corte 6a** — Imagem: entrada da sala da água, devagar; a superfície cruzando a
+rocha e o pilar; aproximação na linha da superfície.
+
+> In Super Metroid, water is a third layer, and the console adds its color to everything behind it.
+> The Mega Drive has two layers, and it can't add colors. So I cheat twice.
+> First, the water pattern is already mixed into the cave background, and it moves with the current.
+> Second, right at the surface, in the middle of drawing the screen, the game swaps the colors of the rocks.
+> Above the line, normal rock. Below it, blue rock. Same tiles, two palettes, sixty times a second.
+
+**2. O movimento na água (0:55–1:30) — corte 6b** — Imagem: um pulo fora e um pulo dentro da água; respingo e bolhas;
+o salto espacial falhando com a Samus toda submersa.
+
+> Water also has to feel heavy. I recorded the original game underwater, sixteen different moves, and used
+> those numbers.
+> On land, Samus jumps a hundred and eleven pixels. Down here, forty-nine.
+> She takes longer to speed up, and she falls slowly.
+> And if you're fully underwater, forget the Space Jump and the Screw Attack. They don't work, just like in the original.
+
+**3. Salas e inimigos novos (1:30–2:25) — corte 6c** — Imagem: um inimigo por vez, com o nome na tela. O Kihunter fica
+por último.
+
+> The port now has eight rooms, all built from the original game's data. And the new ones aren't empty.
+> Mellows circle around, then come at you.
+> The Rio hangs from the ceiling and swoops down.
+> Scisers crawl around the platforms.
+> And this is the Kihunter. Hurt it enough, and its wings come off. They float down like leaves.
+> But it's not dead. Now it jumps, and spits acid.
+
+**4. Desempenho (2:25–2:45)** — Imagem: giro atirando entre os Zoomers.
+
+> The game used to drop frames in busy caves. Now, in all my test scenes, it drops none.
+> So if it feels faster than before, that's why: when a frame was lost, the whole game slowed down.
+
+**5. O que falta (2:45–3:10)** — Imagem: jogo corrido na sala da água.
+
+> There are still no Power Bombs, no bosses, and most of Crateria is missing. And I've only tested it in an emulator,
+> not on a real console.
+> This is an unofficial fan port, written in C with SGDK, and I use AI to help me build it.
+> What should I bring over next? Tell me in the comments.
+
+#### Imagens de apoio
+
+Servem para conferir a cena ou como base da edição. Têm rótulos em português: para usar no vídeo, recorte só o jogo.
+
+| Bloco | Arquivo em `docs/capturas/` | O que mostra |
+|---|---|---|
+| 1 | `2026-12-24-agua-original-e-porte.png` | A água no original e no porte |
+| 1 | `2026-12-24-agua-crateria-8.png` | A sala seca → com água |
+| 3 | `2026-12-24-inimigos-arte-original.png` | Figuras provisórias → desenhos do original (Mellow, Rio, Kihunter e Sciser) |
+| 3 | `2026-12-24-crateria-7-sala.png` | A sala dos Kihunters e dos Scisers |
+
+#### Cortes verticais
+
+Mesmo formato do Vídeo 5.
+
+| Corte | Bloco | Texto na tela no primeiro quadro | Título | Duração |
+|---|---|---|---|---|
+| 6a | 1 | This water shouldn't work on a Mega Drive | Faking Super Metroid's water on a Mega Drive | ~40 s |
+| 6b | 2 | 111 pixels → 49 pixels | Super Metroid's water physics on a Mega Drive | ~30 s |
+| 6c | 3 | Watch its wings | The Kihunter is on the Mega Drive now | ~40 s |
+
+Primeiras linhas das legendas:
+
+- **6a** "Same tiles, two palettes, one very precise line. 🌊"
+- **6b** "No Gravity Suit, no mercy."
+- **6c** "Taking its wings only makes it angry."
+
+Ordem de postagem: D0, vídeo longo e **6a**; D1, **6c**; D2, **6b**.
+
+#### O que não dizer
+
+- Que a água é igual à do original: as linhas claras não passam sobre a rocha e o pilar, e os respingos são esverdeados.
+- Que os inimigos novos se comportam igual ao original: as regras vêm dele, mas ainda não foram comparadas em jogo.
+- Que o jogo nunca perde quadros: vale para as cenas de teste, no emulador.
+- Que a Samus anda igual ao original em todo lugar: nas rampas ela ainda é mais rápida (B41 em `docs/BUGS.md`).
+
+### Gravação dos vídeos 5 e 6, nesta ordem
+
+Comece em NOVO JOGO: os itens ficam com a Samus, e as cenas sem eles não podem ser
+refeitas no mesmo jogo. Grave pelo menos 3 s parados antes e depois de cada ação.
+
+| # | Onde | O que gravar | Vídeo e bloco |
+|---|---|---|---|
+| 1 | Título | A abertura inteira, sem apertar nada, até o menu; depois NOVO JOGO | 5: 6 |
+| 2 | Sobre a nave | 2 min sem mexer: chuva e relâmpagos | 5: 0, 1, 2 |
+| 3 | Landing Site | Subir até o alto, devagar, para mostrar o céu inteiro | 5: 2 |
+| 4 | Torre do Landing Site | Chegar à passagem fechada | 5: 3 |
+| 5 | Porta oeste de cima (Crateria 3) | Wavers e Yapping Maws; deixe uma delas agarrar a Samus | 5: 0, 4 |
+| 6 | Porta oeste de baixo (Crateria 4) | Pegar as bombas, perto da entrada; Zoomers, Skrees e Rippers; giro atirando entre os Zoomers | 5: 3, 4; 6: 4 |
+| 7 | Porta direita no poço da Crateria 4 (Crateria 6) | Mellows e o Rio | 6: 3 |
+| 8 | Torre do Landing Site | Virar bola (↓ duas vezes), soltar bomba (A) e passar | 5: 3 |
+| 9 | Porta leste de baixo, depois do túnel (Crateria 7) | Kihunter só com tiro comum, até perder as asas e cuspir; atirar no bloco do chão e descer até os Scisers | 6: 0, 3 |
+| 10 | Porta leste de cima (Crateria 2) | Alcoons, antes de pegar os itens; não toque nas garras do teto | 5: 4 |
+| 11 | Mesma sala | Um item por vez, usado logo após a coleta: salto alto, Varia, carregado, gelo, onda, salto espacial, ataque giratório | 5: 5 |
+| 12 | Landing Site | Salto espacial repetido (C na queda do giro) e ataque giratório contra blocos | 5: 0, 5 |
+| 13 | Qualquer sala | START: mapa; B: equipamento; A: desligar e religar o traje Varia | 5: 6 |
+| 14 | Escotilha da nave | ↓ para salvar; reiniciar; CONTINUAR; pulo parado no chão, sem salto alto | 5: 6; 6: 2 |
+| 15 | Porta leste da Crateria 7 (Crateria 8) | Entrar devagar na água; um pulo parado no fundo (grave o mesmo pulo no chão plano do Landing Site, na cena 14); respingo, bolhas; tentar o salto espacial submersa | 6: 0, 1, 2, 5 |
+| 16 | Qualquer inimigo | Perder toda a energia, para gravar a animação da morte (material extra) | — |
+
+Atenção na gravação:
+
+- Cada item para o jogo por 6 s, com a fanfarra. Corte essa pausa na edição, menos na primeira vez.
+- Nos dois pulos parados (cenas 14 e 15), desligue o salto alto na pausa: os 111 e 49 pixels são do pulo comum.
+- Faça a cena 14 antes da 15 e da 16: assim o progresso já está salvo.
+
+Antes de gravar, confira:
+
+- A ROM é a mais recente (`out/rom.bin`, a mesma de `Downloads/MegaMetroid.bin`) e cada cena funciona como o texto
+  descreve. Se não funcionar, corte a frase; não a adapte de memória.
+- O emulador está em NTSC (60 Hz), sem avanço rápido.
+- O emulador guarda o arquivo de save ao reiniciar. Teste isso antes da cena 14.
+- Os sons dos inimigos, da água, da fanfarra e da morte foram conferidos pelo sinal, mas não ouvidos em jogo. Escute-os
+  antes de gravar.
+- Grave o jogo sem filtro de imagem. Grave a voz separada, para reaproveitá-la nos cortes.
+
 ### Vídeo 2 — "Super Metroid on Mega Drive: Real Physics, Doors & Missiles"
 
 Tema: deixar de "parecer" Super Metroid e passar a "se mover" como ele.
@@ -245,6 +356,7 @@ Tema: deixar de "parecer" Super Metroid e passar a "se mover" como ele.
    running speeds and used those numbers on the Mega Drive. Jumping on slopes now
    keeps your speed, and crouch, morph ball and landings line up with the original.
    Each pose also uses the original hitbox size."
+   Não diga que ela anda igual nas rampas: o original a freia ali, e o porte ainda não (B41).
    Mostre: pulo, rampa, agachar → bola com dois toques para baixo.
 3. **Power Beam (≈30 s)** — "The beam now has the original speed and
    acceleration, and the shots have impact animations."
@@ -301,6 +413,7 @@ Bom para a comunidade de homebrew/SGDK.
 4. **Correção** — "Now the trace is incremental, with no division: ~150 → ~35
    lines. The HUD only redraws when its values change."
 5. **Resultado** — Landing Site 30 → 2 missed frames, Crateria 16 → 0.
+   Depois (23/12/2026), zero quadros perdidos em todos os cenários de teste, inclusive as cavernas (eram até 14 em 300).
    "Measured in BlastEm NTSC, not yet on real hardware." (manter esta ressalva)
 6. **Fecho** — "Dev tips for SGDK in the description."
 

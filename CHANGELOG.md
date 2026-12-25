@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-25 14:03:27 −03:00 (America/Sao_Paulo) — Roteiros dos vídeos 5 e 6
+
+### Adicionado
+
+- Roteiro do vídeo 6 (água, salas e inimigos novos), com cortes verticais e uma ordem única de gravação para os vídeos 5 e 6.
+- Registro de uma diferença do original: nas rampas a Samus anda mais rápido que lá (B41). O jogo não mudou.
+
+### Corrigido
+
+- O roteiro do vídeo 5 ainda falava em quatro salas e em quadros perdidos. Agora também cita a pausa, o título animado e as
+  explosões.
+
+Validação: `scripts/test.ps1`, e a física atual comparada com a de 06/11 e com as capturas do original. A ROM não mudou.
+
 ## 2026-12-24 22:45:00 −03:00 (America/Sao_Paulo) — Água da Crateria 8
 
 ### Adicionado
