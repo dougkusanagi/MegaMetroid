@@ -55,7 +55,7 @@ Detalhes em `HISTORICO.md`.
 
 - **B — Crateria completa** (em andamento): todas as salas de Crateria, blocos, Morph Ball e bombas,
   mini-mapa, save na nave. As salas são lidas da ROM original (ADR 0005). Já entraram a `95D4`, a `98E2` e a
-  `948C`; as próximas vizinhas são a `95FF`, a `9994` e a `965B`. Os inimigos novos estão no B34.
+  `948C`; as próximas vizinhas são a `95FF`, a `9994` e a `965B`. Os inimigos das salas novas já entraram, com figuras próprias (B36).
 - **C — Brinstar:** primeira área nova, com tanques e o primeiro chefe.
 
 ## Riscos

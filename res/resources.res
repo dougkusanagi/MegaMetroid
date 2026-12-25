@@ -56,6 +56,13 @@ SPRITE alcoon_sprite "images/enemies/alcoon.png" 5 7 NONE 0 NONE
 SPRITE maw_sprite "images/enemies/maw.png" 6 6 NONE 0 NONE
 SPRITE maw_body_sprite "images/enemies/maw_body.png" 2 2 NONE 0 NONE
 SPRITE skree_chip_sprite "images/enemies/skree_chip.png" 1 1 NONE 0 NONE
+SPRITE mellow_sprite "images/enemies/mellow.png" 2 2 NONE 0 NONE
+SPRITE rio_sprite "images/enemies/rio.png" 4 4 NONE 0 NONE
+SPRITE sciser_sprite "images/enemies/sciser.png" 4 4 NONE 0 NONE
+SPRITE sciser_wall_sprite "images/enemies/sciser_wall.png" 4 4 NONE 0 NONE
+SPRITE kihunter_sprite "images/enemies/kihunter.png" 8 7 NONE 0 NONE
+SPRITE kihunter_wings_sprite "images/enemies/kihunter_wings.png" 6 4 NONE 0 NONE
+SPRITE acid_sprite "images/enemies/acid.png" 6 2 NONE 0 NONE
 SPRITE death_body_sprite "images/death/body.png" 3 7 NONE 0 NONE
 SPRITE death_pieces_sprite "images/death/pieces.png" 9 11 NONE 0 NONE
 SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE

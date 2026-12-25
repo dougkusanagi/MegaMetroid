@@ -1,4 +1,5 @@
 #include "core/enemy.h"
+#include "core/projectile.h"
 
 /* A walker turns before the front foot leaves the floor. The probe is the one pixel just below
    and ahead of the hitbox: solid floor keeps it walking, empty air turns it around. */
@@ -232,7 +233,7 @@ static void alcoon(const MmWorld *w, const MmBody *player, MmEnemy *e)
     }
 }
 
-/* (x, y): from the centre of the enemy. With no free slot nothing is thrown. */
+
 static void throw_one(MmEnemyPool *pool, const MmEnemy *e, int kind, int x, int y, int vx, int vy)
 {
     int i;
@@ -266,6 +267,27 @@ void mm_skree_chips(MmEnemyPool *pool, const MmEnemy *e)
     throw_one(pool, e, MM_THROWN_CHIP, -6, 0, -96, -1025);
 }
 
+/* Acid waits at the mouth, flies in an arc and splashes on the floor. */
+static void acid(const MmWorld *w, MmFireball *f)
+{
+    if (f->kind == MM_THROWN_SPLASH) {
+        if (f->age >= MM_ACID_SPLASH_TICKS) f->active = 0;
+        return;
+    }
+    if (f->age < MM_ACID_MOUTH_TICKS) return;
+    if (f->age == MM_ACID_MOUTH_TICKS) f->x += f->vx > 0 ? 19 * MM_UNIT : -19 * MM_UNIT;
+    f->y += f->vy;
+    if (mm_rect_blocked(w, mm_fireball_rect(f))) {
+        if (f->vy <= 0) { f->active = 0; return; }
+        f->y -= f->vy; /* Back above the floor it splashes on. */
+        f->kind = MM_THROWN_SPLASH; f->age = 0; f->vx = f->vy = 0;
+        return;
+    }
+    f->x += f->vx;
+    if (mm_rect_blocked(w, mm_fireball_rect(f))) { f->x -= f->vx; f->vx = 0; }
+    if (f->vy < MM_ACID_MAX_FALL) f->vy += MM_ACID_GRAVITY;
+}
+
 static void fireballs(const MmWorld *w, MmEnemyPool *pool, const MmRect *view)
 {
     int i;
@@ -275,6 +297,11 @@ static void fireballs(const MmWorld *w, MmEnemyPool *pool, const MmRect *view)
         MmFireball *f = &pool->fireballs[i];
         if (!f->active) continue;
         ++f->age;
+        if (f->kind >= MM_THROWN_ACID) {
+            acid(w, f);
+            pool->flying += f->active;
+            continue;
+        }
         f->y += f->vy;
         f->x += f->vx;
         if (f->kind == MM_THROWN_CHIP) {
@@ -328,6 +355,176 @@ static int angle_of(int dx, int dy)
     angle = x >= y ? y * 32 / x : 64 - x * 32 / y;
     if (dx < 0) angle = 128 - angle;
     return (dy > 0 ? -angle : angle) & 0xFF;
+}
+
+static int centre_x(const MmBody *b) { return mm_pixel(b->x) + (b->hitbox.left + b->hitbox.right) / 2; }
+static int centre_y(const MmBody *b) { return mm_pixel(b->y) + (b->hitbox.top + b->hitbox.bottom) / 2; }
+static int middle_x(const MmEnemy *e) { return mm_pixel(e->x) + (e->hitbox.left + e->hitbox.right) / 2; }
+static int middle_y(const MmEnemy *e) { return mm_pixel(e->y) + (e->hitbox.top + e->hitbox.bottom) / 2; }
+
+/* A new state starts its animation over. */
+static void change(MmEnemy *e, int state)
+{
+    e->state = (short)state;
+    e->timer = 0;
+    e->age = -1;
+}
+
+/* angle: e->angle steps 32 of 512 a tick, half of it being the direction, clockwise from up. */
+static void mellow(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int distance = centre_x(player) - middle_x(e);
+    (void)w;
+    if (e->state == MM_MELLOW_DIVE || e->state == MM_MELLOW_BACK) {
+        e->x += e->vx; e->y += e->vy;
+        if (e->state == MM_MELLOW_DIVE) {
+            ++e->timer;
+            if (e->vy >= 0 ? middle_y(e) >= e->land_y : middle_y(e) < e->land_y) { e->vy = -e->vy; e->state = MM_MELLOW_BACK; }
+        } else if (--e->timer < 0) { e->state = MM_MELLOW_CCW; e->timer = MM_MELLOW_PAUSE_TICKS; }
+        return;
+    }
+    if (e->timer) --e->timer;
+    else if (distance > -MM_MELLOW_SIGHT && distance < MM_MELLOW_SIGHT) {
+        int angle = angle_of(distance, centre_y(player) - middle_y(e));
+        e->vx = cosine(angle, 512); e->vy = sine(angle, 1024);
+        e->land_y = (short)centre_y(player);
+        e->state = MM_MELLOW_DIVE;
+        return;
+    }
+    e->x += cosine(64 - (e->angle >> 1), 256);
+    e->y += sine(64 - (e->angle >> 1), 256);
+    e->angle = (e->angle + (e->state == MM_MELLOW_CCW ? 32 : -32)) & 0x1FF;
+    if (!e->angle) e->state = e->state == MM_MELLOW_CCW ? MM_MELLOW_CW : MM_MELLOW_CCW;
+}
+
+static void rio(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int distance = centre_x(player) - middle_x(e);
+    switch (e->state) {
+    case MM_RIO_WAIT:
+        if (distance <= -MM_RIO_SIGHT || distance >= MM_RIO_SIGHT) return;
+        e->vy = MM_RIO_DIVE_VY;
+        e->vx = distance < 0 ? -MM_RIO_VX : MM_RIO_VX;
+        change(e, MM_RIO_SWOOP);
+        return;
+    case MM_RIO_SWOOP:
+        if (slide(w, e, e->vx, 0)) { e->vx = -e->vx; e->vy = -e->vy; e->state = MM_RIO_RISE; return; }
+        if (e->vy && slide(w, e, 0, e->vy)) { e->vy = -e->vy; e->state = MM_RIO_RISE; return; }
+        e->vy -= MM_RIO_BRAKE;
+        if (e->vy < 0) { e->turns = (short)e->vx; e->vx = e->vy = 0; e->state = MM_RIO_HOVER; }
+        return;
+    case MM_RIO_HOVER:
+        if (middle_y(e) >= centre_y(player)) { e->vx = e->turns; e->vy = -1; e->state = MM_RIO_RISE; }
+        else {
+            int angle = angle_of(distance, centre_y(player) - middle_y(e));
+            slide(w, e, cosine(angle, 256), 0);
+            slide(w, e, 0, sine(angle, 256));
+        }
+        return;
+    case MM_RIO_RISE:
+        if (slide(w, e, e->vx, 0)) e->vx = -e->vx;
+        if (slide(w, e, 0, e->vy)) change(e, MM_RIO_LAND);
+        else e->vy -= MM_RIO_BRAKE;
+        return;
+    default:
+        if (++e->timer >= MM_RIO_LAND_TICKS) change(e, MM_RIO_WAIT);
+    }
+}
+
+/* Lands on its feet and picks: acid if Samus is close, another hop if not. */
+static void kihunter_decide(const MmBody *player, MmEnemy *e, int random)
+{
+    int distance = centre_x(player) - middle_x(e);
+    e->facing_left = distance < 0;
+    if (distance > -MM_KIHUNTER_SIGHT && distance < MM_KIHUNTER_SIGHT) change(e, MM_KIHUNTER_SPIT);
+    else {
+        e->vy = -(8 - (random & 1)) * MM_UNIT;
+        e->vx = distance < 0 ? -2 * MM_UNIT : 2 * MM_UNIT;
+        change(e, MM_KIHUNTER_CROUCH);
+    }
+}
+
+/* The wings come off where it is; it falls. home holds them from here on. */
+static void kihunter_shed(MmEnemy *e)
+{
+    e->holding = 1;
+    e->rest = MM_WINGS_TICKS;
+    e->home_x = e->x;
+    e->home_y = e->y;
+    e->vy = MM_UNIT;
+    change(e, MM_KIHUNTER_FALL);
+}
+
+/* swing: angle of the swoop, 8.8 of 256 a turn; aim and land_y: its centre; length and step: its radii. */
+static void kihunter(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int distance = centre_x(player) - middle_x(e);
+    if (e->rest) { /* The loose wings sway down. */
+        e->home_y += MM_UNIT;
+        if (--e->rest) {
+            MmRect r = {mm_pixel(e->home_x), mm_pixel(e->home_y), mm_pixel(e->home_x) + 16, mm_pixel(e->home_y) + 1};
+            if (mm_rect_blocked(w, r)) e->rest = 0;
+            else e->home_x += e->rest & 32 ? MM_UNIT : -MM_UNIT;
+        }
+    }
+    switch (e->state) {
+    case MM_KIHUNTER_FLY: {
+        int below = centre_y(player) - middle_y(e);
+        if (slide(w, e, 0, e->vy)) e->vy = -e->vy;
+        else if (e->y < e->home_y - MM_KIHUNTER_RANGE * MM_UNIT) e->vy = MM_UNIT;
+        else if (e->y >= e->home_y + MM_KIHUNTER_RANGE * MM_UNIT) e->vy = -MM_UNIT;
+        if (slide(w, e, e->vx, 0)) { e->vx = -e->vx; e->facing_left = e->vx < 0; }
+        if (distance <= -MM_KIHUNTER_SIGHT || distance >= MM_KIHUNTER_SIGHT || below < 32) return;
+        e->facing_left = distance < 0;
+        e->vx = distance < 0 ? -MM_UNIT : MM_UNIT;
+        e->swing = distance < 0 ? 255 << 8 : 128 << 8;
+        e->aim = (short)centre_x(player);
+        e->land_y = (short)middle_y(e);
+        e->length = (short)(distance < 0 ? -distance : distance);
+        e->step = (short)below;
+        e->turns = 0; /* The speed of the angle. */
+        change(e, MM_KIHUNTER_SWOOP);
+        return;
+    }
+    case MM_KIHUNTER_SWOOP: {
+        int left = e->facing_left, angle;
+        if (e->turns < MM_KIHUNTER_SWOOP_SPEED) e->turns += MM_KIHUNTER_SWOOP_ACCEL;
+        e->swing += left ? -e->turns : e->turns;
+        if (left ? e->swing < 128 << 8 : e->swing >= 256 << 8) { e->vy = MM_UNIT; change(e, MM_KIHUNTER_FLY); return; }
+        angle = e->swing >> 8;
+        if (slide(w, e, (e->aim + cosine(angle, e->length) - middle_x(e)) * MM_UNIT, 0) ||
+            slide(w, e, 0, (e->land_y + sine(angle, e->step) - middle_y(e)) * MM_UNIT)) {
+            e->vx = -e->vx; e->facing_left = e->vx < 0; e->vy = -MM_UNIT;
+            change(e, MM_KIHUNTER_CLIMB);
+        }
+        return;
+    }
+    case MM_KIHUNTER_CLIMB:
+        if (slide(w, e, e->vx, 0) || slide(w, e, 0, e->vy) || e->y < e->home_y) { e->vy = MM_UNIT; change(e, MM_KIHUNTER_FLY); }
+        return;
+    case MM_KIHUNTER_FALL:
+        if (slide(w, e, 0, e->vy)) kihunter_decide(player, e, 0);
+        else e->vy += MM_KIHUNTER_FALL_GRAVITY;
+        return;
+    case MM_KIHUNTER_CROUCH:
+        if (++e->timer >= MM_KIHUNTER_CROUCH_TICKS) change(e, MM_KIHUNTER_HOP);
+        return;
+    case MM_KIHUNTER_HOP:
+        if (slide(w, e, 0, e->vy)) {
+            if (e->vy < 0) e->vy = MM_UNIT;
+            else change(e, MM_KIHUNTER_LAND);
+            return;
+        }
+        if (slide(w, e, e->vx, 0)) { e->vx = -e->vx; e->facing_left = e->vx < 0; }
+        e->vy += MM_KIHUNTER_FALL_GRAVITY;
+        return;
+    case MM_KIHUNTER_LAND:
+        if (++e->timer >= MM_KIHUNTER_LAND_TICKS) kihunter_decide(player, e, mm_pixel(e->x));
+        return;
+    default:
+        if (++e->timer == MM_KIHUNTER_SPIT_AT) e->spit = 1;
+        else if (e->timer >= MM_KIHUNTER_SPIT_TICKS) kihunter_decide(player, e, mm_pixel(e->x));
+    }
 }
 
 /* The segments and the head on their arc: each one is a quarter further along the swing than the one before. */
@@ -417,7 +614,11 @@ const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
     {ripper, 200, 5, {0, 0, 16, 8}, MM_RIPPER_SPEED},
     {alcoon, 200, 50, {0, 0, 16, 48}, 0},
     {waver, 30, 10, {0, 0, 16, 16}, MM_WAVER_SPEED},
-    {maw, 1600, 0, {0, 0, 32, 32}, 0}
+    {maw, 1600, 0, {0, 0, 32, 32}, 0},
+    {mellow, 9, 8, {0, 0, 16, 8}, 0},
+    {rio, 45, 15, {0, 0, 32, 14}, 0},
+    {crawler, 200, 120, {0, 0, 16, 16}, MM_CRAWL_SPEED},
+    {kihunter, 60, 20, {0, 0, 16, 36}, 0}
 };
 
 void mm_enemy_pool_init(MmEnemyPool *pool)
@@ -454,6 +655,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
     e->spit = 0;
     e->swing = e->length = e->aim = e->step = e->holding = e->rest = 0;
     for (i = 0; i < MM_MAW_SEGMENTS; ++i) e->joints[i][0] = e->joints[i][1] = 0;
+    if (kind == MM_ENEMY_KIHUNTER) { e->vx = -MM_UNIT; e->vy = MM_UNIT; e->facing_left = 1; }
     if (kind == MM_ENEMY_MAW) { /* On the floor, facing up, or on the ceiling. */
         e->facing_left = param != 0;
         e->back = param ? 0 : 4;
@@ -505,8 +707,15 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
             if (before == MM_ALCOON_WAIT && e->state == MM_ALCOON_RISE) pool->events |= MM_ENEMY_ROSE;
             if (e->turns < 0) e->turns = pool->random & 3 ? (int)(pool->random & 3) : 2;
             if (e->spit) { spit(pool, e); e->spit = 0; pool->events |= MM_ENEMY_SPAT; }
+        } else if (e->kind == MM_ENEMY_RIO) {
+            if (before == MM_RIO_WAIT && e->state == MM_RIO_SWOOP) pool->events |= MM_ENEMY_SWOOPED;
+        } else if (e->kind == MM_ENEMY_KIHUNTER && e->spit) {
+            int side = e->facing_left ? -1 : 1;
+            throw_one(pool, e, MM_THROWN_ACID, side * 22, -16, side * MM_ACID_SPEED, 0);
+            e->spit = 0;
+            pool->events |= MM_ENEMY_ACID;
         }
-        ++e->age;
+        ++e->age; /* A state change set it to -1, so its animation starts at 0. */
         if (e->kind == MM_ENEMY_MAW) {
             if (e->age >= MM_MAW_LOOP_TICKS) e->age = 0;
             if (e->age == MM_MAW_BITE_AGE) pool->events |= MM_ENEMY_BIT;
@@ -517,9 +726,11 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
 MmRect mm_fireball_rect(const MmFireball *f)
 {
     int x = mm_pixel(f->x), y = mm_pixel(f->y), radius = f->kind == MM_THROWN_CHIP ? MM_CHIP_RADIUS : MM_FIREBALL_RADIUS;
+    int tall = radius;
     MmRect r;
+    if (f->kind >= MM_THROWN_ACID) { radius = 2; tall = 8; } /* A drip, taller than wide. */
     r.left = x - radius; r.right = x + radius;
-    r.top = y - radius; r.bottom = y + radius;
+    r.top = y - tall; r.bottom = y + tall;
     return r;
 }
 
@@ -533,15 +744,25 @@ MmRect mm_enemy_rect(const MmEnemy *e)
     return r;
 }
 
+int mm_enemy_damage(const MmEnemy *e, int shot, int damage)
+{
+    if (e->kind == MM_ENEMY_KIHUNTER) return shot == MM_SHOT_BEAM ? damage >> 1 : shot == MM_SHOT_BOMB ? 0 : damage << 1;
+    if (e->kind == MM_ENEMY_SCISER && shot == MM_SHOT_BOMB) return damage << 1;
+    return damage;
+}
+
 int mm_enemy_hurt(MmEnemy *e, int damage, int ice)
 {
     if (ice && !e->frozen) {
         e->frozen = MM_FREEZE_TICKS;
-        e->holding = 0;
+        if (e->kind == MM_ENEMY_MAW) e->holding = 0;
         if (damage >= e->health) return 0;
     }
     e->health -= damage;
-    if (e->health > 0) return 0;
+    if (e->health > 0) {
+        if (e->kind == MM_ENEMY_KIHUNTER && e->health <= MM_KIHUNTER_WINGLESS && !e->holding) kihunter_shed(e);
+        return 0;
+    }
     e->active = e->frozen = 0;
     return 1;
 }

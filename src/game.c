@@ -362,8 +362,39 @@ static const EnemyArt enemy_art[MM_ENEMY_KIND_COUNT] = {
     {&ripper_sprite, NULL, RIPPER_FRAME_COUNT, 0, RIPPER_DRAW_X, RIPPER_DRAW_Y, 0, 0},
     {&alcoon_sprite, NULL, ALCOON_FRAME_COUNT, 0, ALCOON_DRAW_X, ALCOON_DRAW_Y, 0, 0},
     {&waver_sprite, NULL, WAVER_FRAME_COUNT, 0, WAVER_DRAW_X, WAVER_DRAW_Y, 0, 0},
-    {&maw_sprite, NULL, MAW_FRAME_COUNT, 0, MAW_DRAW, MAW_DRAW, 0, 0}
+    {&maw_sprite, NULL, MAW_FRAME_COUNT, 0, MAW_DRAW, MAW_DRAW, 0, 0},
+    {&mellow_sprite, NULL, 4, MELLOW_FRAME_TICKS, MELLOW_DRAW_X, MELLOW_DRAW_Y, 0, 0},
+    {&rio_sprite, NULL, 0, 0, RIO_DRAW_X, RIO_DRAW_Y, 0, 0},
+    {&sciser_sprite, &sciser_wall_sprite, SCISER_FRAME_COUNT, SCISER_FRAME_TICKS,
+     SCISER_DRAW, SCISER_DRAW, SCISER_DRAW, SCISER_DRAW},
+    {&kihunter_sprite, NULL, 0, 0, KIHUNTER_DRAW_X, KIHUNTER_DRAW_Y, 0, 0}
 };
+
+/* Frames of the Kihunter's sheet, from the original's instruction lists. */
+static u16 kihunter_frame(const MmEnemy *enemy)
+{
+    static const u8 fly[5] = {0, 0, 1, 1, 2};
+    static const u8 swoop[46] = {3, 3, 4, 4, 4, 4, 4, 4, 3, 3, 5, 5, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7,
+                                 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7};
+    u16 age = enemy->age, t = enemy->timer;
+    switch (enemy->state) {
+    case MM_KIHUNTER_SWOOP:
+        if (age >= 8 && age < 8 + 46) return swoop[age - 8];
+        break;
+    case MM_KIHUNTER_FALL:
+    case MM_KIHUNTER_HOP:
+        return 8;
+    case MM_KIHUNTER_CROUCH:
+        return t < 8 ? 8 : t < 16 ? 9 : t < 27 ? 10 : t < 29 ? 9 : 8;
+    case MM_KIHUNTER_LAND:
+        return t < 8 ? 8 : t < 16 ? 9 : t < 27 ? 10 : t < 35 ? 9 : 8;
+    case MM_KIHUNTER_SPIT:
+        return t < 32 ? 11 : t < 38 ? 12 : t < 54 ? 13 : t < MM_KIHUNTER_SPIT_AT ? 14 : 15;
+    default:
+        break;
+    }
+    return fly[modu(age, 5)];
+}
 
 static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
 {
@@ -385,6 +416,18 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
     if (enemy->kind == MM_ENEMY_MAW) {
         static const u8 view[8] = {0, 3, 6, 3, 0, 3, 6, 3};
         return view[enemy->back] + (age < 5 ? 0 : age < 8 || age >= 88 ? 1 : 2);
+    }
+    if (enemy->kind == MM_ENEMY_KIHUNTER) return kihunter_frame(enemy);
+    if (enemy->kind == MM_ENEMY_RIO) { /* Waiting, diving (and then flapping) and landing on the ceiling. */
+        static const u8 wait[12] = {0, 1, 0, 1, 0, 1, 0, 1, 2, 3, 2, 3};
+        if (enemy->state == MM_RIO_WAIT) return wait[modu(age >> 2, 12)];
+        if (enemy->state == MM_RIO_LAND) return 6 - divu(age, 3);
+        if (enemy->state == MM_RIO_SWOOP && age < 15) return 2 + divu(age, 3);
+        return divu(age, 3) & 1 ? 6 : 7;
+    }
+    if (enemy->kind == MM_ENEMY_SCISER) {
+        static const u8 step[4] = {0, 1, 2, 1};
+        return step[divu(age, SCISER_FRAME_TICKS) & 3];
     }
     if (enemy->kind == MM_ENEMY_ALCOON) {
         u16 t = enemy->timer, shot = divu(t, MM_ALCOON_SHOT_TICKS);
@@ -433,6 +476,36 @@ static void render_maws(Game *g)
     for (i = 0; i < g->enemies.count && maw < MAW_ROOM_MAX; ++i)
         if (g->enemies.enemies[i].kind == MM_ENEMY_MAW)
             render_maw(g, &g->enemies.enemies[i], &g->maw_sprites[maw++ * MAW_PARTS], g->enemy_sprites[i]);
+}
+
+/* Behind their Kihunter, or swaying down on their own once it lost them. */
+static void render_wings(Game *g)
+{
+    static const u8 beat[5] = {0, 0, 1, 1, 2};
+    u16 i, pair = 0;
+    for (i = 0; i < g->enemies.count && pair < KIHUNTER_ROOM_MAX; ++i) {
+        const MmEnemy *enemy = &g->enemies.enemies[i];
+        Sprite **slot;
+        int x, y;
+        if (enemy->kind != MM_ENEMY_KIHUNTER) continue;
+        slot = &g->wing_sprites[pair++];
+        x = mm_pixel(enemy->holding ? enemy->home_x : enemy->x) - g->camera.x - KIHUNTER_WINGS_DRAW_X;
+        y = mm_pixel(enemy->holding ? enemy->home_y : enemy->y) - g->camera.y - KIHUNTER_WINGS_DRAW_Y;
+        if (!enemy->active || (enemy->holding ? !enemy->rest : !g->enemy_sprites[i]) ||
+            x <= -48 || x >= VIEW_WIDTH || y <= -32 || y >= VIEW_HEIGHT) {
+            if (*slot) { SPR_releaseSprite(*slot); *slot = NULL; }
+            continue;
+        }
+        if (!*slot) {
+            *slot = SPR_addSprite(&kihunter_wings_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            if (!*slot) continue;
+            SPR_setDepth(*slot, SPR_MAX_DEPTH - 2);
+            SPR_setAutoAnimation(*slot, FALSE);
+        }
+        SPR_setHFlip(*slot, !enemy->facing_left);
+        SPR_setFrame(*slot, beat[modu(enemy->holding ? (u16)enemy->rest : (u16)enemy->age, 5)]);
+        SPR_setPosition(*slot, x, y);
+    }
 }
 
 /* The engine's call costs a sixth of a line even when the sprite is already hidden, and most of them are. */
@@ -876,14 +949,17 @@ static void render(Game *g)
         SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) - g->camera.y - draw_y);
     }
     if (g->enemies.maws) render_maws(g);
+    render_wings(g);
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         const MmFireball *fireball = &g->enemies.fireballs[i];
         Sprite *sprite = g->fireball_sprites[i];
-        const SpriteDefinition *definition = fireball->kind == MM_THROWN_CHIP ? &skree_chip_sprite : &fireball_sprite;
+        bool acid = fireball->kind >= MM_THROWN_ACID;
+        const SpriteDefinition *definition = acid ? &acid_sprite :
+            fireball->kind == MM_THROWN_CHIP ? &skree_chip_sprite : &fireball_sprite;
         s16 x, y;
         if (!fireball->active && !sprite) continue;
-        x = mm_pixel(fireball->x) - g->camera.x - 4; y = mm_pixel(fireball->y) - g->camera.y - 4;
-        if (!fireball->active || x <= -8 || x >= VIEW_WIDTH || y <= -8 || y >= VIEW_HEIGHT ||
+        x = mm_pixel(fireball->x) - g->camera.x - (acid ? 24 : 4); y = mm_pixel(fireball->y) - g->camera.y - (acid ? 8 : 4);
+        if (!fireball->active || x <= (acid ? -48 : -8) || x >= VIEW_WIDTH || y <= (acid ? -16 : -8) || y >= VIEW_HEIGHT ||
             (sprite && sprite->definition != definition)) { /* The slot changed kind. */
             if (sprite) { SPR_releaseSprite(sprite); g->fireball_sprites[i] = NULL; }
             continue;
@@ -897,6 +973,13 @@ static void render(Game *g)
             SPR_setAutoAnimation(sprite, FALSE);
         }
         if (definition == &fireball_sprite) SPR_setFrame(sprite, (fireball->age / FIREBALL_FRAME_TICKS) & 3);
+        else if (acid) {
+            u16 age = fireball->age;
+            SPR_setFrame(sprite, fireball->kind == MM_THROWN_SPLASH ?
+                (age < 12 ? 5 : age < 22 ? 6 : age < 32 ? 7 : age < 40 ? 8 : 9) :
+                age >= MM_ACID_MOUTH_TICKS ? 4 : age < 3 ? 0 : age < 6 ? 1 : age < 10 ? 2 : 3);
+            if (fireball->vx) SPR_setHFlip(sprite, fireball->vx > 0); /* A splash keeps the side it flew to. */
+        }
         SPR_setPosition(sprite, x, y);
     }
     render_drops(g);
@@ -1159,6 +1242,10 @@ static void release_room_sprites(Game *g)
         if (g->maw_sprites[i]) SPR_releaseSprite(g->maw_sprites[i]);
         g->maw_sprites[i] = NULL;
     }
+    for (i = 0; i < KIHUNTER_ROOM_MAX; ++i) {
+        if (g->wing_sprites[i]) SPR_releaseSprite(g->wing_sprites[i]);
+        g->wing_sprites[i] = NULL;
+    }
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         if (g->fireball_sprites[i]) SPR_releaseSprite(g->fireball_sprites[i]);
         g->fireball_sprites[i] = NULL;
@@ -1215,6 +1302,7 @@ static bool create_room_sprites(Game *g)
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) g->fireball_sprites[i] = NULL;
     memset(g->maw_sprites, 0, sizeof g->maw_sprites);
+    memset(g->wing_sprites, 0, sizeof g->wing_sprites);
     for (i = 0; i < MM_DROP_MAX; ++i) g->drop_sprites[i] = NULL;
     for (i = 0; i < MM_EFFECT_MAX; ++i) g->effect_sprites[i] = NULL;
     return complete;
@@ -1583,11 +1671,11 @@ static void enemy_contact(Game *g)
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         MmFireball *f = &g->enemies.fireballs[i];
         MmRect r;
-        if (!f->active) continue;
+        if (!f->active || f->kind == MM_THROWN_SPLASH || (f->kind == MM_THROWN_ACID && f->age < MM_ACID_MOUTH_TICKS)) continue;
         r = mm_fireball_rect(f);
         if (r.left >= body.right || r.right <= body.left || r.top >= body.bottom || r.bottom <= body.top) continue;
         f->active = 0;
-        if (!screw && mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, f->kind == MM_THROWN_CHIP ? MM_CHIP_DAMAGE : MM_FIREBALL_DAMAGE), f->vx > 0))
+        if (!screw && mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, f->kind == MM_THROWN_CHIP ? MM_CHIP_DAMAGE : f->kind == MM_THROWN_ACID ? MM_ACID_DAMAGE : MM_FIREBALL_DAMAGE), f->vx > 0))
             g->sounds |= MM_SOUND_HURT;
         return;
     }
@@ -1624,8 +1712,10 @@ static void bomb_blasts(Game *g)
             MmEnemy *e = &g->enemies.enemies[j];
             if (!e->active || !e->awake) continue;
             r = mm_enemy_rect(e);
-            if (r.left < blast.right && r.right > blast.left && r.top < blast.bottom && r.bottom > blast.top)
-                hurt_enemy(g, e, r, MM_BOMB_DAMAGE, FALSE);
+            if (r.left < blast.right && r.right > blast.left && r.top < blast.bottom && r.bottom > blast.top) {
+                int damage = mm_enemy_damage(e, MM_SHOT_BOMB, MM_BOMB_DAMAGE);
+                if (damage) hurt_enemy(g, e, r, damage, FALSE);
+            }
         }
         j = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, blast);
         if (j >= 0 && mm_lock_hit(&g->door_locks[j], g->room->doors[j].color, MM_SHOT_BOMB))
@@ -1648,7 +1738,7 @@ static void shot_enemies(Game *g)
         box = (MmRect){bx - MM_BEAM_RADIUS, by - MM_BEAM_RADIUS, bx + MM_BEAM_RADIUS, by + MM_BEAM_RADIUS};
         for (j = g->enemies.count, e = g->enemies.enemies; j > 0; --j, ++e) {
             if (!e->active || !e->awake || !enemy_touches(e, &box)) continue;
-            hurt_enemy(g, e, mm_enemy_rect(e), b->damage, (b->beam & MM_BEAM_ICE) != 0);
+            hurt_enemy(g, e, mm_enemy_rect(e), mm_enemy_damage(e, b->kind, b->damage), (b->beam & MM_BEAM_ICE) != 0);
             b->active = 0;
             b->impact_ticks = MM_IMPACT_TICKS - 1;
             b->impact_x = bx; b->impact_y = by;
@@ -1756,6 +1846,10 @@ static void play_sounds(Game *g, MmPose pose_before)
         if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_ROSE)
             XGM2_playPCMEx(alcoon_rise_sfx, sizeof(alcoon_rise_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_SPAT)
+            XGM2_playPCMEx(alcoon_spit_sfx, sizeof(alcoon_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_SWOOPED)
+            XGM2_playPCMEx(skree_dive_sfx, sizeof(skree_dive_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_ACID)
             XGM2_playPCMEx(alcoon_spit_sfx, sizeof(alcoon_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     }
     if (g->sounds & MM_SOUND_BLOCK)

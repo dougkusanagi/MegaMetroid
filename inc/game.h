@@ -49,13 +49,28 @@
 #define MAW_DRAW 8
 #define MAW_ROOM_MAX 4
 #define MAW_PARTS (MM_MAW_SEGMENTS + 1) /* Its segments and its base. */
+/* Mellow: four wing beats. Rio: two wing positions for each of four poses of its feet. Sciser: three steps.
+   Kihunter: flying, swooping, hopping and spitting. */
+#define MELLOW_FRAME_TICKS 2
+#define MELLOW_DRAW_X 0
+#define MELLOW_DRAW_Y 4
+#define RIO_DRAW_X 0
+#define RIO_DRAW_Y 9
+#define SCISER_FRAME_COUNT 4
+#define SCISER_FRAME_TICKS 8
+#define SCISER_DRAW 8
+#define KIHUNTER_DRAW_X 24
+#define KIHUNTER_DRAW_Y 6
+#define KIHUNTER_WINGS_DRAW_X 16
+#define KIHUNTER_WINGS_DRAW_Y 10
+#define KIHUNTER_ROOM_MAX 2
 
 /* What happened in a tick that makes a sound (Game.sounds). */
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
     MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
     MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024,
-    MM_SOUND_ENEMIES = 2048 /* The first of the five MM_ENEMY_* of core/enemy.h, in their order. */
+    MM_SOUND_ENEMIES = 2048 /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
 };
 
 typedef struct {
@@ -97,6 +112,7 @@ typedef struct {
     u16 item_message_ticks;
     Sprite *enemy_sprites[MM_ENEMY_MAX]; /* NULL for enemies without art yet. */
     Sprite *maw_sprites[MAW_ROOM_MAX * MAW_PARTS]; /* Bodies of the maws, in room order; NULL off screen. */
+    Sprite *wing_sprites[KIHUNTER_ROOM_MAX]; /* Wings of the Kihunters, on them or falling, in room order. */
     Sprite *fireball_sprites[MM_FIREBALL_MAX]; /* NULL while the slot is free. */
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */
@@ -114,7 +130,7 @@ typedef struct {
     u16 animation;
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */
     u16 spin_ticks; /* Render ticks in the current spin frame. */
-    u16 sounds; /* MM_SOUND_* of the last tick. */
+    u32 sounds; /* MM_SOUND_* of the last tick. */
     u16 item_pause; /* Ticks left with the game still, while the fanfare of an item plays. */
     u16 shake; /* Ticks left of the super missile screen shake (original $93:8128). */
     bool alarm; /* The low energy alarm is looping on Samus's channel. */

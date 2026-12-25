@@ -135,6 +135,9 @@ Os inimigos das Crateria 2, 3 e 4 são os da ROM original, nas mesmas posições
 Skrees e dois Rippers na Crateria 4. O Zoomer percorre chão, paredes e teto; o Skree fica pendurado no teto, gira,
 mergulha quando a Samus passa perto, enterra no chão e solta quatro fragmentos; o Ripper voa em altura fixa; o Waver voa em onda. A Crateria 2 é a
 sala da bomba de força do original, com três Alcoons, que saltam de dentro dos pilares e cospem fogo. O Landing Site não tem inimigos, como no original.
+Os poços das Crateria 6 e 7 têm Mellows, um Rio, dois Scisers e dois Kihunters, nas posições do original e com o
+comportamento dele. Esses quatro usam figuras simples próprias do porte (`python scripts/build_enemy_art.py`), e não a
+arte do jogo original.
 A Crateria 3 tem também quatro Yapping Maws, plantas presas ao teto e ao chão: elas agarram a Samus sem ferir e a soltam depois. Presa, ela só pode atirar.
 O Landing Site e as Crateria 3 e 4 têm blocos que só uma bomba quebra; eles voltam quando a sala é carregada de novo.
 A bola continua bola ao atravessar uma porta.

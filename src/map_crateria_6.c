@@ -50,6 +50,13 @@ static const RoomDoorDef crateria_6_doors[] = {
     {{736, 96}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}
 };
 
+static const RoomEnemySpawn crateria_6_enemies[] = {
+    {7, {324, 106}, 0},
+    {7, {243, 85}, 0},
+    {7, {415, 86}, 0},
+    {8, {315, 62}, 0}
+};
+
 const room_def room_crateria_6 = {
     .tileset_fg = &crateria_6_fg_tileset,
     .tileset_bg = &crateria_6_bg_tileset,
@@ -65,8 +72,8 @@ const room_def room_crateria_6 = {
     .player_initial_pos = {40, 112},
     .camera_zones = crateria_6_camera_zones,
     .camera_zone_count = sizeof(crateria_6_camera_zones) / sizeof(crateria_6_camera_zones[0]),
-    .enemy_spawns = NULL,
-    .enemy_spawn_count = 0,
+    .enemy_spawns = crateria_6_enemies,
+    .enemy_spawn_count = sizeof(crateria_6_enemies) / sizeof(crateria_6_enemies[0]),
     .doors = crateria_6_doors,
     .door_count = sizeof(crateria_6_doors) / sizeof(crateria_6_doors[0]),
     .items = NULL,

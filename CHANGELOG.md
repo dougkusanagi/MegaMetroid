@@ -10,6 +10,20 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-24 21:22:58 −03:00 (America/Sao_Paulo) — Inimigos das salas 98E2 e 948C
+
+### Adicionado
+
+- Mellow (três) e Rio na Crateria 6; dois Scisers e dois Kihunters na Crateria 7, nas posições da ROM original. O
+  Kihunter perde as asas com pouca vida, pula e cospe ácido; tiro comum causa metade do dano nele, míssil causa o dobro
+  e bomba não causa dano. O Rio mergulha do teto e volta; o Mellow voa em círculos e ataca; o Sciser anda pelas
+  plataformas.
+- Figuras próprias do porte para esses quatro inimigos (`scripts/build_enemy_art.py`). A arte e os sons deles no jogo
+  original não foram copiados; o mergulho e a cuspida usam sons que o projeto já tinha.
+
+Validação: `scripts/test.ps1` e smoke completo no BlastEm (GDB, acelerado, sem áudio, headless): PASS em 8 sessões,
+com um trecho novo nas duas salas sem quadro perdido. O comportamento não foi comparado lado a lado com o original.
+
 ## 2026-12-24 20:41:54 −03:00 (America/Sao_Paulo) — Sala Crateria 7 (948C)
 
 ### Adicionado

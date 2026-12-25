@@ -28,8 +28,10 @@ assert [e[0] for e in rooms[2]['enemies']] == [5, 5, 5, 6, 6, 6, 6]  # Wavers an
 assert sorted(e[0] for e in rooms[3]['enemies']) == [1] * 11 + [2] * 3 + [3] * 2
 assert rooms[3]['node'] == '92FD' and len(rooms[3]['doors']) == 7 and len(rooms[3]['zones']) == 1
 assert rooms[4]['node'] == '95D4' and len(rooms[4]['doors']) == 2 and len(rooms[4]['zones']) == 1 and not rooms[4]['enemies']
-assert rooms[5]['node'] == '98E2' and len(rooms[5]['doors']) == 2 and len(rooms[5]['zones']) == 1 and not rooms[5]['enemies']
-assert rooms[6]['node'] == '948C' and len(rooms[6]['doors']) == 3 and len(rooms[6]['zones']) == 1 and not rooms[6]['enemies']
+assert rooms[5]['node'] == '98E2' and len(rooms[5]['doors']) == 2 and len(rooms[5]['zones']) == 1
+assert [e[0] for e in rooms[5]['enemies']] == [7, 7, 7, 8]  # Mellows and a Rio.
+assert rooms[6]['node'] == '948C' and len(rooms[6]['doors']) == 3 and len(rooms[6]['zones']) == 1
+assert [e[0] for e in rooms[6]['enemies']] == [10, 10, 9, 9]  # Kihunters and Scisers.
 assert rooms[6]['blocks'] == [('shot', 368, 208, 400, 240)] and rooms[6]['scroll'] == 0
 assert [e[:3] for e in rooms[1]['enemies']] == [(4, 128, 192), (4, 256, 192), (4, 368, 192)]  # Alcoons.
 assert not rooms[0]['enemies']  # Only the ship, in the original.

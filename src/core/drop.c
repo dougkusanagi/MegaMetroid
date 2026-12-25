@@ -6,7 +6,10 @@
 static const unsigned char chances[MM_ENEMY_KIND_COUNT][MM_DROP_KIND_COUNT] = {
     [MM_ENEMY_WALKER] = {55, 25, 170, 0, 5}, [MM_ENEMY_ZOOMER] = {55, 25, 170, 0, 5}, [MM_ENEMY_SKREE] = {20, 3, 85, 137, 5},
     [MM_ENEMY_RIPPER] = {80, 20, 80, 65, 5}, [MM_ENEMY_ALCOON] = {1, 0, 0, 0, 0}, [MM_ENEMY_WAVER] = {60, 60, 60, 5, 60},
-    [MM_ENEMY_MAW] = {80, 80, 80, 5, 5}
+    [MM_ENEMY_MAW] = {80, 80, 80, 5, 5},
+    /* The share of the power bomb, which does not exist here, goes to "nothing". */
+    [MM_ENEMY_MELLOW] = {30, 70, 80, 70, 5}, [MM_ENEMY_RIO] = {30, 80, 85, 50, 10},
+    [MM_ENEMY_SCISER] = {1, 100, 0, 154, 0}, [MM_ENEMY_KIHUNTER] = {50, 30, 80, 85, 10}
 };
 
 void mm_drop_init(MmDropPool *pool)

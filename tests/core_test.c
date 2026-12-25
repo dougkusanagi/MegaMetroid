@@ -2149,6 +2149,108 @@ static void drop_counts(MmDropPool *pool, int enemy, const MmHealth *h, const Mm
     for (random = 1; random < 256; ++random) ++counts[mm_drop_roll(pool, enemy, random | 0x300, h, w)];
 }
 
+static void enemy_values(int kind, int health, int damage, int width, int height) {
+    const MmEnemyDef *d = &mm_enemy_defs[kind];
+    assert(d->health == health && d->damage == damage && !d->hitbox.left && !d->hitbox.top);
+    assert(d->hitbox.right == width && d->hitbox.bottom == height);
+}
+
+/* The enemies of the shafts: the Mellow circles and dives, the Rio swoops from the ceiling and returns to it,
+   the Kihunter swoops, loses its wings, hops and spits acid. Centres given to the spawn as corners. */
+static void enemy_shaft(void) {
+    MmEnemyPool pool;
+    MmEnemy *e = &pool.enemies[0];
+    MmBody player;
+    int i, x, y, seen = 0;
+    enemy_values(MM_ENEMY_MELLOW, 9, 8, 16, 8);
+    enemy_values(MM_ENEMY_RIO, 45, 15, 32, 14);
+    enemy_values(MM_ENEMY_SCISER, 200, 120, 16, 16);
+    enemy_values(MM_ENEMY_KIHUNTER, 60, 20, 16, 36);
+
+    reset(); floor_at(30);
+    mm_enemy_pool_init(&pool);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_MELLOW, 200, 80, 0) == 0);
+    mm_samus_init(&player, 400, 160); /* Far: it goes round and comes back. */
+    x = e->x; y = e->y;
+    for (i = 0; i < 32; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        assert(mm_pixel(e->x) > 180 && mm_pixel(e->x) < 220 && mm_pixel(e->y) > 60 && mm_pixel(e->y) < 100);
+    }
+    assert(e->x >= x - 2 * MM_UNIT && e->x <= x + 2 * MM_UNIT && e->y >= y - 2 * MM_UNIT && e->y <= y + 2 * MM_UNIT);
+    mm_samus_init(&player, 240, 160);
+    for (i = 0; i < 200; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        if (e->state == MM_MELLOW_DIVE) seen |= 1;
+        if (e->state == MM_MELLOW_BACK) seen |= 2;
+    }
+    assert(seen == 3);
+
+    mm_enemy_pool_init(&pool);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_RIO, 200, 40, 0) == 0);
+    mm_samus_init(&player, 500, 200);
+    for (i = 0; i < 30; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_RIO_WAIT && mm_pixel(e->y) == 40);
+    mm_samus_init(&player, 280, 200);
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_RIO_SWOOP && e->vx == MM_RIO_VX && pool.events == MM_ENEMY_SWOOPED);
+    seen = 0;
+    for (i = 0; i < 600 && e->state != MM_RIO_LAND; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        if (e->state == MM_RIO_HOVER) seen = 1;
+        assert(!mm_rect_blocked(&world, mm_enemy_rect(e)));
+        if (seen) mm_samus_init(&player, 280, 16); /* She is above it now: it goes back up. */
+    }
+    assert(seen && e->state == MM_RIO_LAND);
+
+    /* A beam does half, missiles and supers double, bombs nothing; wingless at 32 of health. */
+    mm_enemy_pool_init(&pool);
+    reset(); floor_at(14);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_KIHUNTER, 100, 60, 0) == 0);
+    assert(mm_enemy_damage(e, MM_SHOT_BEAM, 20) == 10 && mm_enemy_damage(e, MM_SHOT_MISSILE, 100) == 200);
+    assert(mm_enemy_damage(e, MM_SHOT_SUPER, 300) == 600 && mm_enemy_damage(e, MM_SHOT_BOMB, 30) == 0);
+    mm_samus_init(&player, 500, 160);
+    y = mm_pixel(e->y);
+    for (i = 0; i < 200; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        assert(e->state == MM_KIHUNTER_FLY && mm_pixel(e->y) >= y - MM_KIHUNTER_RANGE - 1 && mm_pixel(e->y) <= y + MM_KIHUNTER_RANGE);
+    }
+    mm_samus_init(&player, mm_pixel(e->x) + 60, 160);
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_KIHUNTER_SWOOP);
+    for (i = 0; i < 300 && e->state != MM_KIHUNTER_FLY; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(e->state == MM_KIHUNTER_FLY);
+
+    mm_samus_init(&player, mm_pixel(e->x) + 40, 160);
+    mm_enemy_hurt(e, 30, 0);
+    assert(e->holding && e->rest == MM_WINGS_TICKS && e->state == MM_KIHUNTER_FALL);
+    seen = 0;
+    for (i = 0; i < 600; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        assert(!mm_rect_blocked(&world, mm_enemy_rect(e)));
+        if (e->state == MM_KIHUNTER_SPIT) seen |= 1;
+        if (pool.events & MM_ENEMY_ACID) seen |= 2;
+    }
+    assert(seen == 3 && !e->rest);
+
+    /* The acid waits at the mouth, arcs, splashes on the floor and goes away. */
+    mm_enemy_pool_init(&pool);
+    reset(); floor_at(28);
+    assert(mm_enemy_spawn(&pool, MM_ENEMY_KIHUNTER, 100, 188, 0) == 0);
+    mm_enemy_hurt(e, 30, 0);
+    mm_samus_init(&player, mm_pixel(e->x) + 40, 180);
+    for (i = 0; i < 300 && !pool.flying; ++i) mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(pool.fireballs[0].active && pool.fireballs[0].kind == MM_THROWN_ACID && pool.fireballs[0].vx == MM_ACID_SPEED);
+    x = pool.fireballs[0].x;
+    mm_enemy_tick(&world, &player, &pool, NULL);
+    assert(pool.fireballs[0].x == x);
+    seen = 0;
+    for (i = 0; i < 110; ++i) {
+        mm_enemy_tick(&world, &player, &pool, NULL);
+        if (pool.fireballs[0].active && pool.fireballs[0].kind == MM_THROWN_SPLASH) seen = 1;
+    }
+    assert(seen && !pool.fireballs[0].active);
+}
+
 static void drops(void) {
     MmDropPool pool; MmHealth h; MmWeapon w; MmRect touch = {110, 110, 130, 130}, away = {137, 110, 150, 130};
     int i, n[MM_DROP_KIND_COUNT];
@@ -2306,11 +2408,6 @@ static void enemy_walker(void) {
     mm_enemy_tick(&world, &player, &pool, NULL);
     assert(pool.count == MM_ENEMY_MAX && pool.enemies[MM_ENEMY_MAX - 1].age == 1);
     puts("PASS enemy walker: falls, walks, turns at wall and ledge; full pool rejects spawns");
-}
-static void enemy_values(int kind, int health, int damage, int width, int height) {
-    const MmEnemyDef *d = &mm_enemy_defs[kind];
-    assert(d->health == health && d->damage == damage && !d->hitbox.left && !d->hitbox.top);
-    assert(d->hitbox.right == width && d->hitbox.bottom == height);
 }
 /* Etapa 5.2: the crawlers go all the way around. Inside a room: floor, wall, ceiling, wall, floor. Around
    a block: its top, both sides and its underside, without letting go. Halves of the original's radii. */
@@ -2721,6 +2818,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

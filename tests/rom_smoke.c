@@ -508,6 +508,8 @@ static int room_transitions(Game *g)
     idle(g, 40);
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 24 || !g->player.grounded || g->door_locks[0].state != MM_DOOR_OPEN) failed |= 4096;
+    /* The walk below is about the room, not its enemies: they are checked at the end. */
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
     /* The 2x2 shot block in the floor: it holds Samus until a beam from a jump, aimed down, breaks it.
        She then falls into the shaft and lands on its first platform. */
     mm_samus_init(&g->player, 364, 150);
@@ -557,6 +559,24 @@ static int room_transitions(Game *g)
         for (i = 0; i < 24; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
         if (g->door_prompt || g->room != room_get(ROOM_CRATERIA_7) ||
             VDP_getReg(18) != MM_HUD_ROWS) failed |= 8192;
+    }
+    /* The enemies of the two shafts, with Samus among them: all drawn, no frame lost. */
+    for (trip = 0; trip < 2; ++trip) {
+        const room_def *room = room_get(trip ? ROOM_CRATERIA_7 : ROOM_CRATERIA_6);
+        u32 missed = 0;
+        int drawn = 0;
+        if (!game_change_room(g, trip ? ROOM_CRATERIA_7 : ROOM_CRATERIA_6, room->player_initial_pos, -1) ||
+            g->enemies.count != 4) return failed | 16384;
+        mm_samus_init(&g->player, trip ? 220 : 300, trip ? 140 : 110);
+        for (i = 0; i < 300; ++i) {
+            u32 start = vtimer;
+            g->health.energy = 99;
+            game_update(g, (MmInput){0});
+            SYS_doVBlankProcess();
+            if (i > 10 && vtimer > start + 1) missed += vtimer - start - 1;
+        }
+        for (i = 0; i < g->enemies.count; ++i) if (g->enemy_sprites[i]) ++drawn;
+        if (missed || !drawn) failed |= 16384;
     }
     mm_smoke_memory[7] = MEM_getLargestFreeBlock();
     return failed;

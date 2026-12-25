@@ -10,7 +10,7 @@
 /* Kinds index mm_enemy_defs. The Zoomer crawls along floors, walls and ceilings. */
 enum {
     MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENEMY_ALCOON, MM_ENEMY_WAVER,
-    MM_ENEMY_MAW,
+    MM_ENEMY_MAW, MM_ENEMY_MELLOW, MM_ENEMY_RIO, MM_ENEMY_SCISER, MM_ENEMY_KIHUNTER,
     MM_ENEMY_KIND_COUNT
 };
 
@@ -69,6 +69,38 @@ enum { MM_MAW_WAIT = MM_ENEMY_STATE_IDLE, MM_MAW_ATTACK, MM_MAW_COOL };
 #define MM_MAW_REACH 64
 #define MM_MAW_COOL_TICKS 65
 #define MM_MAW_REST_TICKS 48 /* After an attack it passes through her. */
+/* Mellow: circles 16 ticks each way, through walls; with Samus near her column it dives to her height and comes back. */
+enum { MM_MELLOW_CCW = MM_ENEMY_STATE_IDLE, MM_MELLOW_CW, MM_MELLOW_DIVE, MM_MELLOW_BACK };
+#define MM_MELLOW_SIGHT 112
+#define MM_MELLOW_PAUSE_TICKS 24 /* After it comes back. */
+/* Rio: hangs until Samus is near, swoops down slowing to a stop, hovers toward her and rises back to the ceiling. */
+enum { MM_RIO_WAIT = MM_ENEMY_STATE_IDLE, MM_RIO_SWOOP, MM_RIO_RISE, MM_RIO_HOVER, MM_RIO_LAND };
+#define MM_RIO_SIGHT 160
+#define MM_RIO_DIVE_VY 1408 /* 5.5 px/tick... */
+#define MM_RIO_VX 384
+#define MM_RIO_BRAKE 24 /* ...slowing down this much a tick. */
+#define MM_RIO_LAND_TICKS 15
+/* Kihunter: flies, swoops over Samus along half an ellipse and climbs back. With half its health gone it loses the
+   wings, hops after her and spits acid when she is close. */
+enum { MM_KIHUNTER_FLY = MM_ENEMY_STATE_IDLE, MM_KIHUNTER_SWOOP, MM_KIHUNTER_CLIMB, MM_KIHUNTER_FALL,
+       MM_KIHUNTER_CROUCH, MM_KIHUNTER_HOP, MM_KIHUNTER_LAND, MM_KIHUNTER_SPIT };
+#define MM_KIHUNTER_SIGHT 96
+#define MM_KIHUNTER_WINGLESS 32 /* Health at which the wings come off. */
+#define MM_KIHUNTER_RANGE 16 /* Flying, up and down around where it started. */
+#define MM_KIHUNTER_SWOOP_ACCEL 32 /* Of the angle, 8.8 of 256 a turn, up to... */
+#define MM_KIHUNTER_SWOOP_SPEED 512
+#define MM_KIHUNTER_FALL_GRAVITY 224 /* 0.875 px/tick^2 */
+#define MM_KIHUNTER_CROUCH_TICKS 31
+#define MM_KIHUNTER_LAND_TICKS 47
+#define MM_KIHUNTER_SPIT_AT 56 /* The drop leaves the mouth... */
+#define MM_KIHUNTER_SPIT_TICKS 80 /* ...and it looks for Samus again. */
+#define MM_WINGS_TICKS 120 /* The loose wings sway down for this long, or to the floor. */
+#define MM_ACID_DAMAGE 20
+#define MM_ACID_MOUTH_TICKS 14 /* It swells at the mouth, harmless, then flies. */
+#define MM_ACID_SPEED 768
+#define MM_ACID_GRAVITY 16
+#define MM_ACID_MAX_FALL 512
+#define MM_ACID_SPLASH_TICKS 48
 #define MM_FIREBALL_MAX 8
 #define MM_FIREBALL_RADIUS 4
 #define MM_FIREBALL_DAMAGE 20
@@ -95,7 +127,7 @@ typedef struct {
                                 counterclockwise from the right) and the index of its speed. */
     short holding, rest; /* Maw: has Samus; ticks in which it cannot catch her. Its back is where it looks, clockwise in eighths from up. */
     signed char joints[MM_MAW_SEGMENTS][2]; /* Maw: offsets of its segments from home, px. */
-    short spit; /* Set for one tick by an Alcoon: 1 ahead, 2 up, 3 down. */
+    short spit; /* Set for one tick by an Alcoon (1 ahead, 2 up, 3 down) or a Kihunter. */
     short age, frame; /* Ticks alive and the animation frame chosen by the game layer. */
     short active;
     short awake; /* Simulated this tick: on screen, or in the middle of an attack. The others touch nothing. */
@@ -104,7 +136,7 @@ typedef struct {
 
 /* What enemies throw, through Samus's shots: the Alcoon's fireball dies on her or on the first wall; a Skree's chip
    falls through the walls and dies on her or out of the picture. */
-enum { MM_THROWN_FIRE, MM_THROWN_CHIP };
+enum { MM_THROWN_FIRE, MM_THROWN_CHIP, MM_THROWN_ACID, MM_THROWN_SPLASH };
 typedef struct {
     int x, y, vx, vy; /* Q24.8 center and velocity. */
     int active, age;
@@ -112,7 +144,7 @@ typedef struct {
 } MmFireball;
 
 /* What enemies did in a tick that makes a sound. */
-enum { MM_ENEMY_DIVED = 1, MM_ENEMY_BURROWED = 2, MM_ENEMY_BIT = 4, MM_ENEMY_ROSE = 8, MM_ENEMY_SPAT = 16 };
+enum { MM_ENEMY_DIVED = 1, MM_ENEMY_BURROWED = 2, MM_ENEMY_BIT = 4, MM_ENEMY_ROSE = 8, MM_ENEMY_SPAT = 16, MM_ENEMY_SWOOPED = 32, MM_ENEMY_ACID = 64 };
 #define MM_MAW_LOOP_TICKS 91 /* Its jaws: open 5, half 3, closed 80, half 3. */
 #define MM_MAW_BITE_AGE 8
 
@@ -156,4 +188,6 @@ MmRect mm_enemy_rect(const MmEnemy *enemy);
 /* Takes damage from a shot; returns 1 if it dies. Ice freezes, and a blow that would kill an enemy
    that is not frozen yet only freezes it. */
 int mm_enemy_hurt(MmEnemy *enemy, int damage, int ice);
+/* What a shot (MM_SHOT_*) or a bomb takes from this enemy, as its table of the original scales it. */
+int mm_enemy_damage(const MmEnemy *enemy, int shot, int damage);
 #endif

@@ -16,5 +16,5 @@ Impressões de playtest do usuário também entram aqui.
 | B23 | baixa | As cores da Yapping Maw na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
-| B34 | média | Faltam os inimigos das salas novas: `D0FF` e `D27F` na Crateria 6; `D77F`, `EABF` e `EAFF` na Crateria 7 | Marco B | ROM original |
+| B36 | baixa | Mellow, Rio, Sciser e Kihunter usam figuras simples próprias do porte, sem a arte nem os sons do original. As asas soltas do Kihunter caem com um movimento simplificado. Nada disso foi comparado em jogo com o original | B | Folhas em `scripts/build_enemy_art.py` |
 | B35 | baixa | Na Crateria 7 a câmera segue a Samus pela sala toda. No original, as telas do poço ficam travadas até ela passar pelo bloco; o porte não tem rolagem suave para trocar de zona | B | Grade de rolagem de `8F:94B9` |

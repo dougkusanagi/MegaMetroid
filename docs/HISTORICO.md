@@ -1096,3 +1096,11 @@ HUD. A moldura da porta do fundo passa 16 px além dos sprites da porta e usa os
 tiro (23, 13) vira um objeto `blocks`. Os degraus de 16 px perto da porta leste são blocos sólidos no original: sobe-se
 pulando. A grade de rolagem do original não foi portada (B35), e os inimigos ficaram de fora (B34). Capturas:
 `docs/capturas/2026-12-24-crateria-7-{porta,sala,portas}.png`.
+
+**Inimigos dos poços (`98E2` e `948C`, fecha o B34)** (2026-12-24). Mellow (`D0FF`), Rio (`D27F`), Sciser (`D77F`) e
+Kihunter com asas (`EABF`/`EAFF`), com comportamento portado do disassembly público (`snesrev/sm`) e posições da ROM.
+O Sciser usa o rastejador que o Zoomer já usava. O ácido do Kihunter é um novo tipo de projétil, com poça ao tocar o
+chão, e o dano passou a depender da arma (`mm_enemy_damage`). As figuras são próprias (`scripts/build_enemy_art.py`),
+com cores das tampas de porta, que toda caverna tem na PAL1; a arte e os sons do original não foram copiados. A queda
+das asas soltas é uma simplificação do porte. O smoke ganhou um trecho nas duas salas que exige inimigos desenhados e
+nenhum quadro perdido. Capturas: `docs/capturas/2026-12-24-inimigos-pocos.png`.
