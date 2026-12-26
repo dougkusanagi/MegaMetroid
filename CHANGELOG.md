@@ -10,6 +10,10 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:37:30 −03:00 (America/Sao_Paulo) — Pilar da sala com água
+
+**Corrigido** — O pilar recuperou o tom mais escuro e as sombras da rocha voltaram a se distinguir do preto. [Comparação](docs/capturas/cores-crateria-8.png). Suíte local e oito sessões no BlastEm passaram com 21 cenas e sem perda de quadros.
+
 ## 2026-12-26 11:34:33 −03:00 (America/Sao_Paulo) — Contraste em Crateria
 
 **Corrigido** — A pedra da estação do mapa recuperou a textura. A passagem das estátuas voltou a distinguir o dourado do branco e os quatro tons de roxo. [Detalhes e capturas](docs/HISTORICO.md#26122026--contraste-das-salas-de-crateria).

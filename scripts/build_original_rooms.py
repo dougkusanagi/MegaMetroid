@@ -35,8 +35,8 @@ SHAFT_PAL = {5: (3, 2, 2), 6: (1, 1, 2), 7: (0, 1, 1), 9: (2, 3, 2), 10: (1, 2, 
              12: (3, 3, 3), 14: (2, 2, 2), 15: (1, 1, 1)}
 # 95FF: blue rock, a purple pillar and green stalks. The purples lean on the lilacs of the status bar.
 MOAT_PAL = {5: (0, 1, 1), 6: (1, 1, 2), 7: (2, 2, 3), 9: (3, 3, 5), 10: (0, 1, 2), 11: (2, 2, 0),
-            12: (2, 3, 1), 14: (2, 1, 2), 15: (2, 2, 2)}
-MOAT_SHARED = {(168, 120, 184): 13, (112, 64, 88): 8, (96, 40, 0): 8, (24, 8, 40): 14, (0, 0, 40): 1,
+            12: (2, 3, 1), 14: (2, 1, 2), 15: (1, 0, 1)}
+MOAT_SHARED = {(168, 120, 184): 13, (112, 64, 88): 8, (96, 40, 0): 8, (72, 64, 88): 7, (0, 0, 40): 15,
                (24, 24, 32): 6, (32, 32, 40): 6, (24, 40, 24): 5, (16, 32, 0): 5, (48, 64, 24): 11,
                (72, 96, 56): 12, (96, 128, 72): 12, (96, 128, 96): 12}
 # Keep the seven stone shades distinct. The station shares its dark brass with the green display.
@@ -95,8 +95,11 @@ def build(name):
         assert all(a > b for a, b in zip(levels, levels[1:])), '9994: stone lost contrast'
     if node == '965B':
         assert converted[248, 176, 0] == (7, 5, 0), '965B: gold highlight'
+    if node == '95FF':
+        assert converted[0, 0, 40] != converted[0, 0, 0], '95FF: rock shadow lost in black'
+    if node in ('95FF', '965B'):
         assert len({converted[c] for c in [(168, 120, 184), (112, 64, 120),
-                                           (80, 40, 80), (24, 8, 40)]}) == 4, '965B: purple gradient'
+                                           (80, 40, 80), (24, 8, 40)]}) == 4, f'{node}: purple gradient'
     pixels[clear] = 0
     image = Image.fromarray(pixels, 'P')
     image.putpalette([v for i in range(16) for v in palette.get(i, (0, 0, 0))] + [0] * 720)

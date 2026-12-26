@@ -2417,6 +2417,12 @@ int main(bool hardReset)
             idle(&g, 40);
             video_dump(&g, 11);
         }
+        if (!game_change_room(&g, ROOM_CRATERIA_8, (Vect2D_s16){184, 100}, -1))
+            mm_smoke_world_failure |= 4096;
+        else {
+            idle(&g, 8);
+            video_dump(&g, 20);
+        }
         if (!game_change_room(&g, ROOM_CRATERIA_6, (Vect2D_s16){684, 112}, -1))
             mm_smoke_world_failure |= 4096;
         else {

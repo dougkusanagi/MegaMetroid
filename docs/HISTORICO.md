@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Pilar da sala com água
+
+B46 resolvido. O [pilar em 95FF](capturas/cores-crateria-8.png) usa os quatro níveis de roxo da passagem das estátuas. A sombra azul compartilha o roxo mais escuro e o cinza da pedra usa o azul acinzentado. A perda de contraste medida pelo método abaixo caiu de 2,5% para 0,9%. O teste da ROM agora captura o pilar. A suíte local e oito sessões no BlastEm passaram. Os efeitos da água continuam pendentes (B39).
+
 ## 26/12/2026 — Contraste das salas de Crateria
 
 A [estação do mapa](capturas/cores-crateria-9.png) preserva os sete tons da pedra. A [passagem das estátuas](capturas/cores-crateria-10.png) deixou de usar a paleta do poço. O metal usa quatro roxos, o dourado voltou e dois tons de bronze compartilham uma cor. O gerador verifica os níveis do VDP depois da conversão.
