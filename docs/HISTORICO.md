@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Yapping Maw na Crateria 10
+
+A população em A1:89F2 contém uma Yapping Maw (E7BF) no centro (136,56), com parâmetros 112 e 0, iguais aos das plantas de teto da Crateria 3. O mapa usa o canto (120,40). O outro objeto é um Zebbo (F1D3), ainda pendente.
+
+O teste entra diretamente no oeste, aproxima Samus e verifica o estado de ataque, a cabeça e os sprites dos segmentos após 18 quadros. [Captura do BlastEm](capturas/planta-crateria-10.png). Suíte local, oito sessões e 20 cenas aprovadas. A travessia de ponta a ponta não faz parte deste teste.
+
 ## 26/12/2026 — Câmera da estátua (965B)
 
 A grade em 8F:9686 bloqueia a quinta tela. O objeto em 8F:825E libera essa tela pelo comando de 8F:968C quando Samus passa no bloco (84,12). A liberação dura até sair da sala. O porte verifica a posição dos pés e usa o deslizamento de até oito pixels por quadro.

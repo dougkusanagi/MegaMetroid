@@ -237,7 +237,7 @@ Headless é o padrão; use `--visible` somente para inspeção no monitor secund
 smoke, sem afetar a ROM padrão.
 
 A variante da sala 2 também grava o readback de VRAM/CRAM de seis vistas da sala
-(`tests/out/scene-*.bin`); como o verificador padrão espera 19 cenas, ele reclama
+(`tests/out/scene-*.bin`); como o verificador padrão espera 20 cenas, ele reclama
 no fim, e as imagens saem do mesmo formato (`scripts/check_room_video.py` tem `plane()`).
 Para conferir separadamente o carregamento da segunda sala, gere uma variante
 com diretório de saída próprio e use a tabela de símbolos correspondente:

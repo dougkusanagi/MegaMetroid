@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 9,
- "nextobjectid": 29,
+ "nextobjectid": 30,
  "properties": [
   {
    "name": "fg_image",
@@ -227,7 +227,27 @@
    "opacity": 1,
    "visible": true,
    "draworder": "topdown",
-   "objects": []
+   "objects": [
+    {
+     "id": 29,
+     "name": "yapping_maw",
+     "type": "enemy",
+     "x": 120,
+     "y": 40,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "int",
+       "value": 6
+      }
+     ]
+    }
+   ]
   },
   {
    "id": 6,

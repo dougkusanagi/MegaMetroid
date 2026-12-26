@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:20:38 −03:00 (America/Sao_Paulo) — Planta da Crateria 10
+
+### Adicionado
+
+- Uma [Yapping Maw](docs/capturas/planta-crateria-10.png) ataca pelo teto perto da porta oeste da Crateria 10. A suíte local e oito sessões do BlastEm passaram, incluindo a verificação do ataque em uma das 20 cenas.
+
 ## 2026-12-26 11:17:29 −03:00 (America/Sao_Paulo) — Túnel da Crateria 10
 
 ### Corrigido

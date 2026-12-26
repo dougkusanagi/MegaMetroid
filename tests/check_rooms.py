@@ -19,6 +19,7 @@ rooms = ex.load_all()
 assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 11)]
 assert rooms[9]['node'] == '965B' and len(rooms[9]['spikes']) == 9 and len(rooms[9]['blocks']) == 14
 assert rooms[9]['items'] == [('energy_tank', 11, 1328, 128)]
+assert (6, 120, 40, 0) in rooms[9]['enemies']  # Ceiling Maw at (136,56), A1:89F2.
 assert rooms[8]['node'] == '9994' and rooms[8]['zones'][0][1] == [0, 0, 256, 224]
 assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
         rooms[2]['cols'], rooms[2]['rows'], rooms[3]['cols'], rooms[3]['rows'],

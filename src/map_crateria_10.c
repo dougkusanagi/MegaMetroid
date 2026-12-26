@@ -50,6 +50,10 @@ static const RoomDoorDef crateria_10_doors[] = {
     {{0, 96}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 1}
 };
 
+static const RoomEnemySpawn crateria_10_enemies[] = {
+    {6, {120, 40}, 0}
+};
+
 static const MmItem crateria_10_items[] = {
     {MM_ITEM_ENERGY_TANK, 11, 1328, 128}
 };
@@ -99,8 +103,8 @@ const room_def room_crateria_10 = {
     .player_initial_pos = {1472, 112},
     .camera_zones = crateria_10_camera_zones,
     .camera_zone_count = sizeof(crateria_10_camera_zones) / sizeof(crateria_10_camera_zones[0]),
-    .enemy_spawns = NULL,
-    .enemy_spawn_count = 0,
+    .enemy_spawns = crateria_10_enemies,
+    .enemy_spawn_count = sizeof(crateria_10_enemies) / sizeof(crateria_10_enemies[0]),
     .doors = crateria_10_doors,
     .door_count = sizeof(crateria_10_doors) / sizeof(crateria_10_doors[0]),
     .items = crateria_10_items,

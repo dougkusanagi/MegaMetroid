@@ -2498,6 +2498,15 @@ int main(bool hardReset)
                 }
                 if (!g.broken_blocks[13]) mm_smoke_world_failure |= 512;
                 if (!g.statue_scroll || g.camera.x >= 1280) mm_smoke_world_failure |= 1024;
+                if (!game_change_room(&g, ROOM_CRATERIA_10, (Vect2D_s16){60,112}, -1))
+                    mm_smoke_world_failure |= 2048;
+                idle(&g, 18);
+                video_dump(&g, 19);
+                if (!g.enemies.maws || g.enemies.enemies[0].kind != MM_ENEMY_MAW ||
+                    g.enemies.enemies[0].state != MM_MAW_ATTACK || !g.enemy_sprites[0])
+                    mm_smoke_world_failure |= 4096;
+                for (frame = 0; frame < MAW_PARTS; ++frame)
+                    if (!g.maw_sprites[frame]) mm_smoke_world_failure |= 4096;
             }
         }
     }
