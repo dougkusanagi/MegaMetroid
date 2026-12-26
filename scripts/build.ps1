@@ -29,5 +29,9 @@ try {
     } elseif ($Define) {
         Copy-Item -LiteralPath "$out/rom.bin" -Destination tests/out/variant.bin
     }
+    $downloads = Join-Path $HOME 'Downloads'
+    New-Item -ItemType Directory -Force -Path $downloads | Out-Null
+    $name = if ($SmokeTest) { 'MegaMetroid-smoke.bin' } elseif ($Define) { "MegaMetroid-$variantHash.bin" } else { 'MegaMetroid.bin' }
+    Copy-Item -LiteralPath "$out/rom.bin" -Destination (Join-Path $downloads $name)
     Write-Output "ROM: $out/rom.bin"
 } finally { Pop-Location }
