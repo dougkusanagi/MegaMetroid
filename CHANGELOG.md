@@ -10,6 +10,13 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 03:08:17 −03:00 (America/Sao_Paulo) — Proteção da ROM durante a compilação
+
+### Corrigido
+
+- A compilação preserva a última ROM válida se a nova falhar e verifica o limite de 2 MiB mesmo com Python otimizado. A saída informa a margem antes da SRAM. [Detalhes da validação](docs/HISTORICO.md#26122026--limite-da-rom-b40).
+- Validação com testes de limite, falha induzida, suíte local e oito sessões do BlastEm sem quadros perdidos.
+
 ## 2026-12-25 14:31:35 −03:00 (America/Sao_Paulo) — Rampas, fundo das cavernas e portas abertas
 
 ### Corrigido

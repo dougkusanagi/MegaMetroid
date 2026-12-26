@@ -37,6 +37,8 @@ mantém essa saída, sem criar `build.bin` na raiz. Os `.o` intermediários fica
 
 Para forçar uma build limpa, apague `out/` antes de rodar. 
 
+A compilação informa quantos bytes ainda cabem antes da SRAM, sem contar o preenchimento para múltiplos de 128 KiB. Se falhar, a ROM anterior permanece no destino. Confira o resultado do comando antes de testar.
+
 ## Arquivos gerados pelo makefile
 
 - `src/boot/sega.s` é copiado do SGDK na primeira build, está no `.gitignore` e não deve ser editado aqui. `src/boot/rom_head.c` é o cabeçalho da ROM (nome do jogo, SRAM) e é do projeto; tamanho e soma são preenchidos por `scripts/finalize_rom.py`.

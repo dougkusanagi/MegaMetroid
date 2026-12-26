@@ -142,7 +142,13 @@ run(f'{tools}/gcc.exe', '-m68000', f'-B{tools}', '-n', '-T', f'{sdk}/md.ld', '-n
     f'{sdk}/lib/libmd.a', f'{sdk}/lib/libgcc.a', '-o', image, '-Wl,--gc-sections', '-flto=1', '-ffat-lto-objects')
 (out / 'symbol.txt').write_text(
     run(f'{tools}/nm.exe', f'--plugin={tools}/liblto_plugin.dll', '-n', '-l', image) + '\n')
-run(f'{tools}/objcopy.exe', '-O', 'binary', image, rom)
-run(args.java, '-jar', f'{tools}/sizebnd.jar', rom, '-sizealign', '131072', '-checksum')
-print(run(sys.executable, 'scripts/finalize_rom.py', rom))
+candidate = out / 'rom.pending.bin'
+try:
+    run(f'{tools}/objcopy.exe', '-O', 'binary', image, candidate)
+    used = candidate.stat().st_size
+    run(args.java, '-jar', f'{tools}/sizebnd.jar', candidate, '-sizealign', '131072', '-checksum')
+    print(run(sys.executable, 'scripts/finalize_rom.py', candidate, str(used)))
+    candidate.replace(rom)
+finally:
+    candidate.unlink(missing_ok=True)
 print(f'objects {compiled - started:.1f}s, link {time.time() - compiled:.1f}s')

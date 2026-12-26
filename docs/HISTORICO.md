@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Limite da ROM (B40)
+
+A imagem padrão usa 1.787.320 bytes antes do alinhamento e 1.835.008 depois. A margem até a SRAM é de 309.832 bytes. O limite continua em 2 MiB. A compilação agora valida uma cópia temporária antes de substituir a ROM. Uma falha induzida no alinhamento manteve o SHA-256 anterior e não deixou arquivo temporário. A suíte local e as oito sessões do BlastEm passaram sem perda de quadros.
+
 Título original: Plano de portabilidade: Super Metroid → Mega Drive (MegaMetroid)
 
 Plano para continuar o port de Super Metroid para Mega Drive / Genesis usando o [SGDK](https://github.com/Stephane-D/SGDK).

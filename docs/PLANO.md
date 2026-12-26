@@ -4,7 +4,7 @@ Plano enxuto para os agentes: leia este arquivo e o [`BUGS.md`](BUGS.md) antes d
 continuar. O registro detalhado de cada etapa (medições, custos, validações) fica em
 [`HISTORICO.md`](HISTORICO.md): consulte só a seção da etapa em andamento.
 
-Última revisão: 2026-12-24.
+Última revisão: 2026-12-26.
 
 ## Objetivo: o que é um porte decente
 
@@ -60,7 +60,7 @@ Detalhes em `HISTORICO.md`.
 
 ## Riscos
 
-- **ROM:** a música em PCM ocupa ~1,1 MB por faixa; o jogo inteiro exige FM ou PCM a
+- **ROM:** a compilação já mede a folga antes do alinhamento e preserva a última ROM válida em caso de erro (B40). A música em PCM ocupa ~1,1 MB por faixa; o jogo inteiro exige FM ou PCM a
   meia taxa. O save limita a ROM a 2 MB (ADR 0003);
   mais de 4 MB exige mapper SSF.
 - **VRAM e paletas:** não há banco de paleta livre (ver `MEMORY.md`); cada sala nova deve
