@@ -57,7 +57,7 @@ Detalhes em `HISTORICO.md`.
 
 - **B — Crateria completa** (em andamento): todas as salas de Crateria, blocos, Morph Ball e bombas,
   mini-mapa, save na nave. As salas são lidas da ROM original (ADR 0005). Já entraram a `95D4`, a `98E2`, a
-  `948C` e a `95FF`, com a água (ADR 0010); a `9994` já tem ida e volta pela Crateria 6. A estação revela o mapa e a nave salva o acesso (B44). A `965B` já tem ida e volta pela Crateria 3, tanque, espinhos, blocos e câmera acionada pelo túnel. A Yapping Maw e o Zebbo atacam no oeste. O Zebbo volta após a morte. A sala com água, a estação e a passagem das estátuas têm paletas próprias revisadas. Faltam os efeitos da sala e a validação da travessia (B45). A próxima vizinha é a `93FE`. Os inimigos das salas 6 e 7 já entraram, com a arte e os sons do original (falta comparar o comportamento em jogo, B36).
+  `948C` e a `95FF`, com a água (ADR 0010); a `9994` já tem ida e volta pela Crateria 6. A estação revela o mapa e a nave salva o acesso (B44). A `965B` já tem ida e volta pela Crateria 3, tanque, espinhos, blocos e câmera acionada pelo túnel. A Yapping Maw e o Zebbo atacam no oeste. O Zebbo volta após a morte. A sala com água, a estação e a passagem das estátuas têm paletas próprias revisadas. O fundo da estação preserva sete tons. Faltam os efeitos da sala e a validação da travessia (B45). A próxima vizinha é a `93FE`. Os inimigos das salas 6 e 7 já entraram, com a arte e os sons do original (falta comparar o comportamento em jogo, B36).
 - **C — Brinstar:** primeira área nova, com tanques e o primeiro chefe.
 
 ## Riscos

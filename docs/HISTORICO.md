@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Fundo da estação do mapa
+
+A parede de 9994 tinha sete tons na origem e quatro na conversão. Como não há inimigos, as entradas 6, 7 e 8 da PAL1 ficam disponíveis para a parede. O amarelo do painel e as cores das portas permanecem reservados. Descartamos a primeira conversão por produzir faixas azuis. A atual preserva os sete níveis com tons mais claros e saturados que os do SNES. O gerador confere a quantidade de cores distintas. [Comparação no BlastEm](capturas/fundo-crateria-9.png) antes e após usar a estação. Suíte local e oito sessões passaram.
+
 ## 26/12/2026 — Pilar da sala com água
 
 B46 resolvido. O [pilar em 95FF](capturas/cores-crateria-8.png) usa os quatro níveis de roxo da passagem das estátuas. A sombra azul compartilha o roxo mais escuro e o cinza da pedra usa o azul acinzentado. A perda de contraste medida pelo método abaixo caiu de 2,5% para 0,9%. O teste da ROM agora captura o pilar. A suíte local e oito sessões no BlastEm passaram. Os efeitos da água continuam pendentes (B39).

@@ -61,9 +61,12 @@ SPRITES['kihunter_wings'] = SPRITES['kihunter_wings_loose'] = SPRITES['acid'] = 
 TEAL, BLUE, LILAC, BLACK = (8, 32, 24), (40, 48, 80), (72, 64, 88), (0, 8, 8)
 CAVE_COLORS = {BLACK: 1, TEAL: 2, BLUE: 4, LILAC: 4, (0, 0, 0): 1}
 BACKGROUNDS = {
-    'bg-9994.png': ('original-bg-9994.png', {2: (64,0,32), 4: (32,0,32), 5: (32,0,0), 15: (224,224,0)},
-                    {(72,16,24): 2, (64,8,40): 2, (56,8,32): 2, (48,0,24): 4, (40,0,32): 4,
-                     (32,0,24): 5, (24,0,24): 1}),
+    # No enemies in the station. Use all six free colors plus black for the curved wall.
+    'bg-9994.png': ('original-bg-9994.png',
+                    {2: (96, 0, 32), 4: (64, 0, 32), 5: (32, 0, 32), 6: (64, 32, 32),
+                     7: (96, 0, 64), 8: (64, 0, 64), 15: (224, 224, 0)},
+                    {(72, 16, 24): 6, (64, 8, 40): 7, (56, 8, 32): 2, (48, 0, 24): 8,
+                     (40, 0, 32): 4, (32, 0, 24): 5, (24, 0, 24): 1}),
     'bg-92B3.png': ('original-bg-B899.png', CAVE, CAVE_COLORS),
     'bg-92FD.png': ('original-bg-B8B4.png', SHAFT, CAVE_COLORS),
     'bg-93AA.png': ('original-bg-B8B4.png', PIPES, CAVE_COLORS),
@@ -128,6 +131,8 @@ def build():
         flat = image.getpalette()
         table = {i: colors[tuple(flat[i * 3:i * 3 + 3])] for i in np.unique(np.array(image))}
         out[MAPS / name] = remap(image, table, palette(entries))
+        if name == 'bg-9994.png':
+            assert len(out[MAPS / name].convert('RGB').getcolors()) == 7, '9994: wall lost shading'
     for name, (wall, water, *rest) in WATER.items():
         out[MAPS / name] = flood(Image.open(MAPS / wall), Image.open(MAPS / water), *rest)
     return out
