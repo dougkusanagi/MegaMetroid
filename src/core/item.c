@@ -4,8 +4,7 @@ void mm_progress_init(MmProgress *p)
 {
     p->collected = 0;
     p->unequipped = 0;
-    /* The original gives the morph ball in Brinstar, which the port does not have yet. */
-    p->abilities = 1 << MM_ITEM_MORPH_BALL;
+    p->abilities = 0;
 }
 
 int mm_item_collected(const MmProgress *p, int flag)

@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Partida nova e distribuição local
+
+A partida nova começa sem habilidades. Removemos a bomba provisória de 92FD e mantivemos os equipamentos de saves anteriores. Os testes que exercitam a Morph Ball agora fornecem o equipamento explicitamente. A suíte local e oito sessões do BlastEm passaram. A rota até Brinstar ainda está incompleta.
+
+O build copia a ROM para Downloads após a compilação. A versão jogável, o teste e as variantes têm nomes distintos. Conferimos o conteúdo com SHA-256.
+
 ## 26/12/2026 — Mergulho em Crateria 8
 
 Os [respingos e as bolhas](capturas/agua-efeitos.png) usam a PAL1. Os cinzas 4 e 8 são compartilhados com pontos da rocha seca e da água profunda, que perderam um pouco de azul. A entrada 14 da moldura dá um brilho levemente rosado. A referência do Mesen mostra três cinzas neutros. As novas cenas conferem os índices dos sprites e as cores na memória do VDP. As linhas sobre a rocha continuam pendentes (B39).

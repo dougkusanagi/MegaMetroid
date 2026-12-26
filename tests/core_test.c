@@ -2007,7 +2007,7 @@ static void items(void) {
     assert(mm_item_collected(&p, 31) && !mm_item_collected(&p, 0) && !mm_item_collected(&p, 30));
     assert(mm_item_collect(&p, &missiles, &h, &w) && w.missiles == 5 && w.missiles_max == 5 && !w.supers_max);
     /* Upgrades add only their own ability. */
-    for (kind = MM_ITEM_BOMBS; kind < MM_ITEM_COUNT; ++kind) {
+    for (kind = MM_ITEM_MORPH_BALL; kind < MM_ITEM_COUNT; ++kind) {
         MmItem item = {kind, kind, 0, 0}; int other;
         assert(!mm_has(&p, kind) && mm_item_collect(&p, &item, &h, &w) && mm_has(&p, kind));
         for (other = kind + 1; other < MM_ITEM_COUNT; ++other) assert(!mm_has(&p, other));
@@ -2136,7 +2136,8 @@ static void bombs(void) {
     /* Only a ball lays bombs, never more than the pool, and each goes off once. */
     mm_bombs_init(&pool);
     mm_bombs_tick(&pool, &b, 1); assert(!pool.laid);
-    mm_progress_init(&p); mm_progress_apply(&p, &b, &w);
+    mm_progress_init(&p); p.abilities |= 1 << MM_ITEM_MORPH_BALL;
+    mm_progress_apply(&p, &b, &w);
     mm_tick(&flat, &b, (MmInput){.down_pressed = 1, .aim_y = 1});
     for (i = 0; i < 10; ++i) mm_tick(&flat, &b, (MmInput){0});
     assert(b.ball && b.grounded);
@@ -2849,7 +2850,9 @@ static void equipment(void)
 {
     MmProgress p; MmBody b; MmWeapon w;
     mm_progress_init(&p); mm_samus_init(&b, 0, 0); mm_weapon_init(&w);
-    p.abilities |= 1 << MM_ITEM_CHARGE | 1 << MM_ITEM_ICE | 1 << MM_ITEM_HIGH_JUMP;
+    mm_progress_apply(&p, &b, &w);
+    assert(!b.can_morph && !mm_owned(&p, MM_ITEM_BOMBS));
+    p.abilities |= 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_CHARGE | 1 << MM_ITEM_ICE | 1 << MM_ITEM_HIGH_JUMP;
     mm_progress_apply(&p, &b, &w);
     assert(w.upgrades == (MM_BEAM_CHARGED | MM_BEAM_ICE) && b.jump_speed == MM_HIGH_JUMP && b.can_morph);
     w.charge = 60;

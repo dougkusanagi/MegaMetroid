@@ -1706,6 +1706,8 @@ static int upgrades(Game *g)
     int frame, failed = 0, y, top, blast = 0;
     if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
     e = only_enemy(g, MM_ENEMY_RIPPER);
+    g->progress.abilities |= 1 << MM_ITEM_MORPH_BALL;
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
     idle(g, 40);
     game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess();
     idle(g, 5);
@@ -2013,7 +2015,8 @@ static int bomb_blocks(Game *g)
     const Vect2D_s16 spawn = {288, 112};
     if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1)) return 1;
     for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
-    g->progress.abilities |= 1 << MM_ITEM_BOMBS;
+    g->progress.abilities |= 1 << MM_ITEM_BOMBS | 1 << MM_ITEM_MORPH_BALL;
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
     for (frame = 0; frame < 60; ++frame) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
     if (mm_pixel(g->player.x) + g->player.hitbox.left != 272) failed = 1;
     for (frame = 0; frame < 40; ++frame) {
@@ -2244,8 +2247,11 @@ int main(bool hardReset)
     mm_smoke_result = failed ? 2 : 1;
     mm_smoke_finish();
 #endif
+    if (g.player.can_morph || mm_owned(&g.progress, MM_ITEM_BOMBS)) mm_smoke_world_failure |= 64;
     /* The movement checks need open floor: a new game starts on the ship. */
     mm_samus_init(&g.player, 256, 1176);
+    g.progress.abilities |= 1 << MM_ITEM_MORPH_BALL;
+    mm_progress_apply(&g.progress, &g.player, &g.weapon);
     game_update(&g, (MmInput){0});
     SYS_doVBlankProcess();
     g.frame = 0;
@@ -2476,7 +2482,8 @@ int main(bool hardReset)
                 idle(&g, 30);
                 video_dump(&g, 18);
                 if (g.camera.x != 1280 || g.statue_scroll) mm_smoke_world_failure |= 32;
-                g.progress.abilities |= 1 << MM_ITEM_BOMBS;
+                g.progress.abilities |= 1 << MM_ITEM_BOMBS | 1 << MM_ITEM_MORPH_BALL;
+                mm_progress_apply(&g.progress, &g.player, &g.weapon);
                 for (frame = 0; frame < 2; ++frame) {
                     game_update(&g, (MmInput){.down_pressed = 1, .aim_y = 1});
                     SYS_doVBlankProcess();

@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 20:31:00 −03:00 (America/Sao_Paulo) — Partida nova e cópia da ROM
+
+**Corrigido** — Samus começa sem Morph Ball. As bombas provisórias do poço oeste foram removidas. A rota original de coleta ainda está em desenvolvimento.
+
+**Adicionado** — Cópia automática da ROM em Downloads, com arquivos separados para testes. Suíte local e oito sessões do BlastEm passaram. [Detalhes](docs/HISTORICO.md#26122026--partida-nova-e-distribuição-local).
+
 ## 2026-12-26 20:15:40 −03:00 (America/Sao_Paulo) — Mergulho em Crateria 8
 
 **Corrigido** — Os respingos de entrada na água e as bolhas perderam o tom verde da armadura. [Comparação](docs/capturas/agua-efeitos.png). Suíte local e oito sessões do BlastEm passaram sem perda de quadros.

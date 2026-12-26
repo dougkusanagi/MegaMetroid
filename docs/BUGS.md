@@ -7,6 +7,10 @@ Impressões de playtest do usuário também entram aqui.
 
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
+| B47 | alta | Falta ligar o percurso inicial à Morph Ball, aos mísseis e às bombas nos locais originais. | B | Partida nova |
+| B48 | média | A porta de entrada fica aberta após a travessia. | B | Playtest |
+| B49 | média | Conferir apoio do Zoomer nas diagonais do poço oeste. | B | Captura do playtest |
+| B50 | média | A rocha escura diante do céu perde detalhes. Comparar os tons com a ROM. | B | Captura do playtest |
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
 | B45 | média | Na Crateria 10 faltam os efeitos ambientais. Conferir os tipos e a regeneração dos blocos e a travessia completa da sala. | B | Estado 9668 da ROM original |
 | B6 | baixa | Portas sem sala de destino (oeste da Crateria 10, cinco portas da Crateria 4, fundo da Crateria 7 e leste da Crateria 8) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |

@@ -1181,32 +1181,7 @@
    "opacity": 1,
    "visible": true,
    "draworder": "topdown",
-   "objects": [
-    {
-     "id": 40,
-     "name": "bombs",
-     "type": "",
-     "x": 1120,
-     "y": 160,
-     "width": 0,
-     "height": 0,
-     "rotation": 0,
-     "visible": true,
-     "point": true,
-     "properties": [
-      {
-       "name": "kind",
-       "type": "string",
-       "value": "bombs"
-      },
-      {
-       "name": "flag",
-       "type": "int",
-       "value": 2
-      }
-     ]
-    }
-   ]
+   "objects": []
   }
  ]
 }

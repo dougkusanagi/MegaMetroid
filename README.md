@@ -97,7 +97,7 @@ O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pi
 Com o **salto espacial**, aperte C de novo durante a queda do pulo giratório para subir outra vez. O **ataque giratório**
 destrói inimigos e blocos de bomba ao tocar. Com menos de 30 de energia, a Samus parada fica ofegante.
 Tanque de energia, tanque de mísseis, os três raios, os dois giros, botas de salto alto e traje Varia (metade do dano) estão na
-Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. As bombas estão na Crateria 4, perto da porta leste: sem elas, a passagem sob a torre do Landing Site não abre. A Morph Ball já vem no início, porque Brinstar ainda não existe no porte.
+Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. Uma partida nova começa sem Morph Ball e sem bombas. Os locais originais de coleta ainda não estão acessíveis. Saves anteriores preservam os equipamentos adquiridos.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;
 no chão, volta para agachada se houver espaço. Outro toque de ↑ levanta. Segurar ↑
@@ -154,7 +154,7 @@ Compilação com SGDK 2.11, Java e Python 3, a partir da raiz do projeto:
 ./scripts/build.ps1 -Sgdk D:/apps/sgdk -Java D:/apps/jre/bin/java.exe
 ```
 
-A ROM final para jogar é `out/rom.bin`; a build não cria cópias na raiz. Os intermediários ficam em `out/`,
+A ROM final para jogar é `out/rom.bin`; a build também copia a ROM para `~/Downloads/MegaMetroid.bin`. Testes e variantes recebem nomes separados. Os intermediários ficam em `out/`,
 a pasta padrão do SGDK (a mesma do `make -f %GDK%\makefile.gen`, ver `docs/BUILD.md`), que não é versionada.
 Para ver posição, velocidade, chão e tiles sob os pés na tela, gere a variante de
 depuração. Ela vai para `tests/out/variant.bin` e não substitui a ROM padrão:
