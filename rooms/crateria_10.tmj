@@ -11,7 +11,7 @@
  "tilewidth": 8,
  "tileheight": 8,
  "nextlayerid": 9,
- "nextobjectid": 30,
+ "nextobjectid": 31,
  "properties": [
   {
    "name": "fg_image",
@@ -244,6 +244,25 @@
        "name": "kind",
        "type": "int",
        "value": 6
+      }
+     ]
+    },
+    {
+     "id": 30,
+     "name": "zebbo",
+     "type": "enemy",
+     "x": 128,
+     "y": 176,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "int",
+       "value": 11
       }
      ]
     }

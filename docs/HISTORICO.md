@@ -4,6 +4,14 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Zebbo da Crateria 10
+
+A população A1:89F2 posiciona o Zebbo no centro (136,184). O cabeçalho A0:F1D3 fornece energia 30, dano 20 e a caixa de 16 por 16. As listas B3:8A1D e B3:8A31 fornecem os seis desenhos. A paleta compartilhada aproxima os verdes com os tons disponíveis na caverna. A tabela de itens vem de B4:F254, com a chance de bomba de força transferida para a ausência de item.
+
+Pela rotina B3:8890, o inimigo sobe, vira na altura de Samus e segue dois pixels por quadro. A subida foi arredondada para um pixel por quadro. Ao sair pela lateral, volta ao ponto inicial e espera 48 quadros. Quando morre, só retorna ao recarregar a sala. Falta verificar esse caso no original.
+
+O núcleo testa a fronteira de 64 pixels, o voo, o intervalo e o relançamento para o outro lado. O BlastEm confirma a subida junto à planta. [Comparação](capturas/zebbo.png). A suíte local e as oito sessões passaram.
+
 ## 26/12/2026 — Yapping Maw na Crateria 10
 
 A população em A1:89F2 contém uma Yapping Maw (E7BF) no centro (136,56), com parâmetros 112 e 0, iguais aos das plantas de teto da Crateria 3. O mapa usa o canto (120,40). O outro objeto é um Zebbo (F1D3), ainda pendente.

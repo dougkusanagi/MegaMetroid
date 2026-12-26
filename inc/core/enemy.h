@@ -11,7 +11,7 @@
 enum {
     MM_ENEMY_WALKER, MM_ENEMY_ZOOMER, MM_ENEMY_SKREE, MM_ENEMY_RIPPER, MM_ENEMY_ALCOON, MM_ENEMY_WAVER,
     MM_ENEMY_MAW, MM_ENEMY_MELLOW, MM_ENEMY_RIO, MM_ENEMY_SCISER, MM_ENEMY_KIHUNTER,
-    MM_ENEMY_KIND_COUNT
+    MM_ENEMY_ZEBBO, MM_ENEMY_KIND_COUNT
 };
 
 /* Behaviors, health, damage, hitboxes, speeds and timings come from the original's enemy headers and

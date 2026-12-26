@@ -2502,6 +2502,8 @@ int main(bool hardReset)
                     mm_smoke_world_failure |= 2048;
                 idle(&g, 18);
                 video_dump(&g, 19);
+                if (g.enemies.count != 2 || !g.enemy_sprites[1] || g.enemy_sprites[1]->definition != &zebbo_sprite ||
+                    g.enemies.enemies[1].state != MM_ENEMY_STATE_PREPARE) mm_smoke_world_failure |= 8192;
                 if (!g.enemies.maws || g.enemies.enemies[0].kind != MM_ENEMY_MAW ||
                     g.enemies.enemies[0].state != MM_MAW_ATTACK || !g.enemy_sprites[0])
                     mm_smoke_world_failure |= 4096;

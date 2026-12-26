@@ -370,7 +370,8 @@ static const EnemyArt enemy_art[MM_ENEMY_KIND_COUNT] = {
     {&rio_sprite, NULL, 0, 0, RIO_DRAW_X, RIO_DRAW_Y, 0, 0},
     {&sciser_sprite, &sciser_wall_sprite, SCISER_FRAME_COUNT, SCISER_FRAME_TICKS,
      SCISER_DRAW, SCISER_DRAW, SCISER_DRAW, SCISER_DRAW},
-    {&kihunter_sprite, NULL, 0, 0, KIHUNTER_DRAW_X, KIHUNTER_DRAW_Y, 0, 0}
+    {&kihunter_sprite, NULL, 0, 0, KIHUNTER_DRAW_X, KIHUNTER_DRAW_Y, 0, 0},
+    {&zebbo_sprite, NULL, 0, 0, 0, 0, 0, 0}
 };
 
 /* Frames of the Kihunter's sheet, from the original's instruction lists. */
@@ -402,6 +403,10 @@ static u16 kihunter_frame(const MmEnemy *enemy)
 static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
 {
     u16 age = enemy->age;
+    if (enemy->kind == MM_ENEMY_ZEBBO) {
+        static const u8 rise[] = {0, 0, 1, 2, 2, 1}, fly[] = {3, 4, 5, 4};
+        return enemy->state == MM_ENEMY_STATE_ATTACK ? fly[modu(age, 12) / 3] : rise[modu(age, 6)];
+    }
     if (enemy->kind == MM_ENEMY_SKREE) {
         static const u8 hang[4] = {0, 2, 3, 4}, dive[4] = {2, 3, 4, 0};
         if (enemy->state == MM_ENEMY_STATE_IDLE) return hang[(age / SKREE_FRAME_TICKS) & 3];
@@ -1043,6 +1048,7 @@ static void render(Game *g)
            If the tiles ever run out, the enemy shows up as soon as another one gives them back. */
         if (i >= g->enemies.count || !enemy->active || enemy->x <= left || enemy->x >= right ||
             enemy->y <= top || enemy->y >= bottom || !enemy_art[enemy->kind].definition ||
+            (enemy->kind == MM_ENEMY_ZEBBO && !enemy->awake) ||
             (enemy->kind == MM_ENEMY_ALCOON && enemy->state == MM_ALCOON_WAIT)) { /* Inside the ground. */
             if (sprite) { SPR_releaseSprite(sprite); g->enemy_sprites[i] = NULL; }
             continue;

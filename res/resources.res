@@ -57,6 +57,7 @@ SPRITE maw_sprite "images/enemies/maw.png" 6 6 NONE 0 NONE
 SPRITE maw_body_sprite "images/enemies/maw_body.png" 2 2 NONE 0 NONE
 SPRITE skree_chip_sprite "images/enemies/skree_chip.png" 1 1 NONE 0 NONE
 SPRITE mellow_sprite "images/enemies/mellow.png" 2 2 NONE 0 NONE
+SPRITE zebbo_sprite "images/enemies/zebbo.png" 2 2 NONE 0 NONE
 SPRITE rio_sprite "images/enemies/rio.png" 4 4 NONE 0 NONE
 SPRITE sciser_sprite "images/enemies/sciser.png" 4 4 NONE 0 NONE
 SPRITE sciser_wall_sprite "images/enemies/sciser_wall.png" 4 4 NONE 0 NONE

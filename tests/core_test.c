@@ -2216,6 +2216,30 @@ static void enemy_shaft(void) {
     enemy_values(MM_ENEMY_RIO, 45, 15, 32, 14);
     enemy_values(MM_ENEMY_SCISER, 200, 120, 16, 16);
     enemy_values(MM_ENEMY_KIHUNTER, 60, 20, 16, 36);
+    enemy_values(MM_ENEMY_ZEBBO, 30, 20, 16, 16);
+    {
+        MmRect view = {0, 0, 256, 224};
+        reset();
+        mm_enemy_pool_init(&pool);
+        assert(mm_enemy_spawn(&pool, MM_ENEMY_ZEBBO, 128, 176, 0) == 0);
+        mm_samus_init(&player, 52, 112);
+        mm_enemy_tick(&world, &player, &pool, &view);
+        assert(!e->awake);
+        mm_samus_init(&player, 53, 112);
+        mm_enemy_tick(&world, &player, &pool, &view);
+        assert(e->awake && e->facing_left);
+        for (i = 0; i < 46; ++i) mm_enemy_tick(&world, &player, &pool, &view);
+        assert(e->state == MM_ENEMY_STATE_ATTACK && mm_pixel(e->y) == 130);
+        mm_enemy_tick(&world, &player, &pool, &view);
+        assert(mm_pixel(e->x) == 126);
+        for (i = 0; i < 71; ++i) mm_enemy_tick(&world, &player, &pool, &view);
+        assert(!e->awake && e->timer == 48 && e->x == e->home_x);
+        for (i = 0; i < 48; ++i) mm_enemy_tick(&world, &player, &pool, &view);
+        assert(!e->awake);
+        mm_samus_init(&player, 150, 112);
+        mm_enemy_tick(&world, &player, &pool, &view);
+        assert(e->awake && !e->facing_left);
+    }
 
     reset(); floor_at(30);
     mm_enemy_pool_init(&pool);

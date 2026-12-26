@@ -51,7 +51,8 @@ static const RoomDoorDef crateria_10_doors[] = {
 };
 
 static const RoomEnemySpawn crateria_10_enemies[] = {
-    {6, {120, 40}, 0}
+    {6, {120, 40}, 0},
+    {11, {128, 176}, 0}
 };
 
 static const MmItem crateria_10_items[] = {

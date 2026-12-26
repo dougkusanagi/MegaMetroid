@@ -88,6 +88,7 @@ extern const SpriteDefinition maw_sprite;
 extern const SpriteDefinition maw_body_sprite;
 extern const SpriteDefinition skree_chip_sprite;
 extern const SpriteDefinition mellow_sprite;
+extern const SpriteDefinition zebbo_sprite;
 extern const SpriteDefinition rio_sprite;
 extern const SpriteDefinition sciser_sprite;
 extern const SpriteDefinition sciser_wall_sprite;

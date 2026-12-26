@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:24:41 −03:00 (America/Sao_Paulo) — Zebbo
+
+### Adicionado
+
+- O [Zebbo da Crateria 10](docs/capturas/zebbo.png) sai do piso e avança na altura de Samus. A suíte local e as oito sessões do BlastEm passaram, com 20 cenas e sem quadros perdidos nos cenários medidos.
+
 ## 2026-12-26 11:20:38 −03:00 (America/Sao_Paulo) — Planta da Crateria 10
 
 ### Adicionado

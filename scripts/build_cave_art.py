@@ -52,6 +52,8 @@ SPRITES = {
 SPRITES['skree_chip'] = SPRITES['skree']
 SPRITES['fireball'] = SPRITES['alcoon']
 SPRITES['maw_body'] = SPRITES['maw']
+SPRITES['zebbo'] = (CAVE, {1: 15, 2: 7, 4: 1, 5: 5, 6: 7, 7: 7, 8: 2, 9: 13, 10: 6, 11: 6,
+                           12: 4, 13: 14, 14: 8, 15: 8})
 SPRITES['zoomer_wall'] = SPRITES['zoomer']
 SPRITES['sciser_wall'] = SPRITES['sciser']
 SPRITES['kihunter_wings'] = SPRITES['kihunter_wings_loose'] = SPRITES['acid'] = SPRITES['kihunter']

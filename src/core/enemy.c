@@ -622,6 +622,28 @@ int mm_maw_hold(const MmWorld *w, MmBody *player, MmEnemyPool *pool)
 }
 
 /* The original header gives radii, so its 8x12 Skree is 16x24 pixels. */
+/* B3:8890. The pipe launches one Zebbo at a time. Direction is fixed at launch. */
+static void zebbo(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    int y = mm_pixel(player->y) + (player->hitbox.top + player->hitbox.bottom) / 2;
+    (void)w;
+    if (e->state == MM_ENEMY_STATE_IDLE) {
+        int dx = mm_pixel(player->x) + 20 - mm_pixel(e->home_x) - 8;
+        int dy = y - mm_pixel(e->home_y) - 8;
+        if (e->timer) { --e->timer; e->awake = 0; return; }
+        if (dy >= 0 || dy < -96 || absolute(dx) >= 64) { e->awake = 0; return; }
+        e->facing_left = dx < 0;
+        e->state = MM_ENEMY_STATE_PREPARE;
+        e->age = -1;
+    } else if (e->state == MM_ENEMY_STATE_PREPARE) {
+        e->y -= MM_UNIT;
+        if (e->y <= e->home_y - 16 * MM_UNIT && mm_pixel(e->y) + 8 < y) {
+            e->state = MM_ENEMY_STATE_ATTACK;
+            e->age = -1;
+        }
+    } else e->x += e->facing_left ? -2 * MM_UNIT : 2 * MM_UNIT;
+}
+
 const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
     {walker, 10, 10, {0, 0, 16, 16}, MM_ENEMY_WALK_SPEED},
     {crawler, 15, 5, {0, 0, 16, 16}, MM_CRAWL_SPEED},
@@ -633,7 +655,8 @@ const MmEnemyDef mm_enemy_defs[MM_ENEMY_KIND_COUNT] = {
     {mellow, 9, 8, {0, 0, 16, 8}, 0},
     {rio, 45, 15, {0, 0, 32, 14}, 0},
     {crawler, 200, 120, {0, 0, 16, 16}, MM_CRAWL_SPEED},
-    {kihunter, 60, 20, {0, 0, 16, 36}, 0}
+    {kihunter, 60, 20, {0, 0, 16, 36}, 0},
+    {zebbo, 30, 20, {0, 0, 16, 16}, 0}
 };
 
 void mm_enemy_pool_init(MmEnemyPool *pool)
@@ -715,6 +738,11 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
         if (!e->awake) continue;
         before = e->state;
         mm_enemy_defs[e->kind].behavior(&near, player, e);
+        if (e->kind == MM_ENEMY_ZEBBO && view && e->state == MM_ENEMY_STATE_ATTACK &&
+            (e->x + 16 * MM_UNIT <= left || e->x >= right)) {
+            e->x = e->home_x; e->y = e->home_y;
+            e->timer = 48; e->state = MM_ENEMY_STATE_IDLE; e->awake = 0;
+        }
         if (e->kind == MM_ENEMY_SKREE) {
             if (e->state != before) pool->events |= e->state == MM_ENEMY_STATE_ATTACK ? MM_ENEMY_DIVED :
                                                     e->state == MM_ENEMY_STATE_BURROW ? MM_ENEMY_BURROWED : 0;
