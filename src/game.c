@@ -608,6 +608,8 @@ static void render_effects(Game *g)
         sprite = passing_sprite(&g->effect_sprites[i], art->definition, art->definition && effect->age >= 0 &&
                                 on_screen(g, effect->x, effect->y), SPR_MAX_DEPTH - 3);
         if (!sprite) continue;
+        if (effect->kind == MM_EFFECT_SPLASH || effect->kind == MM_EFFECT_BUBBLES)
+            SPR_setPalette(sprite, PAL1);
         SPR_setFrame(sprite, mm_effect_frame(effect));
         SPR_setPosition(sprite, effect->x - g->camera.x - art->x, effect->y - g->camera.y - art->y);
     }

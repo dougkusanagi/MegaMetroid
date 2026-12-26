@@ -103,6 +103,7 @@ EFFECT_SHEETS = {
         [([(0x69, -4, -8, 0), (0x6A, -4, 0, 0)], slots) for slots in (SAMUS_SLOTS, FLASH_SLOTS)]]),
 }
 # The water around Samus: drawings of her own set, by number, in cells of (width, height) with their origin at (x, y).
+WATER_SLOTS = [0] * 11 + [14, 8, 4, 0, 0]  # PAL1: door highlight and two grays
 WATER_SHEETS = {'splash': ((32, 48), (16, 24), range(399, 408)), 'bubbles': ((24, 32), (8, 24), range(390, 398))}
 CRE_TILES, CRE_BLOCKS, CRATERIA_TILESET = (0xB9, 0x8000), (0xB9, 0xA09D), 0
 
@@ -413,9 +414,13 @@ if __name__ == '__main__':
         enemy_part(rom, *spec).save(ENEMIES / f'{name}.png', transparency=0)
     drawn = {name: effect_sheet(rom, *spec) for name, spec in EFFECT_SHEETS.items()}
     for name, (size, origin, numbers) in WATER_SHEETS.items():
-        drawn[name] = effect_sheet(rom, size, [[(samus_drawing(rom, n), SAMUS_SLOTS) for n in numbers]], origin)
+        drawn[name] = effect_sheet(rom, size, [[(samus_drawing(rom, n), WATER_SLOTS) for n in numbers]], origin)
     for name, sheet in drawn.items():
-        sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
+        if name in WATER_SHEETS:
+            from build_cave_art import MOAT, palette
+            sheet.putpalette(palette(MOAT)[:48])
+        else:
+            sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
         sheet.save(EFFECTS / f'{name}.png', transparency=0)
     sets = dict(BACKGROUNDS.values())
     for header, state in CEILINGS.items():

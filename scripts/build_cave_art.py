@@ -35,7 +35,8 @@ FLYWAY_COLORS = {(0, 0, 8): 1, (0, 16, 48): 2, (24, 24, 64): 4, (56, 40, 72): 5}
 HIVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (160, 32, 0), 7: (64, 128, 64),
         8: (224, 32, 128), 15: (224, 224, 0)}  # 948C: Scisers, Kihunters and their acid
 # 95FF: the cave and, below the surface, the four sums of its two darkest colors and the two of the water.
-MOAT = {2: (0, 32, 32), 4: (32, 32, 96), 5: (0, 32, 64), 6: (0, 64, 64), 7: (32, 64, 96), 8: (32, 96, 96)}
+# Share the sparse highlights of dry rock and deep water with the splash and bubbles.
+MOAT = {2: (0, 32, 32), 4: (64, 64, 64), 5: (0, 32, 64), 6: (0, 64, 64), 7: (32, 64, 96), 8: (96, 96, 96)}
 # Original palette entry -> PAL1 entry, for each sheet.
 SPRITES = {
     'skree': (SHAFT, {1: 7, 2: 7, 3: 5, 4: 1, 5: 7, 6: 7, 7: 5, 8: 5, 10: 15, 11: 15, 12: 12, 13: 14, 14: 6, 15: 12}),

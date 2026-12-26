@@ -2422,6 +2422,13 @@ int main(bool hardReset)
         else {
             idle(&g, 8);
             video_dump(&g, 20);
+            mm_samus_init(&g.player, 280, 116);
+            for (frame = 0; frame < 60 && !g.player.wet; ++frame) idle(&g, 1);
+            idle(&g, 8);
+            video_dump(&g, 21);
+            idle(&g, 200);
+            idle(&g, 128 - (g.frame & 127) + 24);
+            video_dump(&g, 22);
         }
         if (!game_change_room(&g, ROOM_CRATERIA_6, (Vect2D_s16){684, 112}, -1))
             mm_smoke_world_failure |= 4096;

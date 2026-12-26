@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Mergulho em Crateria 8
+
+Os [respingos e as bolhas](capturas/agua-efeitos.png) usam a PAL1. Os cinzas 4 e 8 são compartilhados com pontos da rocha seca e da água profunda, que perderam um pouco de azul. A entrada 14 da moldura dá um brilho levemente rosado. A referência do Mesen mostra três cinzas neutros. As novas cenas conferem os índices dos sprites e as cores na memória do VDP. As linhas sobre a rocha continuam pendentes (B39).
+
 ## 26/12/2026 — Fundo da estação do mapa
 
 A parede de 9994 tinha sete tons na origem e quatro na conversão. Como não há inimigos, as entradas 6, 7 e 8 da PAL1 ficam disponíveis para a parede. O amarelo do painel e as cores das portas permanecem reservados. Descartamos a primeira conversão por produzir faixas azuis. A atual preserva os sete níveis com tons mais claros e saturados que os do SNES. O gerador confere a quantidade de cores distintas. [Comparação no BlastEm](capturas/fundo-crateria-9.png) antes e após usar a estação. Suíte local e oito sessões passaram.

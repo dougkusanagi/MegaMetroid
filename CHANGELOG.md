@@ -10,6 +10,10 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 20:15:40 −03:00 (America/Sao_Paulo) — Mergulho em Crateria 8
+
+**Corrigido** — Os respingos de entrada na água e as bolhas perderam o tom verde da armadura. [Comparação](docs/capturas/agua-efeitos.png). Suíte local e oito sessões do BlastEm passaram sem perda de quadros.
+
 ## 2026-12-26 11:40:18 −03:00 (America/Sao_Paulo) — Fundo da estação do mapa
 
 **Melhorado** — As colunas voltaram a mostrar sete tons de sombra e luz. [Detalhes](docs/HISTORICO.md#26122026--fundo-da-estação-do-mapa). Suíte local e oito sessões no BlastEm passaram sem perda de quadros.

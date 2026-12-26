@@ -64,6 +64,12 @@ def sprites(vram,base,only_palette=None,without_rain=False):
 
 
 def cave_view(name,h,vram,colors):
+    if name in ('splash','bubbles'):
+        # These views have no door or enemy sprites in PAL1.
+        water,_=sprites(vram,h[70],only_palette=1)
+        expected={20,24,30} if name=='splash' else {20,30}
+        assert set(np.unique(water))-{0}==expected, f'{name}: unexpected water sprite colors'
+        assert [h[i]&0xeee for i in (20,24,30)]==[0x444,0x666,0xaac], 'water shading'
     if name=='shaft':
         assert h[68:70]==(256,0), 'shaft visible before breaking the floor'
     if name=='map-station':
@@ -86,7 +92,7 @@ def cave_view(name,h,vram,colors):
 def main():
     headers=(OUT/'scene-headers.bin').read_bytes()
     data=(OUT/'scene-vram.bin').read_bytes()
-    caves=['shaft','moat','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue','west-maw']
+    caves=['shaft','moat','splash','bubbles','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue','west-maw']
     count=len(NAMES)+len(caves)
     assert len(headers)==count*152 and len(data)==count*65536,'Missing VDP readback'
     fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')
