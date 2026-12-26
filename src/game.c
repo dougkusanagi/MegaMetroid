@@ -991,7 +991,8 @@ static void render(Game *g)
         g->drawn_frame = g->sprite->frameInd;
         if (longest && g->sprite->timer > longest) g->sprite->timer = longest;
         if (g->sprite->timer) g->sprite->timer += drag;
-        if (g->room->water && !drag && walk_row(animation) && (g->drawn_frame == 3 || g->drawn_frame == 8)) shore_steps(g);
+        if (!drag && walk_row(animation) && (g->drawn_frame == 3 || g->drawn_frame == 8) &&
+            (g->room->water || stormy(g->room) || g->room_index == ROOM_CRATERIA_7)) shore_steps(g);
     } else if (longest && !drag && g->sprite->timer > longest) g->sprite->timer = longest;
     /* Full transparent door sprites preserve the room underlay and occlude Samus
        at the metal jamb. */

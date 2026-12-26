@@ -10,6 +10,13 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 03:18:29 −03:00 (America/Sao_Paulo) — Passos em Crateria
+
+### Corrigido
+
+- Os passos levantam respingos na chuva do Landing Site e no piso molhado da Crateria 7 (B38). [Antes e depois](docs/capturas/passos-chuva.png).
+- Validação local com 80 mil ciclos de simulação, oito sessões do BlastEm e 11 capturas de vídeo. Os testes de vídeo agora consideram a chuva diante das portas e o indicador do minimapa.
+
 ## 2026-12-26 03:08:17 −03:00 (America/Sao_Paulo) — Proteção da ROM durante a compilação
 
 ### Corrigido

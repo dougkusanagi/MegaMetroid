@@ -36,10 +36,12 @@ def plane(vram,base,width,height,hscroll,vscroll):
     return result,priority
 
 
-def sprites(vram,base,only_palette=None):
+def sprites(vram,base,only_palette=None,without_rain=False):
     result=np.zeros((224,256),dtype='uint8')
     priority=np.zeros((224,256),dtype=bool)
-    index=0;seen=set()
+    # render_rain moves the engine's first entry to 64 - 5 columns * 7 rows.
+    index=64-5*7 if without_rain else 0
+    seen=set()
     while index not in seen:
         seen.add(index);entry=base+index*8
         y=(word(vram,entry)&1023)-128
@@ -100,7 +102,11 @@ def main():
             w,wp=plane(vram,h[75]&0xf800,32,32,0,0)
             hud=slice(0,rows*8)
             assert np.all(w[hud]!=0) and np.all(wp[hud]),name+': status bar must be opaque and over the sprites'
-            assert np.all((w[hud]>0)&(w[hud]<16)),name+': status bar must use PAL0'
+            # The blinking centre of the 5x3 minimap alone can use PAL1.
+            palettes=w[hud]//16
+            allowed=np.zeros_like(palettes)
+            allowed[16:24,224:232]=1
+            assert np.all(palettes<=allowed),name+': unexpected status bar palette'
             a=a.copy();ap=ap.copy();a[hud]=w[hud];ap[hud]=wp[hud]
         s,sp=sprites(vram,h[70])
         composed=np.zeros((224,256),dtype='uint8')
@@ -113,7 +119,9 @@ def main():
             door = np.array(Image.open(ROOT/'res/images/doors/door_cap.png'))[:,128:160][:,::-1]
             left = 2272 - h[68]
             top = 1120 - h[69]
-            region = s[top:top+64,left:left+32]
+            # Rain precedes the door in the SAT. Check the door against Samus underneath it.
+            dry,_ = sprites(vram,h[70],without_rain=True)
+            region = dry[top:top+64,left:left+32]
             solid = door != 0
             assert np.array_equal(region[solid], (door+16)[solid]), name+': door must lead the SAT'
             samus,_ = sprites(vram,h[70],only_palette=2)

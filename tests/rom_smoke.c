@@ -672,6 +672,19 @@ static int room_transitions(Game *g)
         }
         for (i = 0; i < g->enemies.count; ++i) if (g->enemy_sprites[i]) ++drawn;
         if (missed || !drawn) failed |= 16384;
+        /* Identical walk in the dry shaft (6) and on the wet floor (7). */
+        mm_samus_init(&g->player, room->player_initial_pos.x, room->player_initial_pos.y);
+        idle(g, 45);
+        {
+            int steps = 0, k;
+            for (i = 0; i < 45; ++i) {
+                game_update(g, (MmInput){.axis = 1});
+                SYS_doVBlankProcess();
+                for (k = 0; k < MM_EFFECT_MAX; ++k)
+                    if (g->effect_sprites[k] && g->effects.effects[k].kind == MM_EFFECT_STEP) ++steps;
+            }
+            if (!!steps != trip) failed |= 16384;
+        }
     }
     mm_smoke_memory[7] = MEM_getLargestFreeBlock();
     return failed;
@@ -729,7 +742,7 @@ static void room_video(Game *g)
             int door = 3;
             g->door_locks[door].state = MM_DOOR_OPEN;
             g->door_locks[door].ticks = 0;
-            mm_samus_init(&g->player, 2276, 1136);
+            mm_samus_init(&g->player, 2270, 1136);
             g->player.facing_left = scene >= 9;
         }
         if (scene == 8) {
@@ -742,6 +755,22 @@ static void room_video(Game *g)
         SYS_doVBlankProcess();
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
+        if (!scene) {
+            int tick, drops = 0;
+            idle(g, 45);
+            for (tick = 0; tick < 60; ++tick) {
+                game_update(g, (MmInput){.axis = 1});
+                SYS_doVBlankProcess();
+                if (g->drawn_frame == 3 && g->player.grounded) break;
+            }
+            for (tick = 0; tick < 5; ++tick) {
+                game_update(g, (MmInput){.axis = 1});
+                SYS_doVBlankProcess();
+            }
+            for (tick = 0; tick < MM_EFFECT_MAX; ++tick)
+                if (g->effect_sprites[tick] && g->effects.effects[tick].kind == MM_EFFECT_STEP) ++drops;
+            if (drops < 2) mm_smoke_enemy_failure |= 32768;
+        }
         video_dump(g, scene);
     }
     memcpy(g->door_locks, saved_locks, sizeof saved_locks);

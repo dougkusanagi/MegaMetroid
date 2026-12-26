@@ -44,6 +44,8 @@ Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem
 
 ## Etapas pendentes
 
+Os passos no chão molhado já levantam respingos no Landing Site e na sala 948C (B38).
+
 Concluídas: fases 0, 1 e 2; 3.1–3.6; 4.1–4.4; 5.1–5.5; 6.0–6.6; 7.1–7.4; 8.1–8.4 (B1); salas 92B3 e 92FD a oeste do Landing Site.
 Detalhes em `HISTORICO.md`.
 
