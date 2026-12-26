@@ -86,7 +86,7 @@ def cave_view(name,h,vram,colors):
 def main():
     headers=(OUT/'scene-headers.bin').read_bytes()
     data=(OUT/'scene-vram.bin').read_bytes()
-    caves=['shaft','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet']
+    caves=['shaft','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue']
     count=len(NAMES)+len(caves)
     assert len(headers)==count*152 and len(data)==count*65536,'Missing VDP readback'
     fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')

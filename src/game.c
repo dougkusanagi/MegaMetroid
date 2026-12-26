@@ -915,6 +915,14 @@ static void render(Game *g)
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
     s16 shake = g->shake && (g->shake & 2) ? 1 : 0;
     MmCamera base = g->camera;
+    /* 965B: screen 4 is closed until the scroll PLM at block (84,12). */
+    if (g->room_index == ROOM_CRATERIA_10 && !g->statue_scroll) {
+        int center = x + 20, feet = y + g->player.hitbox.bottom;
+        if (center >= 1344 && center < 1360 && feet > 192 && feet <= 208)
+            g->statue_scroll = TRUE;
+        else if (center >= 1280) bounds.left = 1280;
+        else bounds.right = 1024;
+    }
     if (g->room_index == ROOM_CRATERIA_7) {
         g->shaft_open = mm_shaft_open(g->shaft_open, x + 20, y + g->player.hitbox.bottom);
         if (!g->shaft_open) bounds.bottom = VIEW_HEIGHT;
@@ -1207,6 +1215,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->room = room;
     g->room_index = room_index;
     g->shaft_open = FALSE;
+    g->statue_scroll = FALSE;
     node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, room_index);
     g->map_node = node == MM_NO_NODE ? NULL : &world_nodes[node];
     g->map_column = g->map_row = -1; /* Forces the mini-map to be drawn. */

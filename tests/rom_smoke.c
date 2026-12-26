@@ -2458,6 +2458,46 @@ int main(bool hardReset)
                 video_dump(&g, 17);
                 if (!room_loaded(&g) || !g.item_sprites[0]) mm_smoke_world_failure |= 4;
                 if (walk_through(&g, 1) < 0 || g.room_index != ROOM_CRATERIA_3) mm_smoke_world_failure |= 8;
+                if (!game_change_room(&g, ROOM_CRATERIA_10, (Vect2D_s16){1360, 112}, -1))
+                    mm_smoke_world_failure |= 16;
+                idle(&g, 30);
+                video_dump(&g, 18);
+                if (g.camera.x != 1280 || g.statue_scroll) mm_smoke_world_failure |= 32;
+                g.progress.abilities |= 1 << MM_ITEM_BOMBS;
+                for (frame = 0; frame < 2; ++frame) {
+                    game_update(&g, (MmInput){.down_pressed = 1, .aim_y = 1});
+                    SYS_doVBlankProcess();
+                    idle(&g, 5);
+                }
+                if (!g.player.ball) mm_smoke_world_failure |= 64;
+                /* Clear the left lip of the 32 px opening before falling in. */
+                for (frame = 0; frame < 3; ++frame) {
+                    game_update(&g, (MmInput){.axis = 1});
+                    SYS_doVBlankProcess();
+                }
+                game_update(&g, (MmInput){.shoot_pressed = 1});
+                SYS_doVBlankProcess();
+                idle(&g, 120);
+                if (!g.broken_blocks[12] || g.statue_scroll) mm_smoke_world_failure |= 128;
+                /* The bomb launches the ball. Check the landing, not a frame in mid-air. */
+                for (frame = 0; frame < 30 && !g.player.grounded; ++frame) idle(&g, 1);
+                if (!g.player.grounded || mm_pixel(g.player.y) + g.player.hitbox.bottom != 208)
+                    mm_smoke_world_failure |= 2048;
+                for (frame = 0; frame < 12; ++frame) {
+                    game_update(&g, (MmInput){.axis = -1});
+                    SYS_doVBlankProcess();
+                }
+                game_update(&g, (MmInput){.shoot_pressed = 1});
+                SYS_doVBlankProcess();
+                idle(&g, 120);
+                for (frame = 0; frame < 45; ++frame) {
+                    int last = g.camera.x;
+                    game_update(&g, (MmInput){.axis = -1});
+                    SYS_doVBlankProcess();
+                    if (last - g.camera.x > MM_CAMERA_STEP) mm_smoke_world_failure |= 256;
+                }
+                if (!g.broken_blocks[13]) mm_smoke_world_failure |= 512;
+                if (!g.statue_scroll || g.camera.x >= 1280) mm_smoke_world_failure |= 1024;
             }
         }
     }

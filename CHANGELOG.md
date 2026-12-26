@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:17:29 −03:00 (America/Sao_Paulo) — Túnel da Crateria 10
+
+### Corrigido
+
+- A câmera mantém a [estátua e a porta](docs/capturas/camera-estatua.png) na mesma tela até Samus entrar no túnel. A suíte local e oito sessões do BlastEm passaram, com 19 cenas e teste de passagem com duas bombas.
+
 ## 2026-12-26 11:10:45 −03:00 (America/Sao_Paulo) — Crateria 10
 
 ### Adicionado
