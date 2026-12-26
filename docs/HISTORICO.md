@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Contraste das salas de Crateria
+
+A [estação do mapa](capturas/cores-crateria-9.png) preserva os sete tons da pedra. A [passagem das estátuas](capturas/cores-crateria-10.png) deixou de usar a paleta do poço. O metal usa quatro roxos, o dourado voltou e dois tons de bronze compartilham uma cor. O gerador verifica os níveis do VDP depois da conversão.
+
+Contamos pares horizontais e verticais opacos no primeiro plano, excluindo portas e transparências. Entre pares distintos após arredondar cada canal original para o nível mais próximo de 0 a 7, a parcela que ficou da mesma cor caiu de 17,1% para 0,3% em 9994 e de 6% para zero em 965B. A medida não avalia matiz, fundo ou sprites. Em 95FF restam 2,5% (B46). Suíte local e oito sessões no BlastEm passaram.
+
 ## 26/12/2026 — Retorno do Zebbo
 
 O bit 4000 da população leva ao marcador DAFF em A0:A3E0. A rotina 86:EF9F guarda a origem, e a lista 86:ECA3 espera 64 quadros antes de 86:EF10 chamar 86:F264. O porte associa o inimigo à explosão e ao item, se houver. O teste no BlastEm cobre morte sem item, coleta e expiração. A primeira medição perdeu dois quadros na Crateria 4. Reutilizar as colisões das portas até a próxima abertura recuperou quatro linhas de folga. Suíte local e oito sessões aprovadas.

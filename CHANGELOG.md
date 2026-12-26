@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:34:33 −03:00 (America/Sao_Paulo) — Contraste em Crateria
+
+**Corrigido** — A pedra da estação do mapa recuperou a textura. A passagem das estátuas voltou a distinguir o dourado do branco e os quatro tons de roxo. [Detalhes e capturas](docs/HISTORICO.md#26122026--contraste-das-salas-de-crateria).
+
+Validação com a suíte local, oito sessões no BlastEm sem perda de quadros e comparação de cinco cenas.
+
 ## 2026-12-26 11:30:37 −03:00 (America/Sao_Paulo) — Retorno do Zebbo
 
 ### Corrigido

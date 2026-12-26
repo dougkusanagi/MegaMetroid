@@ -39,23 +39,25 @@ MOAT_PAL = {5: (0, 1, 1), 6: (1, 1, 2), 7: (2, 2, 3), 9: (3, 3, 5), 10: (0, 1, 2
 MOAT_SHARED = {(168, 120, 184): 13, (112, 64, 88): 8, (96, 40, 0): 8, (24, 8, 40): 14, (0, 0, 40): 1,
                (24, 24, 32): 6, (32, 32, 40): 6, (24, 40, 24): 5, (16, 32, 0): 5, (48, 64, 24): 11,
                (72, 96, 56): 12, (96, 128, 72): 12, (96, 128, 96): 12}
-ROOMS = {
-    'crateria_10': ('965B', SHAFT_PAL, {(168, 120, 184): 13, (112, 64, 120): 8,
-        (80, 40, 80): 8, (24, 8, 40): 6, (112, 64, 88): 8, (72, 64, 88): 8,
-        (40, 48, 80): 6, (0, 8, 8): 1, (248, 176, 0): 3, (184, 112, 0): 13, (96, 40, 0): 5}),
-    'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
+# Keep the seven stone shades distinct. The station shares its dark brass with the green display.
+STATION_PAL = {5: (5, 3, 4), 6: (4, 3, 3), 7: (2, 2, 2), 9: (1, 1, 1), 10: (5, 7, 0),
+               11: (2, 1, 2), 12: (3, 3, 1), 14: (6, 6, 4), 15: (4, 4, 3)}
+STATION_SHARED = {(64, 48, 48): 11, (104, 104, 56): 12, (72, 72, 24): 7, (112, 168, 56): 15,
+                  (80, 80, 0): 12, (128, 80, 96): 6, (24, 8, 16): 9}
+# The statue needs gold and bronze. Separate the purple metal from the blue rock shadows.
+GAUNTLET_PAL = {5: (4, 2, 0), 6: (1, 1, 2), 7: (0, 1, 1), 9: (2, 3, 2), 10: (1, 2, 1),
+                11: (7, 5, 0), 12: (2, 1, 2), 14: (2, 2, 2), 15: (1, 0, 1)}
+GAUNTLET_SHARED = {(168, 120, 184): 13, (112, 64, 88): 8, (24, 40, 24): 6,
+                   (184, 112, 0): 5, (96, 40, 0): 5}
+ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_5': ('95D4', CRATERIA_PAL, {**CRATERIA_SHARED, (160, 160, 160): 13, (112, 112, 112): 8}),
          'crateria_6': ('98E2', FLYWAY_PAL, FLYWAY_SHARED),
          'crateria_7': ('948C', SHAFT_PAL, {(160, 160, 160): 13,
                                                # The frame of the floor door, below the 32 px of its sprites.
                                                (216, 168, 184): 13, (152, 104, 120): 8}),
          'crateria_8': ('95FF', MOAT_PAL, MOAT_SHARED),
-         'crateria_9': ('9994', {5: (5,4,5), 6: (4,3,3), 7: (2,2,2), 9: (1,1,1), 10: (6,6,0),
-                                 11: (3,5,2), 12: (3,3,0), 14: (6,6,4), 15: (4,4,2)},
-                        {(192,144,160): 5, (160,120,136): 13, (136,104,112): 6, (112,80,96): 8,
-                         (88,64,72): 8, (64,48,48): 7, (48,32,40): 9, (200,200,152): 14,
-                         (152,152,104): 15, (104,104,56): 15, (72,72,24): 12, (176,232,16): 10,
-                         (112,168,56): 11, (80,80,0): 12, (128,80,96): 6, (88,48,56): 7, (24,8,16): 9})}
+         'crateria_9': ('9994', STATION_PAL, STATION_SHARED),
+         'crateria_10': ('965B', GAUNTLET_PAL, GAUNTLET_SHARED)}
 
 
 DARKEST = (0, 0, 0), (0, 8, 8), (8, 32, 24)  # The black of the rock and the teal of its dots.
@@ -74,6 +76,7 @@ def build(name):
         clear[y:y + h, x:x + w] = True
     pixels = np.zeros_like(original)
     water = next((p['value'] for p in doc['properties'] if p['name'] == 'water'), len(original))
+    converted = {}
     for index in np.unique(original[~clear]):
         if index:
             color = tuple(colors[index * 3:index * 3 + 3])
@@ -81,8 +84,19 @@ def build(name):
             slot = shared.get(color) or next((i for i, c in palette.items() if c == level), None)
             assert slot, f'{name}: color {color} ({level}) has no PAL0 entry'
             pixels[original == index] = slot
+            converted[color] = tuple(v // 32 for v in palette[slot])
             if color in DARKEST:
                 pixels[water:][original[water:] == index] = 0
+    # Check actual VDP levels, since distinct slots can still display the same color.
+    if node == '9994':
+        stone = [(192, 144, 160), (160, 120, 136), (136, 104, 112), (112, 80, 96),
+                 (88, 64, 72), (64, 48, 48), (48, 32, 40)]
+        levels = [sum(converted[c]) for c in stone]
+        assert all(a > b for a, b in zip(levels, levels[1:])), '9994: stone lost contrast'
+    if node == '965B':
+        assert converted[248, 176, 0] == (7, 5, 0), '965B: gold highlight'
+        assert len({converted[c] for c in [(168, 120, 184), (112, 64, 120),
+                                           (80, 40, 80), (24, 8, 40)]}) == 4, '965B: purple gradient'
     pixels[clear] = 0
     image = Image.fromarray(pixels, 'P')
     image.putpalette([v for i in range(16) for v in palette.get(i, (0, 0, 0))] + [0] * 720)
