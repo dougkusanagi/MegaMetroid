@@ -237,7 +237,7 @@ const MmWorldNode world_nodes[WORLD_NODE_COUNT] = {
     {0x95D4, 1, 1, 32, 4, 4, 2, doors_95D4},
     {0x95FF, 2, 2, 36, 4, 7, 2, doors_95FF},
     {0x962A, 1, 1, 34, 7, MM_NO_NODE, 2, doors_962A},
-    {0x965B, 6, 1, 12, 2, MM_NO_NODE, 2, doors_965B},
+    {0x965B, 6, 1, 12, 2, 9, 2, doors_965B},
     {0x968F, 1, 1, 43, 2, MM_NO_NODE, 2, doors_968F},
     {0x96BA, 3, 9, 18, 9, MM_NO_NODE, 5, doors_96BA},
     {0x975C, 3, 2, 20, 17, MM_NO_NODE, 2, doors_975C},

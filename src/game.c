@@ -1190,7 +1190,7 @@ static void sync_solids(Game *g)
     /* A frozen enemy is a block to stand on, unless Samus is already inside it. */
     for (n = g->enemies.count, e = g->enemies.enemies; n > 0; --n, ++e) {
         MmRect r;
-        if (!e->active || !e->frozen) continue;
+        if (!e->frozen || !e->active) continue;
         r = mm_enemy_rect(e);
         if (r.left < x + g->player.hitbox.right && r.right > x + g->player.hitbox.left &&
             r.top < y + g->player.hitbox.bottom && r.bottom > y + g->player.hitbox.top) continue;

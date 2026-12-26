@@ -329,7 +329,8 @@ static void world_map(void) {
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 6) == WORLD_NODE_948C);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 7) == WORLD_NODE_95FF);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 8) == WORLD_NODE_9994);
-    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 9) == MM_NO_NODE);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 9) == WORLD_NODE_965B);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 10) == MM_NO_NODE);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, -1) == MM_NO_NODE);
     /* Exits to other regions have a destination region and no room. */
     assert(world_nodes[WORLD_NODE_962A].doors[1].to == MM_NO_NODE && world_nodes[WORLD_NODE_962A].doors[1].leaves_area == MM_AREA_BRINSTAR);

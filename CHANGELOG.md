@@ -10,6 +10,16 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:10:45 −03:00 (America/Sao_Paulo) — Crateria 10
+
+### Adicionado
+
+- A [porta oeste da Crateria 3](docs/capturas/crateria-10.png) dá acesso à sala 965B, com tanque de energia, paredes destrutíveis e espinhos. Inimigos e efeitos ambientais ainda estão pendentes.
+
+### Melhorado
+
+- A colisão descarta mais cedo os inimigos que não estão congelados. A suíte local e as oito sessões do BlastEm passaram, com 18 cenas e sem perda de quadros nos cenários medidos.
+
 ## 2026-12-26 10:50:22 −03:00 (America/Sao_Paulo) — Estação do mapa
 
 ### Adicionado

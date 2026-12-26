@@ -68,7 +68,7 @@ MAX_ENEMIES = 16  # MM_ENEMY_MAX in inc/core/enemy.h.
 MAX_ITEMS, ITEM_FLAGS, ITEM_SIZE = 12, 32, 16
 ITEM_KINDS = ['energy_tank', 'missile_tank', 'super_tank', 'morph_ball', 'bombs', 'high_jump', 'varia',
               'charge', 'ice', 'wave', 'space_jump', 'screw_attack']
-MAX_SPIKES = 8
+MAX_SPIKES = 9  # 965B has nine separate runs of spikes.
 # MM_BLOCK_MAX, MM_TILE_BLOCK in inc/core/world.h and the MM_BLOCK_* order in inc/core/block.h.
 MAX_BLOCKS, FIRST_BLOCK_VALUE = 32, 6
 BLOCK_KINDS = ['shot', 'bomb', 'missile', 'super']

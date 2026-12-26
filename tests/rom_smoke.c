@@ -46,7 +46,7 @@ volatile u16 mm_smoke_video_header[76];
 volatile u16 mm_smoke_video_chunk;
 /* VRAM tiles available, tiles used by each room, then heap bytes free at the start and after each
    trip through the doors, and the largest free block at the end. */
-volatile u16 mm_smoke_memory[10];
+volatile u16 mm_smoke_memory[ROOM_COUNT + 1];
 volatile u16 mm_smoke_world_failure; /* Items, blocks, abilities and save checks (7.2-7.4). */
 volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line, and fewest free sprite tiles. */
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
@@ -2444,6 +2444,21 @@ int main(bool hardReset)
                 video_dump(&g, 15);
                 pause_close(&station_pause, &g);
             } else mm_smoke_world_failure |= 4096;
+            /* The ledge here is 16 px higher than the door sill. */
+            if (!game_change_room(&g, ROOM_CRATERIA_3, (Vect2D_s16){60,96}, -1)) mm_smoke_world_failure |= 4096;
+            else {
+                g.player.facing_left = TRUE;
+                idle(&g, 15);
+                video_dump(&g, 16);
+                if (shoot_door(&g, 0) < 0) mm_smoke_world_failure |= 1;
+                idle(&g, MM_DOOR_OPEN_TICKS);
+                if (walk_through(&g, -1) < 0 || g.room_index != ROOM_CRATERIA_10)
+                    mm_smoke_world_failure |= 2;
+                idle(&g, 8);
+                video_dump(&g, 17);
+                if (!room_loaded(&g) || !g.item_sprites[0]) mm_smoke_world_failure |= 4;
+                if (walk_through(&g, 1) < 0 || g.room_index != ROOM_CRATERIA_3) mm_smoke_world_failure |= 8;
+            }
         }
     }
     if (part(MM_SMOKE_COMBAT)) {

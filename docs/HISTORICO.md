@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Entrada da Crateria 10 (965B)
+
+O estado 9668 fornece a arte, a colisão e os tetos das seis telas. A sala usa o mesmo fundo B899 da Crateria 3. O tanque fica em (1328,128). Os 28 blocos de espinhos formam nove grupos contíguos em ROM. O exportador aceitava oito, sem limite correspondente no jogo. Os 14 blocos destrutíveis usam as classes de tiro e bomba do porte. Pendências em B45.
+
+O teste de vídeo abre a porta oeste, entra, verifica o tanque carregado e volta. [Capturas da travessia](capturas/crateria-10.png). O ponto inicial de teste foi corrigido para o piso elevado. O vetor de medições passou a reservar espaço para todas as salas. A primeira medição perdeu um quadro na Crateria 4. Testar o congelamento antes da atividade do inimigo na colisão recuperou duas linhas de folga. Suíte local e oito sessões do BlastEm aprovadas, com 18 cenas.
+
 ## 26/12/2026 — Terminal de Crateria (B44)
 
 Caminhar contra o terminal em pé libera o mapa. O minimapa e a pausa usam 17 tiles adicionais para as áreas azuis. A exploração continua separada, em rosa. O desenho segue a grade de salas já cadastrada, inclusive onde ainda não há passagem jogável. A mensagem e o som usam recursos do porte. A sequência animada do SNES não foi reproduzida.
