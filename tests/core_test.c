@@ -1915,11 +1915,14 @@ static void minimap(void) {
     mm_map_cell(&node, -5, -5, &c, &r); assert(c == 62 && r == 0);
     mm_map_explore(explored, 63, 0);
     assert(mm_map_explored(explored, 63, 0) && !mm_map_explored(explored, 62, 0));
-    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 63, 0, cells);
+    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 0, 63, 0, cells);
     for (y = 0; y < MM_MINIMAP_ROWS; ++y) for (x = 0; x < MM_MINIMAP_COLUMNS; ++x)
         assert(cells[y][x] == (x == 2 && y == 1 ? MM_HUD_MAP_ROOM + 14 : MM_HUD_MAP_EMPTY));
+    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 1, 63, 0, cells);
+    assert(cells[1][1] == MM_HUD_MAP_REVEALED + 13 && cells[1][2] == MM_HUD_MAP_ROOM + 14);
+    assert(!mm_map_explored(explored, 62, 0) && cells[1][0] == MM_HUD_MAP_EMPTY);
     mm_map_explore(explored, 62, 0);
-    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 63, 0, cells);
+    mm_minimap((const unsigned char (*)[MM_MAP_COLUMNS])walls, explored, 1, 63, 0, cells);
     assert(cells[1][1] == MM_HUD_MAP_ROOM + 13);
     puts("PASS mini-map: explored cells with their walls, edges of the map, room held in its cells");
 }
@@ -1972,7 +1975,7 @@ static void hud_cells(void) {
     assert(MM_HUD_TANK_COLUMN + MM_HUD_MAX_TANKS <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_ENERGY_DIGITS_COLUMN + 2 <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_MISSILE_COUNT_COLUMN + 3 <= MM_HUD_SUPER_COLUMN &&
-           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 59);
+           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 76);
     /* A frame may skip the rebuild only when no field that feeds the cells differs. */
     {
         MmHudState a = {99, 199, 5, 10, 2, 5, MM_WEAPON_BEAM}, b = a;
@@ -2838,6 +2841,10 @@ static void saves(void)
     save.progress.collected = 0x80000001UL; save.progress.abilities = 0x0FF8; save.progress.unequipped = 0x0110;
     save.energy_max = 1499; save.missiles_max = 230; save.supers_max = 50; save.station = MM_STATION_SHIP;
     for (i = 0; i < MM_MAP_BYTES; ++i) save.explored[i] = (unsigned char)(i * 7);
+    save.progress.abilities |= MM_CRATERIA_MAP;
+    mm_save_pack(&save, 0xFFFF, bytes);
+    assert(mm_save_unpack(bytes, &back, &sequence) && (back.progress.abilities & MM_CRATERIA_MAP));
+    save.progress.abilities &= ~MM_CRATERIA_MAP;
     mm_save_pack(&save, 0xFFFF, bytes);
     assert(mm_save_unpack(bytes, &back, &sequence) && sequence == 0xFFFF);
     assert(back.progress.collected == save.progress.collected && back.progress.abilities == save.progress.abilities && back.progress.unequipped == 0x0110);

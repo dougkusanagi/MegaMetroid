@@ -1060,7 +1060,7 @@ static int hud_on_screen(const Game *g)
     /* The mini-map holds every explored cell around Samus; hers blinks. */
     if (g->map_node) {
         u8 map[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
-        mm_minimap(world_map_walls, g->explored, g->map_column, g->map_row, map);
+        mm_minimap(world_map_walls, g->explored, g->progress.abilities & MM_CRATERIA_MAP, g->map_column, g->map_row, map);
         if (!mm_map_explored(g->explored, g->map_column, g->map_row)) return 0;
         for (y = 0; y < MM_MINIMAP_ROWS; ++y)
             for (x = 0; x < MM_MINIMAP_COLUMNS; ++x) {
@@ -1503,7 +1503,7 @@ static int after_death(Game *g)
     Menu menu;
     int failed = 0, turn, frames;
     u16 free_memory = MEM_getFree();
-    save.progress.collected = 1; save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA;
+    save.progress.collected = 1; save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA | MM_CRATERIA_MAP;
     save.energy_max = 299; save.missiles_max = 15; save.supers_max = 5; save.station = MM_STATION_SHIP;
     save.explored[0] = 0x80;
     for (turn = 0; turn < 2; ++turn) {
@@ -1529,10 +1529,12 @@ static int after_death(Game *g)
             if (g->over || g->room_index != ROOM_CRATERIA_1 || !g->player.grounded || mm_pixel(g->player.x) != 1133 || mm_pixel(g->player.y) != 1064 ||
                 g->health.energy != 299 || g->health.energy_max != 299 || g->weapon.missiles != 15 || g->weapon.supers != 5 ||
                 g->weapon.supers_max != 5 || !mm_has(&g->progress, MM_ITEM_VARIA) || g->progress.collected != 1 ||
-                g->explored[0] != 0x80 || !hud_on_screen(g) || smoke_color(32 + 6) != pal_samus_varia_suit.data[6]) failed = 1;
+                !(g->progress.abilities & MM_CRATERIA_MAP) || g->explored[0] != 0x80 || !hud_on_screen(g) ||
+                smoke_color(32 + 6) != pal_samus_varia_suit.data[6]) failed = 1;
         }
     }
     if (!game_init(g, ROOM_CRATERIA_1)) return 1;
+    if (g->progress.abilities & MM_CRATERIA_MAP) failed = 1;
     if (g->health.energy != 99 || g->health.energy_max != 99 || g->weapon.missiles_max || g->progress.collected || g->explored[0] ||
         g->player.x != 1133 * MM_UNIT || g->enemies.count != g->room->enemy_spawn_count || MEM_getFree() != free_memory) failed = 1;
     return failed;
@@ -1974,10 +1976,13 @@ static int saving(Game *g)
     if (!g->player.grounded || !g->door_prompt || mm_pixel(g->player.y) != 1064) failed = 1;
     g->health.energy_max = 199; g->health.energy = 12;
     g->weapon.missiles_max = 10; g->weapon.missiles = 3;
+    g->progress.abilities |= MM_CRATERIA_MAP;
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
     if (g->health.energy != 199 || g->weapon.missiles != 10 || !g->item_message || !(g->sounds & MM_SOUND_ENERGY)) failed = 1;
     if (!savefile_read(&save) || save.energy_max != 199 || save.missiles_max != 10 || save.station != MM_STATION_SHIP ||
-        save.progress.collected != before.collected || save.progress.abilities != before.abilities) failed = 1;
+        save.progress.collected != before.collected || save.progress.abilities != (before.abilities | MM_CRATERIA_MAP)) failed = 1;
+    g->progress = before;
+    g->map_column = -1;
     for (i = 0; i < MM_MAP_BYTES; ++i) if (save.explored[i] != g->explored[i]) failed = 1;
     g->player.crouching = 0;
     save.energy_max = 299;
@@ -2424,6 +2429,21 @@ int main(bool hardReset)
             video_dump(&g, 13);
             if (!room_loaded(&g) || walk_through(&g, -1) < 0 || g.room_index != ROOM_CRATERIA_6)
                 mm_smoke_world_failure |= 4096;
+            if (game_change_room(&g, ROOM_CRATERIA_9, (Vect2D_s16){24,112}, -1)) {
+                static Pause station_pause;
+                int step;
+                if (g.progress.abilities & MM_CRATERIA_MAP) mm_smoke_world_failure |= 4096;
+                for (step = 0; step < 90; ++step) {
+                    game_update(&g, (MmInput){.axis = 1});
+                    SYS_doVBlankProcess();
+                }
+                if (!(g.progress.abilities & MM_CRATERIA_MAP)) mm_smoke_world_failure |= 4096;
+                video_dump(&g, 14);
+                pause_open(&station_pause, &g);
+                SYS_doVBlankProcess();
+                video_dump(&g, 15);
+                pause_close(&station_pause, &g);
+            } else mm_smoke_world_failure |= 4096;
         }
     }
     if (part(MM_SMOKE_COMBAT)) {

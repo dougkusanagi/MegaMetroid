@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Terminal de Crateria (B44)
+
+Caminhar contra o terminal em pé libera o mapa. O minimapa e a pausa usam 17 tiles adicionais para as áreas azuis. A exploração continua separada, em rosa. O desenho segue a grade de salas já cadastrada, inclusive onde ainda não há passagem jogável. A mensagem e o som usam recursos do porte. A sequência animada do SNES não foi reproduzida.
+
+A suíte local verificou células desconhecidas, reveladas e visitadas. O BlastEm verificou a caminhada pela esquerda, a gravação na nave, a leitura da SRAM, a continuação e o início sem mapa. [Terminal](capturas/mapa-terminal.png) e [pausa](capturas/mapa-region.png). Persistência no [ADR 0011](adr/0011-mapa-de-crateria.md).
+
 ## 26/12/2026 — Sala do mapa (9994)
 
 A Crateria 9 liga a porta leste da 98E2 à sala de uma tela da estação do mapa. A segunda camada começa depois dos blocos e dos bytes BTS nos dados descomprimidos do estado 99A1. O extrator preserva os pixels das duas camadas. A conversão para o Mega Drive agrupa tons para reservar as cores do HUD e da porta. Falta ativar o terminal (B44).

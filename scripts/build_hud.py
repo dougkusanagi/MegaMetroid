@@ -9,7 +9,7 @@ OUT = ROOT / 'res/images/hud'
 PALETTE = ROOT / 'res/images/maps/landing_site/foreground.png'
 # Reserved PAL0 colors; terrain pixels retain their hardware colors.
 BLACK, BLUE, WHITE, GREY_LIGHT, GREY = 1, 2, 3, 13, 8
-TILE_COUNT = 59
+TILE_COUNT = 76
 
 # Source index -> HUD index, per sheet. Index 0 is the bar's black background.
 DIGIT_MAP = {0: BLACK, 1: BLUE, 2: WHITE}
@@ -72,6 +72,7 @@ def build_tiles():
     empty = Image.open(BAR / 'status_bar_map_empty.png')
     # The sheet starts a pixel before the cell: on screen its dots are on the first column.
     tiles.append(remap(empty, (1, 0, 9, 8), {0: BLACK, 1: WHITE, 2: BLACK, 3: BLACK}))
+    first_room = len(tiles)
     for walls in range(16):
         cell = Image.new('P', (8, 8), 4)
         for i in range(8):
@@ -87,6 +88,8 @@ def build_tiles():
         for at in dots:
             edge.putpixel(at, WHITE)
         tiles.append(edge)
+    for cell in tiles[first_room:first_room + 17]:
+        tiles.append(cell.point([BLUE if i == 4 else i for i in range(256)]))
     assert len(tiles) == TILE_COUNT, len(tiles)
     strip = Image.new('P', (8 * len(tiles), 8))
     strip.putpalette(palette())

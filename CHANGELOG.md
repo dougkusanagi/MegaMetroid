@@ -10,6 +10,13 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 10:50:22 −03:00 (America/Sao_Paulo) — Estação do mapa
+
+### Adicionado
+
+- A estação da Crateria 9 revela a região em azul e mantém as telas visitadas em rosa. Salvar na nave preserva o acesso. [Detalhes e capturas](docs/HISTORICO.md#26122026--terminal-de-crateria-b44).
+- Validação com suíte local, oito sessões do BlastEm e 16 cenas, incluindo o terminal e o mapa na pausa.
+
 ## 2026-12-26 03:30:26 −03:00 (America/Sao_Paulo) — Crateria 9
 
 ### Adicionado

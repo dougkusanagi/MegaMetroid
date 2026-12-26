@@ -328,7 +328,7 @@ static void draw_map(Game *g, bool all)
     if (all || column != g->map_column || row != g->map_row) {
         light_cell(g, here);
         mm_map_explore(g->explored, column, row);
-        mm_minimap(world_map_walls, g->explored, column, row, cells);
+        mm_minimap(world_map_walls, g->explored, g->progress.abilities & MM_CRATERIA_MAP, column, row, cells);
         for (y = 0; y < MM_MINIMAP_ROWS; ++y)
             for (x = 0; x < MM_MINIMAP_COLUMNS; ++x)
                 if (all || cells[y][x] != g->hud_cells[MM_HUD_MAP_ROW + y][MM_HUD_MAP_COLUMN + x])
@@ -2094,6 +2094,19 @@ void game_update(Game *g, MmInput input)
             mm_tick(&g->world, &g->player, body);
         }
         if (g->room->water) touch_water(g, was_wet);
+        if (g->room_index == ROOM_CRATERIA_9 && !(g->progress.abilities & MM_CRATERIA_MAP) &&
+            g->player.grounded && !g->player.ball && !g->player.crouching &&
+            mm_pixel(g->player.y) + g->player.hitbox.bottom == 192) {
+            int center = mm_pixel(g->player.x) + 20;
+            if ((input.axis > 0 && center >= 134 && center < 144) ||
+                (input.axis < 0 && center >= 208 && center <= 218)) {
+                g->progress.abilities |= MM_CRATERIA_MAP;
+                g->map_column = -1;
+                g->item_message = "MAPA DE CRATERIA";
+                g->item_message_ticks = ITEM_NAME_TICKS;
+                g->sounds |= MM_SOUND_AMMO;
+            }
+        }
         /* Ice blocks are Samus's alone: shots must reach the enemy inside. */
         g->world.solid_count = g->door_solid_count;
         {

@@ -71,7 +71,8 @@ def cave_view(name,h,vram,colors):
     a,ap=plane(vram,h[64],h[66],h[67],word(vram,h[72]),h[73])
     b,bp=plane(vram,h[65],h[66],h[67],word(vram,h[72]+2),h[74])
     w,wp=plane(vram,h[75]&0xf800,32,32,0,0)
-    a[:HUD],ap[:HUD]=w[:HUD],wp[:HUD]
+    height=(h[75]&0x7ff)*8
+    a[:height],ap[:height]=w[:height],wp[:height]
     s,sp=sprites(vram,h[70])
     result=np.zeros_like(a)
     for high in (False,True):
@@ -85,7 +86,7 @@ def cave_view(name,h,vram,colors):
 def main():
     headers=(OUT/'scene-headers.bin').read_bytes()
     data=(OUT/'scene-vram.bin').read_bytes()
-    caves=['shaft','map-entrance','map-station']
+    caves=['shaft','map-entrance','map-station','terminal','region']
     count=len(NAMES)+len(caves)
     assert len(headers)==count*152 and len(data)==count*65536,'Missing VDP readback'
     fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')

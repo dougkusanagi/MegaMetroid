@@ -69,9 +69,10 @@ static void put_screen(const u16 *cells)
 static u16 map_tile(const Game *g, u16 column, u16 row)
 {
     u8 walls = world_map_walls[row][column];
-    if (walls == MM_MAP_NONE || !mm_map_explored(g->explored, column, row))
+    int visited = mm_map_explored(g->explored, column, row);
+    if (walls == MM_MAP_NONE || (!visited && !(g->progress.abilities & MM_CRATERIA_MAP)))
         return TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + PAUSE_EMPTY);
-    return TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + MM_HUD_MAP_ROOM + walls);
+    return TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + (visited ? MM_HUD_MAP_ROOM : MM_HUD_MAP_REVEALED) + walls);
 }
 
 /* The cell Samus is in, blinking like the one of the status bar. */
@@ -194,7 +195,8 @@ void pause_open(Pause *p, Game *g)
     p->first_column = MM_MAP_COLUMNS; p->first_row = MM_MAP_ROWS;
     p->last_column = p->last_row = -1;
     for (row = 0; row < MM_MAP_ROWS; ++row) for (column = 0; column < MM_MAP_COLUMNS; ++column) {
-        if (world_map_walls[row][column] == MM_MAP_NONE || !mm_map_explored(g->explored, column, row)) continue;
+        if (world_map_walls[row][column] == MM_MAP_NONE ||
+            (!(g->progress.abilities & MM_CRATERIA_MAP) && !mm_map_explored(g->explored, column, row))) continue;
         if (column < p->first_column) p->first_column = column;
         if (column > p->last_column) p->last_column = column;
         if (row < p->first_row) p->first_row = row;

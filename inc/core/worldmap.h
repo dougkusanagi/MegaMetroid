@@ -40,9 +40,9 @@ enum { MM_MAP_LEFT = 1, MM_MAP_RIGHT = 2, MM_MAP_TOP = 4, MM_MAP_BOTTOM = 8, MM_
 void mm_map_cell(const MmWorldNode *node, int x, int y, int *column, int *row);
 int mm_map_explored(const unsigned char *explored, int column, int row);
 void mm_map_explore(unsigned char *explored, int column, int row);
-/* Status bar tiles (MM_HUD_MAP_*) of the cells around (column, row): only explored rooms show. */
+/* Revealing the region does not mark its rooms visited. */
 void mm_minimap(const unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS], const unsigned char *explored,
-                int column, int row, unsigned char cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS]);
+                int revealed, int column, int row, unsigned char cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS]);
 
 /* Fills order with the rooms reachable from start without leaving the region, in discovery
    order (breadth first); returns how many. Stops at capacity. */

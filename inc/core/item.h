@@ -14,6 +14,7 @@ enum {
 };
 
 #define MM_ITEM_SIZE 16
+#define MM_CRATERIA_MAP 0x8000u /* Permanent progress in abilities, never toggled. */
 #define MM_ITEM_FLAGS 32 /* Items of the whole game: one bit each in MmProgress.collected. */
 #define MM_TANK_MISSILES 5
 #define MM_TANK_SUPERS 5

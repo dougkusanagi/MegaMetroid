@@ -20,7 +20,7 @@ void mm_map_explore(unsigned char *explored, int column, int row)
 }
 
 void mm_minimap(const unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS], const unsigned char *explored,
-                int column, int row, unsigned char cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS])
+                int revealed, int column, int row, unsigned char cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS])
 {
     int x, y;
     for (y = 0; y < MM_MINIMAP_ROWS; ++y) {
@@ -29,8 +29,10 @@ void mm_minimap(const unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS], const un
         for (x = 0; x < MM_MINIMAP_COLUMNS; ++x) {
             int c = column + x - MM_MINIMAP_COLUMNS / 2;
             cells[y][x] = MM_HUD_MAP_EMPTY;
-            if (inside && c >= 0 && c < MM_MAP_COLUMNS && (seen[c >> 3] >> (c & 7) & 1) && wall[c] != MM_MAP_NONE)
-                cells[y][x] = (unsigned char)(MM_HUD_MAP_ROOM + wall[c]);
+            if (inside && c >= 0 && c < MM_MAP_COLUMNS && wall[c] != MM_MAP_NONE) {
+                if (seen[c >> 3] >> (c & 7) & 1) cells[y][x] = (unsigned char)(MM_HUD_MAP_ROOM + wall[c]);
+                else if (revealed) cells[y][x] = (unsigned char)(MM_HUD_MAP_REVEALED + wall[c]);
+            }
         }
     }
 }
