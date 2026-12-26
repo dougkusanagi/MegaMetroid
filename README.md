@@ -31,7 +31,7 @@ pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 
 A porta leste superior do Landing Site leva à Crateria 2. A leste inferior leva ao túnel da Crateria e, dele, a uma sala
-com um bloco que quebra com tiro e um poço abaixo. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
+com um bloco que quebra com tiro e um poço abaixo. A porta leste da Crateria 6 leva à estação do mapa na Crateria 9. Já é possível entrar e voltar. O terminal ainda não revela o mapa. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
 mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o aviso.
 
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima

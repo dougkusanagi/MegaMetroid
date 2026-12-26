@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Sala do mapa (9994)
+
+A Crateria 9 liga a porta leste da 98E2 à sala de uma tela da estação do mapa. A segunda camada começa depois dos blocos e dos bytes BTS nos dados descomprimidos do estado 99A1. O extrator preserva os pixels das duas camadas. A conversão para o Mega Drive agrupa tons para reservar as cores do HUD e da porta. Falta ativar o terminal (B44).
+
+O teste abre a porta, atravessa, verifica a sala carregada e retorna. [Capturas da travessia](capturas/crateria-9.png). Suíte local, 31 arquivos gerados, oito sessões do BlastEm e 14 cenas aprovadas.
+
 ## 26/12/2026 — Câmera do poço da Crateria 7 (B35)
 
 A grade de 8F:94B9 libera o corredor superior e o fundo central. Os objetos em 8F:81FE trocam as telas 1 e 4 com as listas de 94C2 e 94C7. O porte usa os pés da personagem nas linhas 15 e 12 dos blocos de 16 pixels, conserva o estado entre elas e reconhece entradas diretas no corredor e no fundo. O deslizamento de até 8 pixels por quadro segue o padrão do porte. O tempo exato da troca não foi comparado quadro a quadro com o SNES.

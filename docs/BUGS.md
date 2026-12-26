@@ -8,7 +8,8 @@ Impressões de playtest do usuário também entram aqui.
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
-| B6 | baixa | Portas sem sala de destino (oeste da Crateria 3, cinco portas da Crateria 4, leste da Crateria 6, fundo da Crateria 7 e leste da Crateria 8) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
+| B44 | média | A estação da Crateria 9 ainda não revela o mapa. Preservar a distinção entre áreas visitadas e reveladas no minimapa, na pausa e no salvamento. | B | Sala 9994, objeto B6D3 |
+| B6 | baixa | Portas sem sala de destino (oeste da Crateria 3, cinco portas da Crateria 4, fundo da Crateria 7 e leste da Crateria 8) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
 | B12 | baixa | Com o raio de gelo e o míssil selecionado, um inimigo congelado volta à cor normal (continua parado e sólido): o azul vem da PAL3, que o míssil ocupa | 4.4 | Escolha registrada em `HISTORICO.md`, 4.4 |
 | B13 | baixa | Cores do gelo e da onda, desenho do tiro carregado, largura da onda e escolha dos sons são do porte; falta referência do original | 4.4 | `HISTORICO.md`, 4.4 |
 | B18 | baixa | O Ripper sai marrom-rosado em vez de laranja: a PAL1 da `92FD` não tem entrada livre | 5.2 | ADR 0004 |

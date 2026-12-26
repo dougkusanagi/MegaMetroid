@@ -59,10 +59,10 @@ SHEETS.update({
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
-ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF]
+ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994]
 # Rooms whose sloped ceilings are read, with the address of their first state.
 CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF, 0x948C: 0x9499,
-            0x95FF: 0x960C}
+            0x95FF: 0x960C, 0x9994: 0x99A1}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
@@ -377,17 +377,22 @@ def ceilings(rom, header, state):
     return Image.fromarray(out)
 
 
-def room(rom, header):
+def room(rom, header, background=False):
     """The art of the level layer and its solid mask, for a room with a single state."""
     state = header + 13
     assert rom.word(0x8F, header + 11) == 0xE5E6, 'only rooms without conditional states'
     blocks_of, bts = level(rom, header, state)
     height, width = blocks_of.shape
+    layer = blocks_of
+    if background:
+        # Layer 2 follows the two-byte size, layer 1 and one BTS byte per block.
+        data = rom.decompress(*rom.pointer(0x8F, state))
+        layer = np.frombuffer(data, '<u2', blocks_of.size, 2 + 3 * blocks_of.size).reshape(height, width)
     art, palette, blocks = tileset(rom, rom.data[rom.at(0x8F, state) + 3])
     image, solid = np.zeros((height * 16, width * 16), np.uint8), np.zeros((height * 16, width * 16), bool)
     for y in range(height):
         for x in range(width):
-            word = int(blocks_of[y, x])
+            word = int(layer[y, x])
             u, v = resolve_block(blocks_of, bts, x, y)
             kind, number = int(blocks_of[v, u]) >> 12, int(bts[v, u])
             quarters = [draw_tile(art, int(w)) for w in blocks[word & 0x3FF]]
@@ -420,6 +425,7 @@ if __name__ == '__main__':
     scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])
     rain(rom, *RAIN[1:]).save(MAPS / RAIN[0], transparency=0)
     water(rom, *WATER[1:]).save(MAPS / WATER[0])
+    room(rom, 0x9994, background=True)[0].save(MAPS / 'original-bg-9994.png')
     for header in ROOMS:
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)

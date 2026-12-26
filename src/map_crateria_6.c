@@ -47,7 +47,7 @@ static const MmCameraZone crateria_6_camera_zones[] = {
 
 static const RoomDoorDef crateria_6_doors[] = {
     {{0, 96}, ROOM_CRATERIA_4, {448, 880}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0},
-    {{736, 96}, ROOM_NO_CONNECTION, {0, 0}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}
+    {{736, 96}, ROOM_CRATERIA_9, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}
 };
 
 static const RoomEnemySpawn crateria_6_enemies[] = {

@@ -10,6 +10,13 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 03:30:26 −03:00 (America/Sao_Paulo) — Crateria 9
+
+### Adicionado
+
+- A porta leste da Crateria 6 leva à [sala do mapa](docs/capturas/crateria-9.png). É possível voltar pela mesma porta. A estação ainda não revela o mapa.
+- Validação com a suíte local e oito sessões do BlastEm, incluindo a travessia nos dois sentidos e 14 capturas.
+
 ## 2026-12-26 03:23:53 −03:00 (America/Sao_Paulo) — Câmera da Crateria 7
 
 ### Corrigido

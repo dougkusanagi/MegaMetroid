@@ -16,7 +16,8 @@ import export_rooms as ex  # noqa: E402
 assert ex.main(['--check']) == 0  # also run by hand: python scripts/export_rooms.py --check
 
 rooms = ex.load_all()
-assert [r['id'] for r in rooms] == ['crateria_1', 'crateria_2', 'crateria_3', 'crateria_4', 'crateria_5', 'crateria_6', 'crateria_7', 'crateria_8']
+assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 10)]
+assert rooms[8]['node'] == '9994' and rooms[8]['zones'][0][1] == [0, 0, 256, 224]
 assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
         rooms[2]['cols'], rooms[2]['rows'], rooms[3]['cols'], rooms[3]['rows'],
         rooms[4]['cols'], rooms[4]['rows'], rooms[5]['cols'], rooms[5]['rows'],
@@ -145,7 +146,8 @@ try:
     assert '{{480, 864}, ROOM_CRATERIA_6, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 2}' in base['src/map_crateria_4.c']
     assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 5  # the other 92FD doors are not built
     assert '{{0, 96}, ROOM_CRATERIA_4, {448, 880}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0}' in base['src/map_crateria_6.c']
-    assert base['src/map_crateria_6.c'].count('ROOM_NO_CONNECTION') == 1  # east door to 9994 is not built
+    assert '{{736, 96}, ROOM_CRATERIA_9, {24, 112}' in base['src/map_crateria_6.c']
+    assert '{{0, 96}, ROOM_CRATERIA_6, {704, 112}' in base['src/map_crateria_9.c']
     assert '{{224, 96}, ROOM_CRATERIA_7, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}' in base['src/map_crateria_5.c']
     assert '{{0, 96}, ROOM_CRATERIA_5, {192, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0}' in base['src/map_crateria_7.c']
     assert base['src/map_crateria_7.c'].count('ROOM_NO_CONNECTION') == 1  # 962A is not built

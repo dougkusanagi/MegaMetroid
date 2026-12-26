@@ -2412,6 +2412,19 @@ int main(bool hardReset)
             idle(&g, 40);
             video_dump(&g, 11);
         }
+        if (!game_change_room(&g, ROOM_CRATERIA_6, (Vect2D_s16){684, 112}, -1))
+            mm_smoke_world_failure |= 4096;
+        else {
+            g.player.facing_left = FALSE;
+            idle(&g, 12);
+            video_dump(&g, 12);
+            if (shoot_door(&g, 1) < 0 || walk_through(&g, 1) < 0 || g.room_index != ROOM_CRATERIA_9)
+                mm_smoke_world_failure |= 4096;
+            idle(&g, 8);
+            video_dump(&g, 13);
+            if (!room_loaded(&g) || walk_through(&g, -1) < 0 || g.room_index != ROOM_CRATERIA_6)
+                mm_smoke_world_failure |= 4096;
+        }
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;
