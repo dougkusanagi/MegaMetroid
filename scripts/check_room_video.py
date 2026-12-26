@@ -63,15 +63,34 @@ def sprites(vram,base,only_palette=None,without_rain=False):
     return result,priority
 
 
+def shaft_view(h,vram,colors):
+    assert h[68:70]==(256,0), 'shaft visible before breaking the floor'
+    a,ap=plane(vram,h[64],h[66],h[67],word(vram,h[72]),h[73])
+    b,bp=plane(vram,h[65],h[66],h[67],word(vram,h[72]+2),h[74])
+    w,wp=plane(vram,h[75]&0xf800,32,32,0,0)
+    a[:HUD],ap[:HUD]=w[:HUD],wp[:HUD]
+    s,sp=sprites(vram,h[70])
+    result=np.zeros_like(a)
+    for high in (False,True):
+        for pixels,priority in ((b,bp),(a,ap),(s,sp)):
+            take=(pixels!=0)&(priority==high)
+            result[take]=pixels[take]
+    Image.fromarray(colors[result]).save(OUT/'blastem-shaft.png')
+    print('VDP shaft camera',h[68:70])
+
+
 def main():
     headers=(OUT/'scene-headers.bin').read_bytes()
     data=(OUT/'scene-vram.bin').read_bytes()
-    assert len(headers)==len(NAMES)*152 and len(data)==len(NAMES)*65536,'Missing VDP readback'
+    assert len(headers)==(len(NAMES)+1)*152 and len(data)==(len(NAMES)+1)*65536,'Missing VDP readback'
     fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')
     bg=np.array(Image.open(ROOT/'res/images/maps/landing_site/background.png'))
-    for i,name in enumerate(NAMES):
+    for i,name in enumerate(NAMES+['shaft']):
         h=struct.unpack('>76H',headers[i*152:(i+1)*152]);vram=data[i*65536:(i+1)*65536]
         colors=np.array([tuple(((c>>s)&7)*32 for s in (1,5,9)) for c in h[:64]],dtype='uint8')
+        if name=='shaft':
+            shaft_view(h,vram,colors)
+            continue
         # The room has a sky: one scroll value a line. The game does not write those under the status bar.
         lines=[[word(vram,h[72]+4*max(y,HUD)+2*p) for y in range(224)] for p in (0,1)]
         a,ap=plane(vram,h[64],h[66],h[67],lines[0],h[73])

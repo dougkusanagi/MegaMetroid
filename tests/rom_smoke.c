@@ -568,15 +568,19 @@ static int room_transitions(Game *g)
     mm_samus_init(&g->player, 364, 150);
     idle(g, 40);
     if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 208) failed |= 4096;
+    if (g->camera.y || g->shaft_open) failed |= 4096;
     for (i = 0; i < 20; ++i) {
         game_update(g, (MmInput){.jump_pressed = i == 0, .jump_held = 1});
         SYS_doVBlankProcess();
     }
     for (i = 0; i < 90; ++i) {
+        int previous_y = g->camera.y;
         game_update(g, (MmInput){.aim_y = 1, .shoot_pressed = i == 0, .shoot_held = i == 0});
         SYS_doVBlankProcess();
+        if (g->camera.y - previous_y > MM_CAMERA_STEP) failed |= 4096;
     }
     if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 320) failed |= 4096;
+    if (!g->shaft_open || g->camera.x != 256 || g->camera.y <= 0) failed |= 4096;
     /* The floor door (2) closes the bottom of the shaft; open, it leads to a room (962A) not built yet. */
     mm_samus_init(&g->player, 364, 660);
     idle(g, 40);
@@ -2402,6 +2406,12 @@ int main(bool hardReset)
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;
         game_change_room(&g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1);
         room_video(&g);
+        if (!game_change_room(&g, ROOM_CRATERIA_7, (Vect2D_s16){364, 150}, -1))
+            mm_smoke_world_failure |= 4096;
+        else {
+            idle(&g, 40);
+            video_dump(&g, 11);
+        }
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;

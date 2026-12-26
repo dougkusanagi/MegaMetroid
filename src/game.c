@@ -915,7 +915,20 @@ static void render(Game *g)
     bool rolling = animation == PLAYER_ANIM_BALL_R + side;
     s16 shake = g->shake && (g->shake & 2) ? 1 : 0;
     MmCamera base = g->camera;
+    if (g->room_index == ROOM_CRATERIA_7) {
+        g->shaft_open = mm_shaft_open(g->shaft_open, x + 20, y + g->player.hitbox.bottom);
+        if (!g->shaft_open) bounds.bottom = VIEW_HEIGHT;
+        else {
+            bounds.left = 256;
+            bounds.right = 512;
+        }
+    }
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
+    if (g->room_index == ROOM_CRATERIA_7 && g->sky_row >= 0) {
+        s16 delta = g->camera.y - base.y;
+        if (delta > MM_CAMERA_STEP && delta <= 160) g->camera.y = base.y + MM_CAMERA_STEP;
+        if (delta < -MM_CAMERA_STEP && delta >= -160) g->camera.y = base.y - MM_CAMERA_STEP;
+    }
     if (g->sky_row >= 0) g->camera = mm_camera_ease(base, g->camera); /* Not on the first drawing of a room. */
     base = g->camera;
     g->camera.x += shake;
@@ -1193,6 +1206,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     int node;
     g->room = room;
     g->room_index = room_index;
+    g->shaft_open = FALSE;
     node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, room_index);
     g->map_node = node == MM_NO_NODE ? NULL : &world_nodes[node];
     g->map_column = g->map_row = -1; /* Forces the mini-map to be drawn. */

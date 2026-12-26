@@ -1,4 +1,15 @@
 #include "core/world.h"
+/* Room 948C: scroll PLMs at blocks (23..24,15) and (22..25,12).
+   Keep the last setting between them, including when the player reverses. */
+int mm_shaft_open(int open, int x, int feet)
+{
+    if (feet > 256) return 1; /* Also covers entry through the lower door. */
+    if (feet > 240 && x >= 368 && x < 400) return 1;
+    /* A direct spawn in either side of the upper corridor bypasses the trigger. */
+    if (feet <= 208 && ((x >= 352 && x < 416) || x < 256 || x >= 512)) return 0;
+    return open;
+}
+
 static int clamp(int v, int low, int high)
 {
     if (high < low) high = low;

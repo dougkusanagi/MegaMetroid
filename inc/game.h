@@ -82,6 +82,7 @@ typedef struct {
     MmWorld world;
     MmBody player;
     MmCamera camera;
+    bool shaft_open;
     MmInputState input;
     Map *foreground, *background; /* background is NULL in a room with a sky or water. */
     s16 sky_row; /* First row of the sky, or of the water, in the plane; -1 before drawing the background. */

@@ -17,7 +17,6 @@ Impressões de playtest do usuário também entram aqui.
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
 | B36 | baixa | O comportamento do Mellow, do Rio, do Sciser e do Kihunter vem do código do original, mas ainda não foi comparado em jogo com ele | B | Disassembly público |
-| B35 | baixa | Na Crateria 7 a câmera segue a Samus pela sala toda. No original, as telas do poço ficam travadas até ela passar pelo bloco. A Crateria 4 já trava os lados dos dois poços, e a câmera desliza ao trocar de zona | B | Grade de rolagem de `8F:94B9` |
 | B43 | baixa | Pouca folga no quadro mais pesado de teste: giro atirando entre os Zoomers no fundo da Crateria 4 termina a 2 linhas do limite (eram 7). Nenhum quadro se perde | B | `PROFILE_10_LEFT_MIN` do smoke |
 | B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar, e os respingos são esverdeados em vez de cinza | B | ADR 0010; não há cinza neutro livre na PAL2 |
 | B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram 309.832 bytes antes do alinhamento, medidos a cada compilação. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |

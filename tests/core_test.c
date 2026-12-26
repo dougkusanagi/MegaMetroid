@@ -430,6 +430,14 @@ static void camera_and_input(void) {
     MmCameraZone zone = {{0,960,608,1248},{0,1024,768,1248}};
     MmCamera c; MmInputState s = {0}; MmInput in;
     int x,y;
+    assert(!mm_shaft_open(0, 384, 208));
+    assert(!mm_shaft_open(0, 384, 240));
+    assert(mm_shaft_open(0, 368, 241));
+    assert(!mm_shaft_open(0, 400, 241));
+    assert(mm_shaft_open(1, 384, 209));
+    assert(!mm_shaft_open(1, 384, 208));
+    assert(!mm_shaft_open(1, 710, 160));
+    assert(mm_shaft_open(0, 384, 720));
     for(x=-100;x<2500;x+=17) for(y=-100;y<1400;y+=19) {
         c=mm_camera(x,y,256,224,r);
         assert(c.x>=0 && c.y>=0 && c.x+256<=2304 && c.y+224<=1248);

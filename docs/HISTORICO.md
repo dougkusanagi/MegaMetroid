@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Câmera do poço da Crateria 7 (B35)
+
+A grade de 8F:94B9 libera o corredor superior e o fundo central. Os objetos em 8F:81FE trocam as telas 1 e 4 com as listas de 94C2 e 94C7. O porte usa os pés da personagem nas linhas 15 e 12 dos blocos de 16 pixels, conserva o estado entre elas e reconhece entradas diretas no corredor e no fundo. O deslizamento de até 8 pixels por quadro segue o padrão do porte. O tempo exato da troca não foi comparado quadro a quadro com o SNES.
+
+[Captura do BlastEm](capturas/camera-poco.png). Sobre o piso intacto, a posição vertical da câmera passou de 76 para 0. O teste quebra o bloco com o tiro, verifica o deslocamento na queda, a chegada à plataforma e as portas. Suíte local e oito sessões do BlastEm aprovadas.
+
 ## 26/12/2026 — Passos na chuva (B38)
 
 Os quadros 3 e 8 da caminhada usam o par de respingos da margem também no Landing Site com chuva e na sala 948C. O teste do BlastEm confere os dois sprites na nave, a presença na Crateria 7 e a ausência na 6. [Comparação na nave](capturas/passos-chuva.png).

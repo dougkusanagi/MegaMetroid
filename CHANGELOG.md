@@ -10,6 +10,13 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 03:23:53 −03:00 (America/Sao_Paulo) — Câmera da Crateria 7
+
+### Corrigido
+
+- A câmera mantém o corredor à vista até Samus passar pelo piso quebrável e acompanha a descida pelo centro do poço (B35). [Antes e depois](docs/capturas/camera-poco.png).
+- Validação com a suíte local, oito sessões do BlastEm e leitura da memória de vídeo em 12 cenas.
+
 ## 2026-12-26 03:18:29 −03:00 (America/Sao_Paulo) — Passos em Crateria
 
 ### Corrigido
