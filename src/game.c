@@ -1195,12 +1195,20 @@ static void render(Game *g)
 static void sync_solids(Game *g)
 {
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), n;
-    u16 i, count = 0;
+    u16 i, count = 0, open = 0;
     const MmEnemy *e;
     for (i = 0; i < g->door_lock_count; ++i) {
-        if (mm_lock_solid(&g->door_locks[i])) g->door_solids[count++] = g->door_caps[i];
+        MmDoorLock *lock = &g->door_locks[i];
+        if (lock->state == MM_DOOR_OPENING) mm_lock_tick(lock);
+        if (!mm_lock_solid(lock)) open |= 1 << i;
     }
-    g->door_solid_count = count;
+    if (open != g->open_doors) {
+        for (i = 0; i < g->door_lock_count; ++i)
+            if (mm_lock_solid(&g->door_locks[i])) g->door_solids[count++] = g->door_caps[i];
+        g->door_solid_count = count;
+        g->open_doors = open;
+    }
+    count = g->door_solid_count;
     /* A frozen enemy is a block to stand on, unless Samus is already inside it. */
     for (n = g->enemies.count, e = g->enemies.enemies; n > 0; --n, ++e) {
         MmRect r;
@@ -1242,10 +1250,11 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
         mm_lock_init(&g->door_locks[i], i == open_door);
         g->door_caps[i] = mm_door_cap(door->position.x, door->position.y, door->facing);
     }
-    sync_solids(g);
     mm_samus_init(&g->player, x, y);
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
     mm_enemy_pool_init(&g->enemies);
+    g->open_doors = 0xFFFF; /* Eight doors at most. Rebuild even if both rooms have none open. */
+    sync_solids(g);
     g->held = FALSE;
     mm_drop_init(&g->drops);
     mm_effects_init(&g->effects);
@@ -1736,10 +1745,15 @@ static void door_shots(Game *g)
 
 static void hurt_enemy(Game *g, MmEnemy *e, MmRect box, int damage, bool ice)
 {
+    int slot;
     if (!mm_enemy_hurt(e, damage, ice)) { g->sounds |= MM_SOUND_ENEMY_HURT; return; }
     if (e->kind == MM_ENEMY_SKREE) mm_skree_chips(&g->enemies, e);
-    mm_effect_add(&g->effects, e->kind == MM_ENEMY_MAW || e->kind == MM_ENEMY_ALCOON ? MM_EFFECT_BIG_DEATH : MM_EFFECT_DEATH,
+    slot = mm_effect_add(&g->effects, e->kind == MM_ENEMY_MAW || e->kind == MM_ENEMY_ALCOON ? MM_EFFECT_BIG_DEATH : MM_EFFECT_DEATH,
                   (box.left + box.right) >> 1, (box.top + box.bottom) >> 1, e->kind);
+    if (e->kind == MM_ENEMY_ZEBBO) {
+        if (slot < 0) mm_zebbo_respawn(e);
+        else g->effects.effects[slot].respawn = e - g->enemies.enemies;
+    }
 }
 
 /* The original's generator, the same the enemies use. */
@@ -1766,6 +1780,16 @@ static void tick_effects(Game *g)
     }
     if (!g->effects.live) return;
     ended = mm_effects_tick(&g->effects);
+    /* Read finished deaths before a big explosion can reuse their slots. */
+    if (ended) for (i = 0; i < MM_EFFECT_MAX; ++i) if (ended >> i & 1) {
+        const MmEffect *effect = &g->effects.effects[i];
+        int kind = mm_drop_roll(&g->drops, effect->enemy, next_random(g), &g->health, &g->weapon);
+        int slot = kind == MM_DROP_NOTHING ? -1 : mm_drop_spawn(&g->drops, kind, effect->x, effect->y);
+        if (effect->respawn >= 0) {
+            if (slot < 0) mm_zebbo_respawn(&g->enemies.enemies[effect->respawn]);
+            else g->drops.drops[slot].respawn = effect->respawn;
+        }
+    }
     for (i = 0; i < MM_EFFECT_MAX; ++i) {
         const MmEffect *effect = &g->effects.effects[i];
         s16 x = effect->x, y = effect->y;
@@ -1774,10 +1798,6 @@ static void tick_effects(Game *g)
             u16 random = next_random(g);
             mm_effect_add(&g->effects, MM_EFFECT_EXPLOSION, x + (random & 31) - 16, y + (random >> 8 & 31) - 16, 0);
             g->sounds |= MM_SOUND_BLAST;
-        }
-        if (ended >> i & 1) {
-            int kind = mm_drop_roll(&g->drops, effect->enemy, next_random(g), &g->health, &g->weapon);
-            if (kind != MM_DROP_NOTHING) mm_drop_spawn(&g->drops, kind, x, y);
         }
     }
 }
@@ -2095,7 +2115,6 @@ void game_update(Game *g, MmInput input)
         if (g->item_message_ticks && !--g->item_message_ticks) g->item_message = NULL;
         if (g->shake) --g->shake;
         mm_health_tick(&g->health);
-        for (i = 0; i < g->door_lock_count; ++i) mm_lock_tick(&g->door_locks[i]);
         sync_solids(g);
         if (g->held) { /* In a maw's pincers she can only shoot. */
             input.axis = input.aim_y = input.aim_diagonal = 0;
@@ -2146,15 +2165,24 @@ void game_update(Game *g, MmInput input)
         /* A beam that stopped on a door cap is that door's shot. */
         shot_enemies(g);
         tick_effects(g);
-        mm_drop_tick(&g->drops);
         {
+            int live = g->drops.live;
             int px = mm_pixel(g->player.x), py = mm_pixel(g->player.y);
             MmRect body = {px + g->player.hitbox.left, py + g->player.hitbox.top,
                            px + g->player.hitbox.right, py + g->player.hitbox.bottom};
             {
-                int taken = mm_drop_collect(&g->drops, body, &g->health, &g->weapon);
+                int taken;
+                mm_drop_tick(&g->drops);
+                taken = mm_drop_collect(&g->drops, body, &g->health, &g->weapon);
                 if (taken & (1 << MM_DROP_ENERGY | 1 << MM_DROP_BIG_ENERGY)) g->sounds |= MM_SOUND_ENERGY;
                 if (taken & (1 << MM_DROP_MISSILE | 1 << MM_DROP_SUPER)) g->sounds |= MM_SOUND_AMMO;
+            }
+            if (g->drops.live != live) for (i = 0; i < MM_DROP_MAX; ++i) {
+                MmDrop *d = &g->drops.drops[i];
+                if (!d->active && d->respawn >= 0) {
+                    mm_zebbo_respawn(&g->enemies.enemies[d->respawn]);
+                    d->respawn = -1;
+                }
             }
             collect_items(g, body);
         }

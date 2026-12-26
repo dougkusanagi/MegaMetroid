@@ -15,7 +15,7 @@
 /* In the order of the tables of chances, where MM_DROP_NOTHING sits between missiles and supers. */
 enum { MM_DROP_ENERGY, MM_DROP_BIG_ENERGY, MM_DROP_MISSILE, MM_DROP_NOTHING, MM_DROP_SUPER, MM_DROP_KIND_COUNT };
 
-typedef struct { short active, kind, x, y, life; } MmDrop; /* x, y: its centre. */
+typedef struct { short active, kind, x, y, life, respawn; } MmDrop; /* respawn: enemy slot or -1. */
 typedef struct { MmDrop drops[MM_DROP_MAX]; short live, critical; } MmDropPool; /* live: how many; critical: only energy for now. */
 
 void mm_drop_init(MmDropPool *pool);

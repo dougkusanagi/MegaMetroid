@@ -2509,6 +2509,32 @@ int main(bool hardReset)
                     mm_smoke_world_failure |= 4096;
                 for (frame = 0; frame < MAW_PARTS; ++frame)
                     if (!g.maw_sprites[frame]) mm_smoke_world_failure |= 4096;
+                /* Kill the Zebbo on the rise. Full supplies, then a collected and an expired drop. */
+                g.enemies.enemies[0].active = 0;
+                for (frame = 0; frame < 3; ++frame) {
+                    MmEnemy *z = &g.enemies.enemies[1];
+                    mm_health_init(&g.health);
+                    mm_weapon_init(&g.weapon);
+                    if (frame) g.health.energy = 10;
+                    idle(&g, frame ? 36 : 18);
+                    g.weapon.beams[0] = (MmBeam){.active = 1, .x = z->x + 8 * MM_UNIT,
+                        .y = z->y + 8 * MM_UNIT, .vx = MM_UNIT, .life = 5, .damage = 30};
+                    idle(&g, 31);
+                    if (z->active || g.drops.live != !!frame) mm_smoke_world_failure |= 16384;
+                    if (frame) {
+                        MmDrop *d = &g.drops.drops[0];
+                        idle(&g, 65);
+                        if (z->active || !d->active) mm_smoke_world_failure |= 16384;
+                        if (frame == 1) {
+                            d->x = mm_pixel(g.player.x) + 20;
+                            d->y = mm_pixel(g.player.y) + 27;
+                        } else d->life = 1;
+                        idle(&g, 1);
+                    }
+                    if (g.drops.live || z->timer != 64) mm_smoke_world_failure |= 32768;
+                    idle(&g, 64);
+                    if (!z->active || z->health != 30 || z->y != z->home_y) mm_smoke_world_failure |= 32768;
+                }
             }
         }
     }

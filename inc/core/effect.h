@@ -12,7 +12,7 @@
 enum { MM_EFFECT_NONE, MM_EFFECT_SMOKE, MM_EFFECT_EXPLOSION, MM_EFFECT_SUPER_EXPLOSION,
        MM_EFFECT_SPLASH, MM_EFFECT_STEP, MM_EFFECT_BUBBLES, MM_EFFECT_DEATH, MM_EFFECT_BIG_DEATH };
 
-typedef struct { short kind, x, y, age, enemy; } MmEffect; /* x, y: its centre, and the
+typedef struct { short kind, x, y, age, enemy, respawn; } MmEffect; /* respawn: enemy slot or -1. x, y: its centre, and the
    surface of the water for a splash; a negative age has not started; enemy: MM_ENEMY_* of a death. */
 typedef struct { MmEffect effects[MM_EFFECT_MAX]; short live; } MmEffects;
 

@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 11:30:37 −03:00 (America/Sao_Paulo) — Retorno do Zebbo
+
+### Corrigido
+
+- O Zebbo volta após a morte sem recarregar a sala. A contagem espera a coleta ou o fim do item. Suíte local e oito sessões do BlastEm aprovadas, sem perda de quadros nos cenários medidos.
+
 ## 2026-12-26 11:24:41 −03:00 (America/Sao_Paulo) — Zebbo
 
 ### Adicionado

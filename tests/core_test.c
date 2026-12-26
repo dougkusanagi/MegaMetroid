@@ -2239,6 +2239,14 @@ static void enemy_shaft(void) {
         mm_samus_init(&player, 150, 112);
         mm_enemy_tick(&world, &player, &pool, &view);
         assert(e->awake && !e->facing_left);
+        assert(mm_enemy_hurt(e, 30, 0));
+        for (i = 0; i < 80; ++i) mm_enemy_tick(&world, &player, &pool, &view);
+        assert(!e->active); /* The drop has not been collected yet. */
+        mm_zebbo_respawn(e);
+        for (i = 0; i < 63; ++i) mm_enemy_tick(&world, &player, &pool, &view);
+        assert(!e->active);
+        mm_enemy_tick(&world, &player, &pool, &view);
+        assert(e->active && !e->awake && e->health == 30 && e->x == e->home_x && e->y == e->home_y);
     }
 
     reset(); floor_at(30);

@@ -16,7 +16,10 @@ static const unsigned char chances[MM_ENEMY_KIND_COUNT][MM_DROP_KIND_COUNT] = {
 void mm_drop_init(MmDropPool *pool)
 {
     int i;
-    for (i = 0; i < MM_DROP_MAX; ++i) pool->drops[i].active = 0;
+    for (i = 0; i < MM_DROP_MAX; ++i) {
+        pool->drops[i].active = 0;
+        pool->drops[i].respawn = -1;
+    }
     pool->live = pool->critical = 0;
 }
 
@@ -53,6 +56,7 @@ int mm_drop_spawn(MmDropPool *pool, int kind, int x, int y)
         MmDrop *d = &pool->drops[i];
         if (d->active) continue;
         d->active = 1; d->kind = kind; d->life = MM_DROP_LIFE_TICKS;
+        d->respawn = -1;
         d->x = x; d->y = y;
         ++pool->live;
         return i;

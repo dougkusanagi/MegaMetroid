@@ -188,6 +188,8 @@ MmRect mm_enemy_rect(const MmEnemy *enemy);
 /* Takes damage from a shot; returns 1 if it dies. Ice freezes, and a blow that would kill an enemy
    that is not frozen yet only freezes it. */
 int mm_enemy_hurt(MmEnemy *enemy, int damage, int ice);
+#define MM_ZEBBO_RESPAWN 64 /* 86:ECA3, after the drop is gone. */
+void mm_zebbo_respawn(MmEnemy *enemy);
 /* What a shot (MM_SHOT_*) or a bomb takes from this enemy, as its table of the original scales it. */
 int mm_enemy_damage(const MmEnemy *enemy, int shot, int damage);
 #endif

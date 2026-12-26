@@ -729,7 +729,15 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
     for (i = 0; i < pool->count; ++i) {
         MmEnemy *e = &pool->enemies[i];
         e->awake = 0;
-        if (!e->active) continue;
+        if (!e->active) {
+            if (e->kind == MM_ENEMY_ZEBBO && e->timer > 0 && !--e->timer) {
+                e->active = 1;
+                e->health = mm_enemy_defs[e->kind].health;
+                e->x = e->home_x; e->y = e->home_y;
+                e->age = 0; e->state = MM_ENEMY_STATE_IDLE;
+            }
+            continue;
+        }
         e->awake = !view || e->state != MM_ENEMY_STATE_IDLE ||
             (e->x < right && e->y < bottom && e->x + e->hitbox.right * MM_UNIT > left &&
              e->y + e->hitbox.bottom * MM_UNIT > top);
@@ -808,5 +816,11 @@ int mm_enemy_hurt(MmEnemy *e, int damage, int ice)
         return 0;
     }
     e->active = e->frozen = 0;
+    if (e->kind == MM_ENEMY_ZEBBO) e->timer = 0;
     return 1;
+}
+
+void mm_zebbo_respawn(MmEnemy *e)
+{
+    e->timer = MM_ZEBBO_RESPAWN;
 }

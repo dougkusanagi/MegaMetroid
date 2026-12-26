@@ -132,6 +132,7 @@ typedef struct {
     MmRect door_caps[MM_ROOM_MAX_DOORS]; /* Cap of every door, open or not; for beam hits. */
     MmRect door_solids[MM_ROOM_MAX_DOORS + MM_ENEMY_MAX]; /* Caps that still block, then frozen enemies; world.solids points here. */
     int door_solid_count; /* The caps alone. */
+    u16 open_doors; /* Bit per door used to build the current list of solid caps. */
     u16 door_lock_count;
     u16 animation;
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */

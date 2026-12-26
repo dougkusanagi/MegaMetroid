@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Retorno do Zebbo
+
+O bit 4000 da população leva ao marcador DAFF em A0:A3E0. A rotina 86:EF9F guarda a origem, e a lista 86:ECA3 espera 64 quadros antes de 86:EF10 chamar 86:F264. O porte associa o inimigo à explosão e ao item, se houver. O teste no BlastEm cobre morte sem item, coleta e expiração. A primeira medição perdeu dois quadros na Crateria 4. Reutilizar as colisões das portas até a próxima abertura recuperou quatro linhas de folga. Suíte local e oito sessões aprovadas.
+
 ## 26/12/2026 — Zebbo da Crateria 10
 
 A população A1:89F2 posiciona o Zebbo no centro (136,184). O cabeçalho A0:F1D3 fornece energia 30, dano 20 e a caixa de 16 por 16. As listas B3:8A1D e B3:8A31 fornecem os seis desenhos. A paleta compartilhada aproxima os verdes com os tons disponíveis na caverna. A tabela de itens vem de B4:F254, com a chance de bomba de força transferida para a ausência de item.

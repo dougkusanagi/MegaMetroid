@@ -35,6 +35,7 @@ int mm_effect_add(MmEffects *pool, int kind, int x, int y, int enemy)
     e = &pool->effects[slot];
     if (e->kind == MM_EFFECT_NONE) ++pool->live;
     e->kind = kind; e->x = x; e->y = y; e->age = 0; e->enemy = enemy;
+    e->respawn = -1;
     return slot;
 }
 
