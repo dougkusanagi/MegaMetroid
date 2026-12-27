@@ -4,6 +4,26 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Desempenho no poço oeste
+
+O playtest achou o jogo lento. Havia duas causas. Os testes abriam oito emuladores com prioridade normal na mesma máquina; agora usam no máximo metade dos processadores, até seis, com prioridade reduzida. E o fundo da `92FD` perdia quadros de verdade: a sala não tinha cenário de desempenho. O smoke ganhou nove cenários (11 a 19), que cobrem as salas 92FD em diante.
+
+No cenário 11 (pulos e tiros entre os Zoomers), 300 quadros perdiam 10. Agora nenhum se perde e sobram 6 linhas no pior. O que mudou:
+
+- As tampas de porta longe da tela saem da lista de sólidos, percorrida em cada teste de colisão.
+- Inimigos adormecidos a 48 px ou mais da tela são verificados a cada 4 ticks. Contato e tiros percorrem só os acordados.
+- O rastejante guarda o trecho plano que já verificou e só soma a velocidade enquanto está nele.
+- A linha do mapa é carregada por código próprio, no lugar do carregador do SGDK, e a moldura das portas só é aplicada nas linhas que a cruzam. O custo caiu de cerca de 37 para 22 linhas de varredura.
+- O HUD e o minimapa esperam um quadro quando entra uma linha nova do mapa.
+- O tiro reto acha o ponto de impacto por bisseção. O teste do núcleo confere que o resultado é igual ao da varredura pixel a pixel.
+- Os sprites ficam sem compressão na ROM: nada é descompactado durante o jogo.
+
+**Zoomer (B49).** A caixa de colisão encosta na rampa por um canto; o original apoia o meio do corpo. O porte mede a distância entre a caixa e a superfície sob o meio e desloca o desenho e a área de contato. Vale para pisos e tetos. A física do movimento não mudou. [Comparação](capturas/zoomer-diagonal.png).
+
+**Rocha escura.** Adaptação deliberada, a pedido do usuário: os quatro tons mais escuros do SNES somem no VDP. O gerador agora os leva a azul-marinho, ardósia (dois tons) e rosado, cores que a PAL0 já tinha. [Comparação](capturas/rocha-escura-azul.png).
+
+**Dicas.** Saíram `ATIRE PARA ABRIR` e o texto da nave. Ficaram os nomes dos itens, os avisos de jogo salvo e o de sala em construção.
+
 ## 26/12/2026 — Rocha escura do Landing Site
 
 B50 resolvido. A rocha diante do céu usa cinco tons na referência do SNES: preto, (0,0,8), (8,8,16), (24,24,32) e (32,32,40). O corte para três bits juntava os três primeiros no preto e deixava o quarto em azul puro. O gerador agora leva (8,8,16) ao azul escuro, (24,24,32) ao cinza e (32,32,40) ao cinza azulado, entradas 5, 7 e 9 que a PAL0 já tinha. O tom (0,0,8) continua preto: o próximo nível do VDP é bem mais claro e pintaria o interior de azul. As cores ficam um pouco mais claras e saturadas que as do SNES.

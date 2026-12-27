@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 23:35:00 −03:00 (America/Sao_Paulo) — Desempenho no poço oeste e ajustes do playtest
+
+**Melhorado** — O poço oeste de Crateria roda sem perder quadros. No teste mais pesado, com pulos e tiros entre os Zoomers, eram 10 quadros perdidos em 300. As demais salas ganharam folga.
+
+**Melhorado** — A rocha escura do Landing Site usa azul e ardósia, com o relevo visível.
+
+**Corrigido** — O Zoomer se apoia nas rampas e nos tetos inclinados, em vez de flutuar ao lado deles.
+
+**Removido** — Dicas no topo da tela que ensinavam a abrir portas e a usar a nave.
+
+A suíte local e as onze sessões do BlastEm passaram; os 20 cenários de desempenho não perderam quadros. [Detalhes e capturas](docs/HISTORICO.md#26122026--desempenho-no-poço-oeste).
+
 ## 2026-12-26 22:41:00 −03:00 (America/Sao_Paulo) — Rocha escura do Landing Site
 
 **Corrigido** — A rocha escura diante do céu mostra de novo o relevo cinza das bordas e os pontos azuis do interior. [Detalhes e capturas](docs/HISTORICO.md#26122026--rocha-escura-do-landing-site). A suíte local e as oito sessões do BlastEm passaram sem perda de quadros.

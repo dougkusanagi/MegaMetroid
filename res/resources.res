@@ -29,22 +29,22 @@ SPRITE		player_sprite		"images/player/samus_sheet.png"		8			8			NONE		5		NONE
 # SPRITE		player_sprite		"images/penitent_full_anim.png"		10		10		NONE		5
 
 # Sound effects from Super Metroid (res/sound/Sound-Effects); rescomp converts them to 13.3 kHz PCM.
-SPRITE beam_sprite "images/player/beam.png" 1 1 FAST 0 NONE
-SPRITE beam_impact_sprite "images/player/beam_impact.png" 2 2 FAST 0 NONE
+SPRITE beam_sprite "images/player/beam.png" 1 1 NONE 0 NONE
+SPRITE beam_impact_sprite "images/player/beam_impact.png" 2 2 NONE 0 NONE
 # Ice Beam sheets and the Wave Beam palette (scripts/build_beam_upgrades.py).
-SPRITE beam_ice_sprite "images/player/beam_ice.png" 1 1 FAST 0 NONE
-SPRITE beam_ice_impact_sprite "images/player/beam_ice_impact.png" 2 2 FAST 0 NONE
+SPRITE beam_ice_sprite "images/player/beam_ice.png" 1 1 NONE 0 NONE
+SPRITE beam_ice_impact_sprite "images/player/beam_ice_impact.png" 2 2 NONE 0 NONE
 PALETTE pal_beam_wave "images/player/pal_beam_wave.png"
 # Missile frames 0-7, super frames 8-15, eight directions each, one 12-colour
 # palette. Built by scripts/build_missile_sheet.py from the original sheets.
-SPRITE missile_sprite "images/player/missile.png" 2 2 FAST 0 NONE
+SPRITE missile_sprite "images/player/missile.png" 2 2 NONE 0 NONE
 # Bombs: fuse and blast, in the suit palette (scripts/build_bomb_sprite.py).
-SPRITE bomb_sprite "images/player/bomb.png" 1 1 FAST 0 NONE
-SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 FAST 0 NONE
+SPRITE bomb_sprite "images/player/bomb.png" 1 1 NONE 0 NONE
+SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 NONE 0 NONE
 # Door caps: frames 0 shut, 1-3 opening, 4 open jamb. Built by scripts/build_door_cap.py
 # from doors_door_r00 frames 0-4, columns 16..31, in the Landing Site PAL1 door colors.
-SPRITE door_cap "images/doors/door_cap.png" 4 8 FAST 0 NONE
-SPRITE door_cap_vertical "images/doors/door_cap_vertical.png" 8 4 FAST 0 NONE
+SPRITE door_cap "images/doors/door_cap.png" 4 8 NONE 0 NONE
+SPRITE door_cap_vertical "images/doors/door_cap_vertical.png" 8 4 NONE 0 NONE
 # Enemies of the Crateria caves, from the original's frames, in the PAL1 of their rooms
 # (scripts/build_cave_art.py). The Zoomer has one strip for floors and one for walls.
 SPRITE zoomer_sprite "images/enemies/zoomer.png" 3 3 NONE 0 NONE
@@ -82,7 +82,7 @@ SPRITE splash_sprite "images/objects/splash.png" 4 6 NONE 0 NONE
 SPRITE step_splash_sprite "images/objects/step_splash.png" 1 1 NONE 0 NONE
 SPRITE bubbles_sprite "images/objects/bubbles.png" 3 4 NONE 0 NONE
 # Tanks and upgrades (scripts/build_item_sprite.py): a two-frame row per MM_ITEM_*; banks in inc/item_art.h.
-SPRITE items_sprite "images/objects/items.png" 2 2 FAST 0 NONE
+SPRITE items_sprite "images/objects/items.png" 2 2 NONE 0 NONE
 WAV				beam_sfx				"sound/Sound-Effects/beam_shot.wav"							XGM2
 WAV				ice_sfx				"sound/Sound-Effects/beam_ice_shot.wav"						XGM2
 WAV				wave_sfx				"sound/Sound-Effects/beam_wave_shot.wav"						XGM2

@@ -33,7 +33,8 @@ volatile u16 mm_smoke_result;
    parallel emulators. Each group starts from a fresh game_init; 0 runs every group in sequence. */
 enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
-    MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128
+    MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
+    MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024
 };
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -52,7 +53,7 @@ volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
    MM_PROFILE_TIGHT lines left, VInts missed, largest DMA queue in bytes. */
-#define MM_PROFILE_SCENARIOS 11
+#define MM_PROFILE_SCENARIOS 20
 #define MM_PROFILE_TIGHT 16
 volatile u16 mm_smoke_profile[MM_PROFILE_SCENARIOS][4];
 
@@ -242,6 +243,15 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {500, 100, 1, 1, 1, ROOM_CRATERIA_3},   /* the same among the Wavers */
     {640, 120, 1, 1, 1, ROOM_CRATERIA_4},   /* under the three Skrees */
     {380, 1040, 1, 1, 1, ROOM_CRATERIA_4},  /* among the Zoomers at the bottom */
+    {384, 620, 1, 1, 1, ROOM_CRATERIA_4},   /* halfway down the shaft */
+    {110, 100, 0, 1, 1, ROOM_CRATERIA_5},   /* narrow: walking would reach a door */
+    {300, 100, 1, 1, 1, ROOM_CRATERIA_6},   /* the Mellows and the Rio */
+    {560, 100, 1, 1, 1, ROOM_CRATERIA_7},   /* a Kihunter */
+    {388, 420, 1, 1, 1, ROOM_CRATERIA_7},   /* the Scisers of the shaft */
+    {230, 90, 1, 1, 1, ROOM_CRATERIA_8},    /* over and into the water */
+    {110, 100, 0, 1, 1, ROOM_CRATERIA_9},
+    {128, 90, 1, 1, 1, ROOM_CRATERIA_10},   /* the Zebbo and the Yapping Maw */
+    {1100, 100, 1, 1, 1, ROOM_CRATERIA_10},
 };
 
 /* Measures the scenarios from first up to (not including) end. Returns 1 if any of them lost a frame. */
@@ -258,6 +268,7 @@ static int frame_profile(Game *g, int first, int end)
         u16 left_min = 0xFFFF, tight = 0, missed = 0, dma_max = 0;
         if (g->room_index != sc->room) game_change_room(g, sc->room, (Vect2D_s16){sc->x, sc->y}, -1);
         mm_samus_init(&g->player, sc->x, sc->y);
+        g->shaft_open = sc->y > 224;
         mm_weapon_init(&g->weapon);
         mm_health_init(&g->health);
         for (frame = 0; frame < 40; ++frame) {
@@ -272,6 +283,7 @@ static int frame_profile(Game *g, int first, int end)
             MmInput input = {.axis = frame / 90 % 2 ? -sc->axis : sc->axis, .jump_pressed = sc->jump && phase == 0,
                              .jump_held = sc->jump && phase < 40,
                              .shoot_pressed = sc->shoot && frame % 10 == 0, .shoot_held = sc->shoot};
+            if (g->health.energy < 60) g->health.energy = g->health.energy_max; /* A death would end the game. */
             game_update(g, input);
             bytes = DMA_getQueueTransferSize();
             left = scanlines_left();
@@ -444,6 +456,14 @@ static bool surface_split(const Game *g)
     return same_palette(line - 4, g->room->palette_fg->data, FALSE) && same_palette(line + 1, g->room->palette_fg->data, TRUE);
 }
 
+/* Doors that still block. The solids of the world are only the ones near the picture, all of them blocking. */
+static int closed_doors(const Game *g)
+{
+    int i, closed = 0;
+    for (i = 0; i < g->door_lock_count; ++i) closed += mm_lock_solid(&g->door_locks[i]);
+    return g->door_solid_count <= closed ? closed : -1;
+}
+
 static int room_transitions(Game *g)
 {
     int failed = 0, trip, i;
@@ -460,7 +480,7 @@ static int room_transitions(Game *g)
     idle(g, 40);
     cap = mm_door_cap(0, 608, ROOM_DOOR_FACING_RIGHT);
     for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
-    if (g->door_locks[0].state != MM_DOOR_CLOSED || g->world.solid_count != 4 ||
+    if (g->door_locks[0].state != MM_DOOR_CLOSED || closed_doors(g) != 4 ||
         mm_pixel(g->player.x) + g->player.hitbox.left != cap.right) failed |= 1;
     if (shoot_door(g, 0) < 0) failed |= 1;
     /* Frame 1 as soon as the shot lands, then one shape every six ticks, then the open jamb.
@@ -472,13 +492,13 @@ static int room_transitions(Game *g)
     if (g->door_locks[0].state != MM_DOOR_OPENING || !door_art(g, 0)) failed |= 1024;
     idle(g, MM_DOOR_STEP_TICKS);
     if (!door_art(g, 0)) failed |= 1024;
-    if (g->door_locks[0].state != MM_DOOR_OPEN || g->world.solid_count != 3) failed |= 1;
+    if (g->door_locks[0].state != MM_DOOR_OPEN || closed_doors(g) != 3) failed |= 1;
     for (i = g->door_lock_count; i < MM_ROOM_MAX_DOORS; ++i)
         if (g->door_sprites[i]) failed |= 1024;
     if (walk_through(g, -1) < 0 || g->room != room_get(ROOM_CRATERIA_3)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 1216 || py != 112 || g->door_locks[1].state != MM_DOOR_OPEN ||
-        g->world.solid_count != 1 || !door_art(g, 1) ||
+        closed_doors(g) != 1 || !door_art(g, 1) ||
         g->enemies.count != 7) failed |= 2;
     /* Back east through the paired door, arriving in the Landing Site's upper west strip. */
     if (!reopen(g, 1, 1) || walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
@@ -509,7 +529,7 @@ static int room_transitions(Game *g)
         px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
         if (!room_loaded(g) || g->player.facing_left || !g->player.grounded ||
             px != 24 || py + g->player.hitbox.bottom != 160 || g->camera.x != 0) failed |= 4;
-        if (g->door_locks[0].state != MM_DOOR_CLOSED || g->world.solid_count != 1 ||
+        if (g->door_locks[0].state != MM_DOOR_CLOSED || closed_doors(g) != 1 ||
             !door_art(g, 0)) failed |= 128;
         /* Crateria 2 has a single door, so the other cap sprites must stay hidden. */
         for (i = g->door_lock_count; i < MM_ROOM_MAX_DOORS; ++i)
@@ -520,7 +540,7 @@ static int room_transitions(Game *g)
         px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
         if (!room_loaded(g) || !g->player.facing_left || !g->player.grounded ||
             px != 2240 || py + g->player.hitbox.bottom != 416) failed |= 16;
-        if (g->door_locks[2].state != MM_DOOR_CLOSED || g->world.solid_count != 4 ||
+        if (g->door_locks[2].state != MM_DOOR_CLOSED || closed_doors(g) != 4 ||
             !door_art(g, 2) || !door_art(g, 3)) failed |= 256;
         mm_smoke_memory[4 + trip] = MEM_getFree();
         if (MEM_getFree() != free_start) failed |= 64;
@@ -539,7 +559,7 @@ static int room_transitions(Game *g)
     if (walk_through(g, -1) < 0 || g->room != room_get(ROOM_CRATERIA_4)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (!room_loaded(g) || px != 1216 || py != 112 || g->door_locks[1].state != MM_DOOR_OPEN ||
-        g->world.solid_count != 6 || !door_art(g, 1) ||
+        closed_doors(g) != 6 || !door_art(g, 1) ||
         g->enemies.count != 16) failed |= 2;
     /* Back through the lower route to the Landing Site.
        The final walk below starts from the spawn, so return to Crateria 1 first. */
@@ -1235,7 +1255,7 @@ static int enemy_drawn(const Game *g, int i)
     int crawls = kinds[e->kind].wall != NULL, wall = crawls && e->back < MM_BACK_DOWN;
     return s && s->definition == (wall ? kinds[e->kind].wall : kinds[e->kind].art) && s->visibility &&
         s->x == mm_pixel(e->x) - g->camera.x - (wall ? kinds[e->kind].wall_x : kinds[e->kind].x) + 0x80 &&
-        s->y == mm_pixel(e->y) - g->camera.y - (wall ? kinds[e->kind].wall_y : kinds[e->kind].y) + 0x80 &&
+        s->y == mm_pixel(e->y) + e->sink - g->camera.y - (wall ? kinds[e->kind].wall_y : kinds[e->kind].y) + 0x80 &&
         (s->attribut >> 13 & 3) == PAL1 && !(s->attribut & TILE_ATTR_VFLIP_MASK) ==
             !(e->kind == MM_ENEMY_MAW ? e->back >= 3 && e->back <= 5 : crawls && e->back == MM_BACK_DOWN);
 }
@@ -1576,7 +1596,7 @@ static int contact_damage(Game *g)
     e = &g->enemies.enemies[i];
     e->active = 1; e->damage = 5; e->health = 15;
     e->x = (mm_pixel(g->player.x) + 5) * MM_UNIT; e->y = 1216 * MM_UNIT;
-    e->vx = e->vy = 0; e->grounded = 1; e->facing_left = 0;
+    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 0;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
     if (g->sounds != MM_SOUND_HURT) failed |= 16;
@@ -1595,7 +1615,7 @@ static int contact_damage(Game *g)
         e->active = 1; e->damage = 5; e->health = 15;
         e->x = (mm_pixel(g->player.x) + 5) * MM_UNIT;
         e->y = (mm_pixel(g->player.y) + g->player.hitbox.top + 8) * MM_UNIT;
-        e->vx = e->vy = 0; e->grounded = 1; e->facing_left = 0;
+        e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 0;
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
     }
@@ -1612,7 +1632,7 @@ static int contact_damage(Game *g)
     if (!g->player.grounded) failed |= 16;
     e->active = 1; e->damage = 5; e->health = 15;
     e->x = (mm_pixel(g->player.x) + 19) * MM_UNIT; e->y = 1216 * MM_UNIT;
-    e->vx = e->vy = 0; e->grounded = 1; e->facing_left = 1;
+    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 1;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
     if (g->health.energy != 89 || g->player.vx != -MM_HIT_KNOCK_VX) failed |= 64;
@@ -1632,7 +1652,7 @@ static int contact_damage(Game *g)
     if (!g->player.grounded) failed |= 16;
     e->active = 1; e->damage = 5; e->health = 15;
     e->x = (mm_pixel(g->player.x) + 5) * MM_UNIT; e->y = 1216 * MM_UNIT;
-    e->vx = e->vy = 0; e->grounded = 1; e->facing_left = 0;
+    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 0;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
     if (!g->over || !g->health.dead || g->health.energy) failed |= 128;
@@ -2142,7 +2162,7 @@ static int drops_on_screen(Game *g)
         e->active = 1; e->health = 15; e->damage = 5; e->kind = MM_ENEMY_ZOOMER;
         e->facing_left = 0; e->state = 0; e->timer = 0;
         e->x = (mm_pixel(g->player.x) + 60) * MM_UNIT; e->y = 1216 * MM_UNIT;
-        e->vx = e->vy = 0; e->grounded = 1;
+        e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0;
         /* A standing beam flies over a ground Zoomer; crouching puts the cannon at its body. */
         game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
         SYS_doVBlankProcess();
@@ -2425,7 +2445,10 @@ int main(bool hardReset)
     if (spin_alternate(&g)) failed |= 1UL << 25;
     }
     if (part(MM_SMOKE_PROFILE_A) && frame_profile(&g, 0, 5)) mm_smoke_world_failure |= 16384;
-    if (part(MM_SMOKE_PROFILE_B) && frame_profile(&g, 5, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_B) && frame_profile(&g, 5, 11)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_C) && frame_profile(&g, 11, 13)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_D) && frame_profile(&g, 13, 16)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_E) && frame_profile(&g, 16, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;

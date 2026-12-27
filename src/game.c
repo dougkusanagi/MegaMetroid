@@ -20,6 +20,9 @@ static SpriteDefinition beam_definition, ice_definition;
 static SpriteDefinition bomb_definition; /* The same trick for the fuse and its blast. */
 static const room_def *occlusion_room;
 static const u8 *occlusion_broken; /* Game.broken_blocks, for the map callback. */
+static u8 patched_rows[32], patched_columns[32]; /* A bit for each 16 px of a room of up to 4096: a door frame crosses it. */
+static bool map_wide_blocks, map_wide_cells; /* The room has more than 256 blocks of 128 px; or of 16 px. */
+static u16 occlusion_frames[MM_ROOM_MAX_DOORS * 2], occlusion_count; /* Tile of the corner of each sideways door. */
 static bool occlusion_holes; /* Whether any of them is broken: a room may have dozens, and MAP calls back up to 8 times a frame. */
 
 /* Build with -DMM_DEBUG_OVERLAY=1 to draw position, velocity, floor and foot tiles. */
@@ -229,7 +232,7 @@ static const u16 *suit_colors(const Game *g)
     if (g->health.invulnerable > MM_HIT_INVULNERABLE_TICKS - HURT_FLASH_TICKS && (g->health.invulnerable & 1))
         return varia ? pal_samus_varia_white_5.data : pal_samus_power_white_5.data;
     if (screw_attacking(g)) return (varia ? varia_screw : power_screw)[g->screw_step]->data;
-    if (g->weapon.charge >= MM_CHARGE_TICKS) return (varia ? varia_glow : power_glow)[g->frame % GLOW_STEPS]->data;
+    if (g->weapon.charge >= MM_CHARGE_TICKS) return (varia ? varia_glow : power_glow)[modu(g->frame, GLOW_STEPS)]->data;
     return varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
 }
 
@@ -906,7 +909,7 @@ static void render(Game *g)
 {
     int i, left, right, top, bottom;
     const MmEnemy *enemy;
-    bool ice, added = FALSE;
+    bool ice, added = FALSE, new_line;
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y);
     MmRect world_bounds = {0, 0, g->room->map_width, g->room->map_height};
     MmRect bounds = mm_camera_bounds(x + 20, y + 28, world_bounds,
@@ -950,6 +953,7 @@ static void render(Game *g)
     /* Once she has control again, Samus blinks for as long as nothing can hurt her. */
     SPR_setVisibility(g->sprite, g->health.invulnerable > 0 && !g->health.stun && (g->health.invulnerable & 1) ?
                                  HIDDEN : VISIBLE);
+    new_line = g->foreground->lastXT != g->camera.x >> 4 || g->foreground->lastYT != g->camera.y >> 4;
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
     if (g->room->water) render_water(g);
     else if (g->room->sky) render_sky(g);
@@ -1043,6 +1047,7 @@ static void render(Game *g)
         s16 draw_x, draw_y;
         u16 attributes;
         bool hflip, vflip = FALSE;
+        if (enemy->far && !sprite) continue;
         /* A room has more enemies than the sprite tiles can hold, so only the ones on screen own a sprite.
            If the tiles ever run out, the enemy shows up as soon as another one gives them back. */
         if (i >= g->enemies.count || !enemy->active || enemy->x <= left || enemy->x >= right ||
@@ -1078,7 +1083,7 @@ static void render(Game *g)
             SPR_setHFlip(sprite, hflip);
             SPR_setPalette(sprite, attributes >> 13 & 3);
         }
-        SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) - g->camera.y - draw_y);
+        SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) + enemy->sink - g->camera.y - draw_y);
     }
     if (g->enemies.maws) render_maws(g);
     render_wings(g);
@@ -1169,8 +1174,11 @@ static void render(Game *g)
     }
     render_charge(g, animation);
     render_bombs(g);
-    draw_hud(g, FALSE);
-    draw_map(g, FALSE);
+    /* The bar can wait for a frame that does not bring in a line of the room. */
+    if (!new_line) {
+        draw_hud(g, FALSE);
+        draw_map(g, FALSE);
+    }
     SPR_update();
     if (stormy(g->room)) render_rain(g);
 #if MM_DEBUG_OVERLAY
@@ -1180,10 +1188,11 @@ static void render(Game *g)
 }
 
 /* Everything that belongs to the room itself: collision, Samus, her shots and the doors. */
+#define SOLID_MARGIN 64
 static void sync_solids(Game *g)
 {
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), n;
-    u16 i, count = 0, open = 0;
+    u16 i, count = 0;
     const MmEnemy *e;
     if (g->arrival_door >= 0) {
         MmDoorLock *lock = &g->door_locks[g->arrival_door];
@@ -1197,17 +1206,23 @@ static void sync_solids(Game *g)
     }
     for (i = 0; i < g->door_lock_count; ++i) {
         MmDoorLock *lock = &g->door_locks[i];
-        if (lock->state == MM_DOOR_CLOSED) continue;
-        if (lock->state != MM_DOOR_OPEN) mm_lock_tick(lock);
-        if (lock->state == MM_DOOR_OPEN) open |= 1 << i;
+        if (lock->state != MM_DOOR_CLOSED && lock->state != MM_DOOR_OPEN) mm_lock_tick(lock);
     }
-    if (open != g->open_doors) {
-        for (i = 0; i < g->door_lock_count; ++i)
-            if (mm_lock_solid(&g->door_locks[i])) g->door_solids[count++] = g->door_caps[i];
+    /* Only the caps around the picture: every collision test goes through this list, and nothing moves farther. */
+    {
+        s16 left = g->camera.x - SOLID_MARGIN, right = g->camera.x + VIEW_WIDTH + SOLID_MARGIN;
+        s16 top = g->camera.y - SOLID_MARGIN, bottom = g->camera.y + VIEW_HEIGHT + SOLID_MARGIN;
+        const MmRect *cap = g->door_caps;
+        /* The picture has yet to reach her when she enters a room. */
+        if (x < left) left = x - SOLID_MARGIN;
+        if (x > right) right = x + SOLID_MARGIN;
+        if (y < top) top = y - SOLID_MARGIN;
+        if (y > bottom) bottom = y + SOLID_MARGIN;
+        for (i = 0; i < g->door_lock_count; ++i, ++cap)
+            if (cap->bottom > top && cap->top < bottom && cap->right > left && cap->left < right &&
+                mm_lock_solid(&g->door_locks[i])) g->door_solids[count++] = *cap;
         g->door_solid_count = count;
-        g->open_doors = open;
     }
-    count = g->door_solid_count;
     /* A frozen enemy is a block to stand on, unless Samus is already inside it. */
     for (n = g->enemies.count, e = g->enemies.enemies; n > 0; --n, ++e) {
         MmRect r;
@@ -1252,7 +1267,6 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_samus_init(&g->player, x, y);
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
     mm_enemy_pool_init(&g->enemies);
-    g->open_doors = 0xFFFF; /* Eight doors at most. Rebuild even if both rooms have none open. */
     g->arrival_door = -1;
     sync_solids(g);
     g->arrival_door = open_door;
@@ -1284,14 +1298,12 @@ bool game_room_fits_vram(const room_def *room)
    of the door in front of Samus; transparent pixels retain the sky, and the
    door sprite still supplies the animated metal frame.
    Broken blocks lose their tiles, so the background shows through. */
-static void patch_map(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type, u16 size)
+static void patch_map(u16 *buf, u16 x, u16 y, MapUpdateType type, u16 size)
 {
     u16 i, d;
-    (void)map;
-    const RoomDoorDef *door = occlusion_room->doors;
-    for (d = occlusion_room->door_count; d; --d, ++door) {
-        u16 dx = (u16)door->position.x >> 3, dy = (u16)door->position.y >> 3;
-        if (door->facing != ROOM_DOOR_FACING_RIGHT && door->facing != ROOM_DOOR_FACING_LEFT) continue;
+    const u16 *frame = occlusion_frames;
+    for (d = occlusion_count; d; --d, frame += 2) {
+        u16 dx = frame[0], dy = frame[1];
         if (type == ROW_UPDATE) {
             if ((dy && y < dy - 1) || y > dy + 8) continue;
             for (i = 0; i < 4; ++i) {
@@ -1319,6 +1331,86 @@ static void patch_map(Map *map, u16 *buf, u16 x, u16 y, MapUpdateType type, u16 
             u16 offset = i - (type == ROW_UPDATE ? x : y);
             if (offset < size) buf[offset] = 0;
         }
+    }
+}
+
+/* What the SGDK's map loader does, at a third of its cost: two tiles at a time and nothing read again from the map.
+   A line of the room comes in every 16 px of scrolling, all of it in a single frame. The metatiles of a block of
+   128 px are bytes or words, as the room needs. */
+typedef u32 __attribute__((may_alias)) TilePair;
+static bool line_patched(const u8 *lines, u16 line)
+{
+    return occlusion_holes || (lines[line >> 3] >> (line & 7) & 1);
+}
+
+static void mark_lines(u8 *lines, u16 first, u16 last)
+{
+    for (; first <= last; ++first) lines[first >> 3] |= 1 << (first & 7);
+}
+
+static const u8 *map_block(const Map *map, u16 column, u16 row, u16 cell)
+{
+    u16 place = map->blockRowOffsets[row & map->hMask] + (column & map->wMask);
+    u16 block = map_wide_blocks ? ((const u16 *)map->blockIndexes)[place] : ((const u8 *)map->blockIndexes)[place];
+    return (const u8 *)map->blocks + (((u32)block << 6) + cell << map_wide_cells);
+}
+
+static void load_map_row(Map *map, u16 *row_1, u16 *row_2, u16 x, u16 y, u16 count)
+{
+    TilePair *to_1 = (TilePair *)row_1, *to_2 = (TilePair *)row_2;
+    const u16 *tiles = map->metaTiles;
+    const u32 base = (u32)map->baseTile << 16 | map->baseTile;
+    const bool wide = map_wide_cells;
+    u16 column = x >> 3, row = y >> 3, line = (y & 7) << 3, left = 8 - (x & 7), size = count << 1;
+    const u8 *from = map_block(map, column, row, line + (x & 7));
+    while (count) {
+        u16 n = left < count ? left : count;
+        count -= n;
+        do {
+            const TilePair *tile;
+            u16 cell = *from++;
+            if (wide) cell = (cell << 8 | *from++) & TILE_INDEX_MASK;
+            tile = (const TilePair *)(tiles + (u16)(cell << 2));
+            *to_1++ = *tile++ + base;
+            *to_2++ = *tile + base;
+        } while (--n);
+        if (count) from = map_block(map, ++column, row, line);
+        left = 8;
+    }
+    if (line_patched(patched_rows, y)) {
+        patch_map(row_1, x << 1, y << 1, ROW_UPDATE, size);
+        patch_map(row_2, x << 1, (y << 1) + 1, ROW_UPDATE, size);
+    }
+}
+
+static void load_map_column(Map *map, u16 *column_1, u16 *column_2, u16 x, u16 y, u16 count)
+{
+    u16 *to_1 = column_1, *to_2 = column_2;
+    const u16 *tiles = map->metaTiles;
+    const u16 base = map->baseTile;
+    const bool wide = map_wide_cells;
+    u16 column = x >> 3, row = y >> 3, left = 8 - (y & 7), size = count << 1;
+    const u8 *from = map_block(map, column, row, ((y & 7) << 3) + (x & 7));
+    while (count) {
+        u16 n = left < count ? left : count;
+        count -= n;
+        do {
+            const u16 *tile;
+            u16 cell = *from;
+            if (wide) { cell = (cell << 8 | from[1]) & TILE_INDEX_MASK; from += 8; }
+            from += 8;
+            tile = tiles + (u16)(cell << 2);
+            *to_1++ = *tile++ + base;
+            *to_2++ = *tile++ + base;
+            *to_1++ = *tile++ + base;
+            *to_2++ = *tile + base;
+        } while (--n);
+        if (count) from = map_block(map, column, ++row, x & 7);
+        left = 8;
+    }
+    if (line_patched(patched_columns, x)) {
+        patch_map(column_1, x << 1, y << 1, COLUMN_UPDATE, size);
+        patch_map(column_2, (x << 1) + 1, y << 1, COLUMN_UPDATE, size);
     }
 }
 
@@ -1352,13 +1444,31 @@ static bool hit_blocks(Game *g, MmRect box, int shot)
 
 static bool load_room_maps(Game *g)
 {
-    u16 tile = TILE_USER_INDEX;
+    u16 tile = TILE_USER_INDEX, i;
     if (!game_room_fits_vram(g->room)) return FALSE;
     VDP_loadTileSet(g->room->tileset_fg, tile, CPU);
     g->foreground = MAP_create(g->room->map_fg, BG_A, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, tile));
     occlusion_room = g->room;
     occlusion_broken = g->broken_blocks;
-    if (g->foreground) MAP_setDataPatchCallback(g->foreground, patch_map);
+    occlusion_count = 0;
+    memset(patched_rows, 0, sizeof patched_rows);
+    memset(patched_columns, 0, sizeof patched_columns);
+    for (i = 0; i < g->room->door_count && i < MM_ROOM_MAX_DOORS; ++i) {
+        const RoomDoorDef *door = &g->room->doors[i];
+        if (door->facing != ROOM_DOOR_FACING_RIGHT && door->facing != ROOM_DOOR_FACING_LEFT) continue;
+        occlusion_frames[occlusion_count * 2] = (u16)door->position.x >> 3;
+        occlusion_frames[occlusion_count * 2 + 1] = (u16)door->position.y >> 3;
+        mark_lines(patched_columns, occlusion_frames[occlusion_count * 2] >> 1, (occlusion_frames[occlusion_count * 2] + 3) >> 1);
+        mark_lines(patched_rows, door->position.y < 8 ? 0 : (occlusion_frames[occlusion_count * 2 + 1] - 1) >> 1,
+                   (occlusion_frames[occlusion_count * 2 + 1] + 8) >> 1);
+        ++occlusion_count;
+    }
+    if (g->foreground) {
+        map_wide_cells = g->room->map_fg->numMetaTile > 256;
+        map_wide_blocks = g->room->map_fg->numBlock > 256;
+        g->foreground->prepareMapDataRowCB = load_map_row;
+        g->foreground->prepareMapDataColumnCB = load_map_column;
+    }
     tile += g->room->tileset_fg->numTile;
     VDP_loadTileSet(g->room->tileset_bg, tile, CPU);
     if (stormy(g->room)) {
@@ -1701,14 +1811,17 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
 }
 
 /* The connected, open door Samus is pushing into, if any; -1 otherwise. */
+#define DOOR_NEAR 128
 static int door_touched(const Game *g)
 {
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y);
     MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top,
                    x + g->player.hitbox.right, y + g->player.hitbox.bottom};
     u16 i;
-    for (i = 0; i < g->room->door_count; ++i) {
-        const RoomDoorDef *door = &g->room->doors[i];
+    const RoomDoorDef *door = g->room->doors;
+    for (i = 0; i < g->room->door_count; ++i, ++door) {
+        s16 dx = door->position.x - x, dy = door->position.y - y;
+        if (dx < -DOOR_NEAR || dx > DOOR_NEAR || dy < -DOOR_NEAR || dy > DOOR_NEAR) continue; /* Nearly all of them. */
         if (door->target_room != ROOM_NO_CONNECTION && g->door_locks[i].state == MM_DOOR_OPEN &&
             mm_door_touched(body, door->position.x, door->position.y, door->facing)) return i;
     }
@@ -1808,7 +1921,7 @@ static inline bool enemy_touches(const MmEnemy *e, const MmRect *box)
 {
     s16 x = mm_pixel(e->x), y;
     if ((s16)(x + e->hitbox.left) >= box->right || (s16)(x + e->hitbox.right) <= box->left) return FALSE;
-    y = mm_pixel(e->y);
+    y = mm_pixel(e->y) + e->sink;
     return (s16)(y + e->hitbox.top) < box->bottom && (s16)(y + e->hitbox.bottom) > box->top;
 }
 
@@ -1826,8 +1939,9 @@ static void enemy_contact(Game *g)
         hit_blocks(g, reach, MM_SHOT_BOMB);
     }
     if (g->health.dead || (g->health.invulnerable > 0 && !screw)) return;
-    for (i = g->enemies.count, e = g->enemies.enemies; i > 0; --i, ++e) {
+    for (i = 0; i < g->enemies.awake_count; ++i) {
         MmRect r;
+        e = g->enemies.awake[i];
         if (!e->active || !e->awake || (!screw && (e->frozen || e->damage <= 0)) || !enemy_touches(e, &body)) continue;
         r = mm_enemy_rect(e);
         if (screw) { hurt_enemy(g, e, r, SCREW_DAMAGE, FALSE); continue; }
@@ -1904,7 +2018,8 @@ static void shot_enemies(Game *g)
         if (!b->active) continue;
         mm_beam_point(b, &bx, &by);
         box = (MmRect){bx - MM_BEAM_RADIUS, by - MM_BEAM_RADIUS, bx + MM_BEAM_RADIUS, by + MM_BEAM_RADIUS};
-        for (j = g->enemies.count, e = g->enemies.enemies; j > 0; --j, ++e) {
+        for (j = 0; j < g->enemies.awake_count; ++j) {
+            e = g->enemies.awake[j];
             if (!e->active || !e->awake || !enemy_touches(e, &box)) continue;
             hurt_enemy(g, e, mm_enemy_rect(e), mm_enemy_damage(e, b->kind, b->damage), (b->beam & MM_BEAM_ICE) != 0);
             b->active = 0;
@@ -2090,7 +2205,9 @@ static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
    moment to report a new sample as playing, so the intro is not polled in its first half second. */
 void game_music(Game *g)
 {
-    if (g->item_pause || g->music_looping || g->frame - g->music_start < 30 || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
+    if (g->item_pause || g->music_looping || g->frame - g->music_start < 30) return;
+    /* The driver is slow to answer: not in the tick that already gave it a sound. */
+    if (g->sounds || g->weapon.fired || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
     XGM2_playPCMEx(music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
                    SOUND_PCM_CH1, 15, TRUE, TRUE);
     g->music_looping = TRUE;

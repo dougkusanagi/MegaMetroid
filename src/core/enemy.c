@@ -48,8 +48,8 @@ static void walker(const MmWorld *w, const MmBody *player, MmEnemy *e)
    advancing edge is tested, so an enemy that starts inside a wall can still leave it. */
 static int slide(const MmWorld *w, MmEnemy *e, int dx, int dy)
 {
-    int x = mm_pixel(e->x), y = mm_pixel(e->y);
-    int step = dx + dy < 0 ? -1 : 1, n = dx ? mm_pixel(e->x + dx) - x : mm_pixel(e->y + dy) - y, k;
+    short x = mm_pixel(e->x), y = mm_pixel(e->y);
+    short step = dx + dy < 0 ? -1 : 1, n = dx ? mm_pixel(e->x + dx) - x : mm_pixel(e->y + dy) - y, k;
     MmRect r = {x + e->hitbox.left, y + e->hitbox.top, x + e->hitbox.right, y + e->hitbox.bottom};
     if (n < 0) n = -n;
     if (dx > 0) { r.left = r.right; r.right += n; } else if (dx < 0) { r.right = r.left; r.left -= n; }
@@ -96,18 +96,82 @@ static void skree(const MmWorld *w, const MmBody *player, MmEnemy *e)
     else e->y += MM_UNIT;
 }
 
+/* The original stands a crawler on a slope with the middle of its body; the box here rests on a corner, up to
+   half its width away. This is how far the surface under (or over) the middle is from the box, in pixels. */
+static int slope_gap(const MmWorld *w, MmEnemy *e)
+{
+    short left = mm_pixel(e->x) + e->hitbox.left, right = mm_pixel(e->x) + e->hitbox.right - 1;
+    short middle = (short)(left + right + 1) >> 1, floor = e->back == MM_BACK_UP, reach = (short)(right - left + 1) >> 1;
+    short edge = mm_pixel(e->y) + (floor ? e->hitbox.bottom : e->hitbox.top - 1), row = edge >> 3, next = floor ? 1 : -1;
+    short up = floor ? 2 : 4, down = floor ? 3 : 5; /* The slopes that push from the right and from the left. */
+    short across = middle & 7, deep = floor ? edge & 7 : 7 - (edge & 7), gap, near, far, tile = 1;
+    e->flat = 0;
+    /* The box may still be a pixel or two from the surface, which is then in the next row. */
+    for (gap = 0; gap < 2; ++gap) {
+        near = mm_tile(w, left >> 3, row + (gap ? next : 0)); far = mm_tile(w, right >> 3, row + (gap ? next : 0));
+        tile = mm_tile(w, middle >> 3, row + (gap ? next : 0));
+        if (near == down || far == up || tile == up || tile == down) break;
+        if (deep < 6) return 0;
+    }
+    if (gap == 2) return 0;
+    e->flat = -1;
+    if (gap) tile = mm_tile(w, middle >> 3, row);
+    /* deep is how far into the tile the edge is, and starts where the surface of the tile does. */
+    for (gap = 0; gap < reach; deep = 0) {
+        short starts = tile == 1 ? 8 : tile == up ? 7 - across : tile == down ? across : 0;
+        if (starts > deep) gap += starts - deep;
+        if (starts < 8) break;
+        row += next;
+        tile = mm_tile(w, middle >> 3, row);
+    }
+    if (gap > reach) gap = reach;
+    return floor ? gap : -gap;
+}
+
+/* flat is 1 on a way known to be flat, -1 next to a slope and 0 when it has yet to be looked at.
+   Notes how far it can go, in the tiles it already covers, when they are open and nothing but open and solid tiles
+   touch the edge it is pushed against. Until then there is nothing to test again. */
+static void note_flat(const MmWorld *w, MmEnemy *e, int vertical, int push)
+{
+    short x = mm_pixel(e->x), y = mm_pixel(e->y), outer, first, last, k;
+    MmRect r = {x + e->hitbox.left, y + e->hitbox.top, x + e->hitbox.right, y + e->hitbox.bottom};
+    e->flat = 0;
+    if (vertical) {
+        outer = (push > 0 ? r.right : r.left - 1) >> 3;
+        first = r.top >> 3; last = (short)(r.bottom - 1) >> 3;
+        r.top = first << 3; r.bottom = (last << 3) + 8;
+        e->flat_from = r.top - e->hitbox.top; e->flat_to = r.bottom - e->hitbox.bottom;
+    } else {
+        outer = (push > 0 ? r.bottom : r.top - 1) >> 3;
+        first = r.left >> 3; last = (short)(r.right - 1) >> 3;
+        r.left = first << 3; r.right = (last << 3) + 8;
+        e->flat_from = r.left - e->hitbox.left; e->flat_to = r.right - e->hitbox.right;
+    }
+    if (e->flat_from == e->flat_to || mm_rect_blocked(w, r)) return;
+    for (k = first; k <= last; ++k) if ((vertical ? mm_tile(w, outer, k) : mm_tile(w, k, outer)) > 1) return;
+    e->flat = 1;
+}
+
 /* The Zoomer goes around whatever it is on. One speed pushes it against the surface and the
    other one moves it along it; an inside corner reverses the push, an outside corner reverses the
    travel, and the two axes swap roles. After four corners in a row without a surface it falls. */
-static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
+static void crawl(const MmWorld *w, MmEnemy *e)
 {
     int vertical = e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT; /* On a wall, moving up or down. */
     int push = vertical ? e->vx : e->vy, along = vertical ? e->vy : e->vx, before;
-    (void)player;
     if (e->state == MM_ENEMY_STATE_ATTACK) { /* Falling; timer is its speed. */
         if (slide(w, e, 0, e->timer ? e->timer : 1)) { e->state = MM_ENEMY_STATE_IDLE; e->timer = e->turns = 0; }
         else if (e->timer < MM_CRAWL_MAX_FALL) e->timer += MM_CRAWL_GRAVITY;
         return;
+    }
+    if (e->flat > 0) {
+        int next = (vertical ? e->y : e->x) + along;
+        short pixel = mm_pixel(next);
+        if (pixel >= e->flat_from && pixel <= e->flat_to) {
+            if (vertical) e->y = next; else e->x = next;
+            return;
+        }
+        e->grounded = e->flat = 0;
     }
     push += push < 0 ? -MM_UNIT : MM_UNIT;
     if (!e->grounded && !slide(w, e, vertical ? push : 0, vertical ? 0 : push)) {
@@ -120,6 +184,7 @@ static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
         return;
     }
     e->turns = 0;
+    if (!e->grounded && !e->flat) note_flat(w, e, vertical, push);
     e->grounded = 1;
     before = mm_pixel(vertical ? e->y : e->x);
     if (!vertical) { /* Slopes take 3/4 of the speed and move it a pixel at a time away from them. */
@@ -128,7 +193,7 @@ static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
         if (floor ? tile == 2 || tile == 3 : tile == 4 || tile == 5) along = along * 3 / 4;
     }
     if (slide(w, e, vertical ? 0 : along, vertical ? along : 0)) {
-        e->grounded = 0;
+        e->grounded = e->flat = 0;
         if (!vertical) {
             int y = e->y;
             e->y += e->back == MM_BACK_UP ? -MM_UNIT : MM_UNIT;
@@ -137,7 +202,19 @@ static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
         }
         if (vertical) { e->vx = -e->vx; e->back = along < 0 ? MM_BACK_DOWN : MM_BACK_UP; }
         else { e->vy = -e->vy; e->back = along < 0 ? MM_BACK_RIGHT : MM_BACK_LEFT; }
-    } else if (mm_pixel(vertical ? e->y : e->x) != before) e->grounded = 0;
+    } else if (mm_pixel(vertical ? e->y : e->x) != before) {
+        e->grounded = 0;
+    }
+}
+
+static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
+{
+    short x = mm_pixel(e->x), y = mm_pixel(e->y);
+    (void)player;
+    crawl(w, e);
+    if (e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT) { e->sink = 0; if (e->flat < 0) e->flat = 0; }
+    else if (e->flat > 0) e->sink = 0;
+    else if (mm_pixel(e->x) != x || mm_pixel(e->y) != y) e->sink = slope_gap(w, e);
 }
 
 /* Ripper flies horizontally at a fixed height and reverses at walls. */
@@ -663,7 +740,7 @@ void mm_enemy_pool_init(MmEnemyPool *pool)
 {
     int i;
     pool->count = 0;
-    pool->flying = pool->maws = pool->events = 0;
+    pool->flying = pool->maws = pool->events = pool->awake_count = 0;
     pool->random = 0x61;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) pool->fireballs[i].active = 0;
 }
@@ -685,7 +762,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
     e->damage = def->damage;
     e->grounded = 0;
     e->facing_left = (kind == MM_ENEMY_RIPPER || kind == MM_ENEMY_WAVER) && !param;
-    e->state = e->timer = e->turns = e->angle = 0;
+    e->state = e->timer = e->turns = e->angle = e->flat = 0;
     e->back = param & 3;
     e->home_x = e->x;
     e->home_y = e->y;
@@ -705,14 +782,15 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
     }
     e->age = e->frame = 0;
     e->active = 1;
-    e->frozen = e->awake = 0;
+    e->frozen = e->awake = e->far = e->sink = 0;
     return pool->count++;
 }
 
 void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, const MmRect *view)
 {
     MmWorld near = *w;
-    int i, before, left = 0, top = 0, right = 0, bottom = 0;
+    int i, before, left = 0, top = 0, right = 0, bottom = 0, jumped = 1;
+    MmEnemy *e;
     if (view) {
         const MmRect *s = w->solids;
         left = view->left * MM_UNIT; top = view->top * MM_UNIT;
@@ -722,12 +800,22 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
             if (s->left < view->right + 32 && s->right > view->left - 32 &&
                 s->top < view->bottom + 32 && s->bottom > view->top - 32) break;
         if (i <= 0) near.solid_count = 0;
+        {
+            short x = view->left, y = view->top, dx = x - pool->view_x, dy = y - pool->view_y;
+            jumped = dx < -MM_VIEW_STEP || dx > MM_VIEW_STEP || dy < -MM_VIEW_STEP || dy > MM_VIEW_STEP;
+            pool->view_x = x; pool->view_y = y;
+        }
     }
     pool->random = (pool->random * 5 + 0x11) & 0xFFFF; /* The original's generator. */
     pool->events = 0;
     fireballs(w, pool, view);
-    for (i = 0; i < pool->count; ++i) {
-        MmEnemy *e = &pool->enemies[i];
+    ++pool->turn;
+    pool->awake_count = 0;
+    for (i = 0, e = pool->enemies; i < pool->count; ++i, ++e) {
+        if (e->far) {
+            if (!jumped && ((i + pool->turn) & 3)) continue;
+            e->far = 0;
+        }
         e->awake = 0;
         if (!e->active) {
             if (e->kind == MM_ENEMY_ZEBBO && e->timer > 0 && !--e->timer) {
@@ -741,9 +829,16 @@ void mm_enemy_tick(const MmWorld *w, const MmBody *player, MmEnemyPool *pool, co
         e->awake = !view || e->state != MM_ENEMY_STATE_IDLE ||
             (e->x < right && e->y < bottom && e->x + e->hitbox.right * MM_UNIT > left &&
              e->y + e->hitbox.bottom * MM_UNIT > top);
+        if (e->awake) pool->awake[pool->awake_count++] = e;
         if (e->kind == MM_ENEMY_KIHUNTER && e->rest) loose_wings(&near, e);
         if (e->frozen) { --e->frozen; continue; }
-        if (!e->awake) continue;
+        if (!e->awake) {
+            const int margin = MM_ENEMY_FAR * MM_UNIT;
+            e->far = !(e->kind == MM_ENEMY_KIHUNTER && e->rest) &&
+                (e->x >= right + margin || e->y >= bottom + margin || e->x + e->hitbox.right * MM_UNIT <= left - margin ||
+                 e->y + e->hitbox.bottom * MM_UNIT <= top - margin);
+            continue;
+        }
         before = e->state;
         mm_enemy_defs[e->kind].behavior(&near, player, e);
         if (e->kind == MM_ENEMY_ZEBBO && view && e->state == MM_ENEMY_STATE_ATTACK &&
@@ -790,9 +885,9 @@ MmRect mm_enemy_rect(const MmEnemy *e)
 {
     MmRect r;
     r.left = mm_pixel(e->x) + e->hitbox.left;
-    r.top = mm_pixel(e->y) + e->hitbox.top;
+    r.top = mm_pixel(e->y) + e->hitbox.top + e->sink;
     r.right = mm_pixel(e->x) + e->hitbox.right;
-    r.bottom = mm_pixel(e->y) + e->hitbox.bottom;
+    r.bottom = mm_pixel(e->y) + e->hitbox.bottom + e->sink;
     return r;
 }
 

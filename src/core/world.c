@@ -9,8 +9,17 @@ const MmRect mm_samus_boxes[MM_BOX_COUNT] = {
 
 int mm_tile(const MmWorld *w, int x, int y)
 {
-    if (x < 0 || y < 0 || x >= w->columns || y >= w->rows) return 0;
-    return w->tiles[(short)y * w->columns + x]; /* A 16-bit multiply is one 68000 instruction. */
+    short column = x, row = y, stride = w->columns;
+    if (column < 0 || row < 0 || column >= stride || row >= w->rows) return 0;
+#ifdef __m68k__
+    { /* One instruction; the compiler calls the 32-bit multiply when it has already widened the row. */
+        int place = row;
+        __asm__("muls.w %1,%0" : "+d" (place) : "dm" (stride) : "cc");
+        return w->tiles[place + column];
+    }
+#else
+    return w->tiles[row * stride + column];
+#endif
 }
 
 #ifdef __GNUC__

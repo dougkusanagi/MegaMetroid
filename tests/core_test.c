@@ -2524,6 +2524,17 @@ static void enemy_walker(void) {
 }
 /* Etapa 5.2: the crawlers go all the way around. Inside a room: floor, wall, ceiling, wall, floor. Around
    a block: its top, both sides and its underside, without letting go. Halves of the original's radii. */
+/* The box is free, and what is drawn has the surface right under (or over) its middle, also on a slope (B49). */
+static int crawler_stands(const MmEnemy *e, int ceiling) {
+    MmRect r = mm_enemy_rect(e), body = r;
+    body.top -= e->sink; body.bottom -= e->sink;
+    r.left = (r.left + r.right) / 2; r.right = r.left + 1;
+    if (ceiling) r.bottom = r.top + 1; else r.top = r.bottom - 1;
+    if (mm_rect_blocked(&world, body) || mm_rect_blocked(&world, r)) return 0;
+    /* A pixel of slack: it is only pushed against the surface on the tick after it moves. */
+    if (ceiling) r.top -= 2; else r.bottom += 2;
+    return mm_rect_blocked(&world, r);
+}
 static void enemy_crawler(void) {
     static const int inside[4] = {MM_BACK_LEFT, MM_BACK_DOWN, MM_BACK_RIGHT, MM_BACK_UP};
     static const int outside[4] = {MM_BACK_RIGHT, MM_BACK_DOWN, MM_BACK_LEFT, MM_BACK_UP};
@@ -2581,7 +2592,7 @@ static void enemy_crawler(void) {
     mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, 100, 224, MM_CRAWL_FLOOR_RIGHT);
     for (i = 0; i < 600 && mm_pixel(e->x) < 240; ++i) {
         mm_enemy_tick(&world, &player, &pool, NULL);
-        assert(e->back == MM_BACK_UP && !mm_rect_blocked(&world, mm_enemy_rect(e)));
+        assert(e->back == MM_BACK_UP && crawler_stands(e, 0));
     }
     assert(mm_pixel(e->x) == 240 && mm_pixel(e->y) == 176);
     /* So is a sloped ceiling, upside down: down along it to the right and back up to the left. */
@@ -2596,7 +2607,7 @@ static void enemy_crawler(void) {
         e->back = MM_BACK_DOWN; e->vy = -e->vy; if (j) e->vx = -e->vx;
         for (i = 0; i < 900 && (j ? mm_pixel(e->x) > 100 : mm_pixel(e->x) < 240); ++i) {
             mm_enemy_tick(&world, &player, &pool, NULL);
-            assert(e->back == MM_BACK_DOWN && !mm_rect_blocked(&world, mm_enemy_rect(e)));
+            assert(e->back == MM_BACK_DOWN && crawler_stands(e, 1));
         }
         assert(mm_pixel(e->x) == (j ? 100 : 240) && mm_pixel(e->y) == (j ? 64 : 112));
     }

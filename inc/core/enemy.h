@@ -17,6 +17,10 @@ enum {
 /* Behaviors, health, damage, hitboxes, speeds and timings come from the original's enemy headers and
    from the public disassembly of its AI. They were not measured frame by frame in the emulator. */
 #define MM_FREEZE_TICKS 400
+/* A far enemy is looked at once every four ticks. The picture cannot reach it in between: it would have to move
+   more than MM_VIEW_STEP px in a tick, and then all of them are looked at. */
+#define MM_ENEMY_FAR 48
+#define MM_VIEW_STEP 12
 
 /* Behavior state shared by the enemies that need more than walking. */
 enum {
@@ -132,6 +136,9 @@ typedef struct {
     short active;
     short awake; /* Simulated this tick: on screen, or in the middle of an attack. The others touch nothing. */
     short frozen; /* Ticks left as a block of ice: still, harmless and solid. */
+    short sink; /* Crawler: pixels its body is drawn and touched below its box, on a slope; above, on a ceiling. */
+    short flat, flat_from, flat_to; /* Crawler: whether, and between which pixels, it is known to have a flat way. */
+    short far; /* Asleep and MM_ENEMY_FAR px or more out of the picture: looked at only now and then. */
 } MmEnemy;
 
 /* What enemies throw, through Samus's shots: the Alcoon's fireball dies on her or on the first wall; a Skree's chip
@@ -156,6 +163,9 @@ typedef struct MmEnemyPool {
     int flying; /* Active fireballs and chips at the last tick. */
     short events; /* MM_ENEMY_* of the last tick. */
     unsigned random;
+    short view_x, view_y, turn; /* The picture of the last tick, and which of the far ones are looked at. */
+    MmEnemy *awake[MM_ENEMY_MAX]; /* The ones simulated this tick, for what may touch them. */
+    short awake_count;
 } MmEnemyPool;
 
 typedef void (*MmEnemyBehavior)(const MmWorld *world, const MmBody *player, MmEnemy *enemy);

@@ -42,9 +42,26 @@ static void advance(MmBeam *b, const MmWorld *w, MmCamera camera)
        and the per-pixel sweep (about 3 scanlines a pixel) is skipped. */
     if (b->beam & MM_BEAM_WAVE) { x = nx; y = ny; } /* Flies through walls. */
     if (x != nx || y != ny) {
-        MmRect path = {(x < nx ? x : nx) - MM_BEAM_RADIUS, (y < ny ? y : ny) - MM_BEAM_RADIUS,
-                       (x > nx ? x : nx) + MM_BEAM_RADIUS, (y > ny ? y : ny) + MM_BEAM_RADIUS};
+        /* In a straight line it starts at the first step: the box is then the path itself. */
+        short from_x = y == ny ? x + (x < nx ? 1 : -1) : x, from_y = x == nx ? y + (y < ny ? 1 : -1) : y;
+        MmRect path = {(x < nx ? from_x : nx) - MM_BEAM_RADIUS, (y < ny ? from_y : ny) - MM_BEAM_RADIUS,
+                       (x > nx ? from_x : nx) + MM_BEAM_RADIUS, (y > ny ? from_y : ny) + MM_BEAM_RADIUS};
         if (!mm_rect_blocked(w, path)) { x = nx; y = ny; }
+        else if (x == nx || y == ny) { /* Halve it to find the hit. */
+            short from = 0, to = x == nx ? ny - y : nx - x, sign = to < 0 ? -1 : 1;
+            to *= sign;
+            while (to - from > 1) {
+                short half = (short)(from + to) >> 1, near = half * sign;
+                MmRect part = path;
+                if (y == ny) { if (sign > 0) part.right = x + near + MM_BEAM_RADIUS; else part.left = x + near - MM_BEAM_RADIUS; }
+                else if (sign > 0) part.bottom = y + near + MM_BEAM_RADIUS;
+                else part.top = y + near - MM_BEAM_RADIUS;
+                if (mm_rect_blocked(w, part)) to = half; else from = half;
+            }
+            if (y == ny) x += to * sign; else y += to * sign;
+            impact(b, x, y);
+            return;
+        }
     }
     while (x != nx || y != ny) {
         if (x != nx) x += x < nx ? 1 : -1;
@@ -121,20 +138,33 @@ static void apply_cycle(MmWeapon *w)
    likewise for y. Each coordinate is kept as quotient and remainder, so no step needs a software
    32-bit multiply or divide on the 68000 (about 8 scanlines each). A blocked rectangle stays
    blocked when it grows, so a trace whose whole box is free has no blocked step. */
+#define TRACE_RUN 6
 static int cannon_trace(const MmWorld *w, int bx, int by, int ex, int ey, int steps, int *hit_x, int *hit_y)
 {
-    int ax = ex < 0 ? -ex : ex, ay = ey < 0 ? -ey : ey;
-    int qx = 0, qy = 0, rx = 0, ry = 0, step;
+    short ax = ex < 0 ? -ex : ex, ay = ey < 0 ? -ey : ey;
+    short qx = 0, qy = 0, rx = 0, ry = 0, step;
     MmRect box = {(ex < 0 ? bx + ex : bx) - MM_BEAM_RADIUS, (ey < 0 ? by + ey : by) - MM_BEAM_RADIUS,
                   (ex < 0 ? bx : bx + ex) + MM_BEAM_RADIUS, (ey < 0 ? by : by + ey) + MM_BEAM_RADIUS};
     if (!mm_rect_blocked(w, box)) return 0;
-    for (step = 1; step <= steps; ++step) {
-        int x, y;
-        rx += ax; if (rx >= steps) { rx -= steps; ++qx; }
-        ry += ay; if (ry >= steps) { ry -= steps; ++qy; }
-        x = bx + (ex < 0 ? -qx : qx);
-        y = by + (ey < 0 ? -qy : qy);
-        if (beam_blocked(w, x, y)) { *hit_x = x; *hit_y = y; return 1; }
+    /* TRACE_RUN steps at a time: a box around a free run has none of them blocked. */
+    for (step = 0; step < steps; step += TRACE_RUN) {
+        short n = steps - step < TRACE_RUN ? steps - step : TRACE_RUN, k;
+        short to_qx = qx, to_qy = qy, to_rx = rx, to_ry = ry, x = bx + (ex < 0 ? -qx : qx), y = by + (ey < 0 ? -qy : qy), to_x, to_y;
+        for (k = n; k > 0; --k) {
+            to_rx += ax; if (to_rx >= steps) { to_rx -= steps; ++to_qx; }
+            to_ry += ay; if (to_ry >= steps) { to_ry -= steps; ++to_qy; }
+        }
+        to_x = bx + (ex < 0 ? -to_qx : to_qx); to_y = by + (ey < 0 ? -to_qy : to_qy);
+        box = (MmRect){(x < to_x ? x : to_x) - MM_BEAM_RADIUS, (y < to_y ? y : to_y) - MM_BEAM_RADIUS,
+                       (x > to_x ? x : to_x) + MM_BEAM_RADIUS, (y > to_y ? y : to_y) + MM_BEAM_RADIUS};
+        if (mm_rect_blocked(w, box)) for (k = n; k > 0; --k) {
+            rx += ax; if (rx >= steps) { rx -= steps; ++qx; }
+            ry += ay; if (ry >= steps) { ry -= steps; ++qy; }
+            x = bx + (ex < 0 ? -qx : qx);
+            y = by + (ey < 0 ? -qy : qy);
+            if (beam_blocked(w, x, y)) { *hit_x = x; *hit_y = y; return 1; }
+        }
+        qx = to_qx; qy = to_qy; rx = to_rx; ry = to_ry;
     }
     return 0;
 }
