@@ -207,7 +207,8 @@ def load_room(path, root=ROOT, world=None):
     if node:
         linked = sorted(d['link'] for d in doors if d['link'] is not None)
         need(len(set(linked)) == len(linked), rid, 'two doors share one link')
-        missing = [i for i in range(len(node['doors'])) if i not in linked]
+        # An elevator to another area is no door: nothing opens or closes.
+        missing = [i for i, d in enumerate(node['doors']) if i not in linked and not (d['to'] is None and not d['close'])]
         need(not missing, rid, f'doors {missing} of {node["id"]} have no door in the map')
 
     enemies = []

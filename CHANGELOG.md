@@ -10,6 +10,24 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-27 00:15:00 −03:00 (America/Sao_Paulo) — Sete salas novas e as portas da Crateria 4
+
+**Adicionado** — Sete salas de Crateria, com arte, fundo, colisão e itens lidos da ROM original. As sete portas da Crateria 4 agora têm destino, e o fundo da Crateria 11 leva até o elevador de Brinstar:
+
+- Crateria 12 (`93D5`): estação de salvar. Segure **↓** dentro da cápsula.
+- Crateria 13 (`9A44`): túnel da bola, com blocos de bomba.
+- Crateria 14 (`9879`): corredor com doze Mellows. A porta vermelha do fundo pede mísseis.
+- Crateria 15 (`9804`): sala das bombas, ainda sem o chefe.
+- Crateria 16 (`990D`): ladeira com três Wavers, seis Zoomers e um tanque de energia.
+- Crateria 17 (`975C`): antiga sala da Mother Brain, com um tanque de mísseis no fosso.
+- Crateria 18 (`97B5`): elevador de Brinstar, ainda parado.
+
+**Adicionado** — ROM de teste `MegaMetroid-com-itens.bin`, que começa com a Morph Ball, as bombas e dez mísseis. Sem eles, três das sete salas ficam fora de alcance numa partida nova.
+
+**Melhorado** — Os Mellows de uma sala dividem os mesmos desenhos na memória de vídeo. Doze deles juntos não perdem quadros; antes, perdiam cerca de 20 em 300.
+
+A suíte local e as catorze sessões do BlastEm passaram, sem quadros perdidos nas salas novas. [Detalhes](docs/HISTORICO.md#27122026--sete-salas-a-partir-da-crateria-4) e [comparação com o original](docs/capturas/crateria-12-a-18.png).
+
 ## 2026-12-26 23:58:00 −03:00 (America/Sao_Paulo) — Crateria 11, o grande poço
 
 **Adicionado** — Crateria 11 (`96BA`), o poço de nove telas de altura abaixo da Crateria 4. A arte, o fundo, a colisão, as plataformas e as paredes que a bomba quebra vêm da ROM original. A porta do piso da Crateria 4 leva até lá.

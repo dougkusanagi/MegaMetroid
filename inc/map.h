@@ -12,6 +12,13 @@
 #include "map_crateria_9.h"
 #include "map_crateria_10.h"
 #include "map_crateria_11.h"
+#include "map_crateria_12.h"
+#include "map_crateria_13.h"
+#include "map_crateria_14.h"
+#include "map_crateria_15.h"
+#include "map_crateria_16.h"
+#include "map_crateria_17.h"
+#include "map_crateria_18.h"
 
 #define ROOM_CRATERIA_1 0
 #define ROOM_CRATERIA_2 1
@@ -24,6 +31,13 @@
 #define ROOM_CRATERIA_9 8
 #define ROOM_CRATERIA_10 9
 #define ROOM_CRATERIA_11 10
-#define ROOM_COUNT 11
+#define ROOM_CRATERIA_12 11
+#define ROOM_CRATERIA_13 12
+#define ROOM_CRATERIA_14 13
+#define ROOM_CRATERIA_15 14
+#define ROOM_CRATERIA_16 15
+#define ROOM_CRATERIA_17 16
+#define ROOM_CRATERIA_18 17
+#define ROOM_COUNT 18
 
 const room_def *room_get(u16 index);

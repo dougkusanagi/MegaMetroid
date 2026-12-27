@@ -55,6 +55,21 @@ CLIMB_PAL = {5: (5, 3, 3), 6: (3, 2, 2), 7: (2, 1, 1), 9: (1, 0, 0), 10: (1, 0, 
              12: (1, 1, 1), 14: (2, 2, 2), 15: (0, 0, 1)}
 CLIMB_SHARED = {(88, 56, 48): 6, (104, 104, 104): 8, (152, 104, 120): 8, (216, 168, 184): 13, (32, 16, 48): 10,
                 (200, 0, 0): 4, (144, 0, 0): 11, (248, 88, 48): 4}
+# 9A44, 9879, 9804 and 97B5: violet brick and blue steel, plus the red lamps of the elevator.
+STEEL_PAL = {5: (3, 2, 2), 6: (2, 1, 2), 7: (1, 1, 2), 9: (0, 1, 2), 10: (4, 4, 5), 11: (3, 3, 4), 12: (2, 2, 2),
+             14: (0, 0, 1), 15: (6, 0, 0)}
+STEEL_SHARED = {(224, 224, 248): 3, (32, 0, 40): 14, (144, 0, 0): 15, (248, 88, 48): 15}
+# 93D5: gold plates, rusty pipes and green slime. The steel of the capsule leans on the lilacs of the status bar.
+SAVE_PAL = {5: (4, 3, 0), 6: (3, 2, 0), 7: (2, 2, 0), 9: (2, 1, 0), 10: (5, 3, 0), 11: (3, 1, 1), 12: (2, 0, 0),
+            14: (3, 5, 2), 15: (1, 1, 2)}
+SAVE_SHARED = {(248, 176, 0): 10, (96, 40, 0): 9, (152, 152, 176): 13, (104, 104, 128): 8, (64, 64, 88): 8, (24, 24, 48): 15,
+               (32, 8, 0): 9, (192, 224, 56): 14, (64, 104, 0): 7, (8, 40, 0): 1, (144, 80, 80): 11}
+# 990D: mushrooms over violet rock.
+FUNGUS_PAL = {5: (4, 3, 3), 6: (3, 2, 2), 7: (1, 1, 1), 9: (2, 1, 2), 10: (1, 1, 2), 11: (0, 1, 2), 12: (6, 5, 5),
+              14: (4, 4, 3), 15: (2, 0, 4)}
+FUNGUS_SHARED = {(96, 40, 0): 6, (184, 200, 184): 12}
+# 975C: the brick of 96BA; the pedestal of the item takes its browns.
+OLD_BRAIN_SHARED = {**CLIMB_SHARED, (96, 40, 0): 7, (184, 200, 184): 13, (128, 128, 120): 5}
 ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_5': ('95D4', CRATERIA_PAL, {**CRATERIA_SHARED, (160, 160, 160): 13, (112, 112, 112): 8}),
          'crateria_6': ('98E2', FLYWAY_PAL, FLYWAY_SHARED),
@@ -64,7 +79,13 @@ ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_8': ('95FF', MOAT_PAL, MOAT_SHARED),
          'crateria_9': ('9994', STATION_PAL, STATION_SHARED),
          'crateria_10': ('965B', GAUNTLET_PAL, GAUNTLET_SHARED),
-         'crateria_11': ('96BA', CLIMB_PAL, CLIMB_SHARED)}
+         'crateria_11': ('96BA', CLIMB_PAL, CLIMB_SHARED),
+         'crateria_12': ('93D5', SAVE_PAL, SAVE_SHARED), 'crateria_13': ('9A44', STEEL_PAL, STEEL_SHARED),
+         'crateria_14': ('9879', STEEL_PAL, STEEL_SHARED), 'crateria_15': ('9804', STEEL_PAL, STEEL_SHARED),
+         'crateria_16': ('990D', FUNGUS_PAL, FUNGUS_SHARED), 'crateria_17': ('975C', CLIMB_PAL, OLD_BRAIN_SHARED),
+         'crateria_18': ('97B5', STEEL_PAL, STEEL_SHARED)}
+# The platform of the elevator (x, y, width), a sprite in the original (enemy D73F). It does not move yet: Brinstar is not built.
+PLATFORM = 112, 160, 32
 
 
 DARKEST = (0, 0, 0), (0, 8, 8), (8, 32, 24)  # The black of the rock and the teal of its dots.
@@ -108,6 +129,9 @@ def build(name):
         assert len({converted[c] for c in [(168, 120, 184), (112, 64, 120),
                                            (80, 40, 80), (24, 8, 40)]}) == 4, f'{node}: purple gradient'
     pixels[clear] = 0
+    if node == '97B5':
+        x, y, w = PLATFORM
+        pixels[y, x + 2:x + w - 2], pixels[y + 1:y + 3, x + 2:x + w - 2] = 3, 13
     image = Image.fromarray(pixels, 'P')
     image.putpalette([v for i in range(16) for v in palette.get(i, (0, 0, 0))] + [0] * 720)
     rows, cols = solid.shape[0] // TILE, solid.shape[1] // TILE
@@ -115,6 +139,8 @@ def build(name):
     values = np.where(filled > 0.6, SOLID, OPEN)
     add_ramps(values)
     ceilings.apply(values, node)
+    if node == '97B5':
+        values[y // TILE, x // TILE:(x + w) // TILE] = SOLID
     return image, values
 
 

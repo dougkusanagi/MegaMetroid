@@ -60,10 +60,11 @@ SHEETS.update({
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
-ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B, 0x96BA]
+ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B, 0x96BA, 0x93D5, 0x9A44, 0x9879, 0x9804, 0x990D, 0x975C, 0x97B5]
 # Rooms whose sloped ceilings are read, with the address of the state the port shows: the one of a new game.
 CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF, 0x948C: 0x9499,
-            0x95FF: 0x960C, 0x9994: 0x99A1, 0x965B: 0x9668, 0x96BA: 0x96D1}
+            0x95FF: 0x960C, 0x9994: 0x99A1, 0x965B: 0x9668, 0x96BA: 0x96D1,
+            0x93D5: 0x93E2, 0x9A44: 0x9A56, 0x9879: 0x9890, 0x9804: 0x981B, 0x990D: 0x991A, 0x975C: 0x976D, 0x97B5: 0x97C6}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
@@ -72,7 +73,10 @@ RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is
 RAIN_CLUSTERS = 4
 # Background: address of its library entry and the tile set of the rooms that use it (state + 3); its tiles come from there.
 BACKGROUNDS = {'original-bg-B899.png': (0xB899, 0), 'original-bg-B8B4.png': (0xB8B4, 0), 'original-bg-B920.png': (0xB920, 2),
-               'original-bg-B905.png': (0xB905, 3)}
+               'original-bg-B905.png': (0xB905, 3), 'original-bg-B905-2.png': (0xB905, 2), 'original-bg-B8CF.png': (0xB8CF, 2),
+               'original-bg-B8EA.png': (0xB8EA, 2), 'original-bg-B956.png': (0xB956, 2)}
+# Rooms that draw their background as a second layer of blocks.
+LAYERED = [0x9994, 0x93D5, 0x97B5]
 # Water of the Moat: a layer added to the picture, whose tile map in bank 8A starts with a row of the status bar. The
 # rows of the surface come first; the other four repeat to the bottom. Tiles in $9A:B200, colors by $89:AA02 + 0x48.
 WATER = 'original-water.png', 0x9080, 0xAA4A
@@ -366,7 +370,8 @@ def level(rom, header, state):
 
 
 def ceilings(rom, header, state):
-    """The 8x8 tiles of the sloped ceilings, as the collision values of the port (scripts/ceilings.py)."""
+    """The 8x8 tiles of the 45 degree ceilings, as the collision values of the port (scripts/ceilings.py). The gentle
+    ones (990D) stay in steps of 8 px: nobody walks on them."""
     blocks, bts = level(rom, header, state)
     out = np.zeros((len(blocks) * 2, len(blocks[0]) * 2), np.uint8)
     x, y = np.meshgrid(range(8), range(8))
@@ -376,7 +381,6 @@ def ceilings(rom, header, state):
             tile = mask[v * 8:v * 8 + 8, u * 8:u * 8 + 8]
             if np.array_equal(tile, y < x): out[by * 2 + v, bx * 2 + u] = FALL_RIGHT
             elif np.array_equal(tile, y < 7 - x): out[by * 2 + v, bx * 2 + u] = FALL_LEFT
-            else: assert tile.all() or not tile.any(), 'only 45 degree ceilings are decoded'
     return Image.fromarray(out)
 
 
@@ -422,20 +426,21 @@ if __name__ == '__main__':
         else:
             sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
         sheet.save(EFFECTS / f'{name}.png', transparency=0)
-    sets = dict(BACKGROUNDS.values())
     for header, state in CEILINGS.items():
         used = rom.word(0x8F, state + 22), rom.data[rom.at(0x8F, state) + 3]
-        assert sets.get(used[0], used[1]) == used[1], f'{header:04X} draws the background {used[0]:04X} with tile set {used[1]}'
+        # The rooms of the saved map share the picture of tile set 0 (see BACKGROUNDS of build_cave_art.py).
+        assert not used[0] or header == 0x91F8 or used in BACKGROUNDS.values(), f'{header:04X} draws the background {used[0]:04X} with tile set {used[1]}'
     for name, source in BACKGROUNDS.items():
         library_background(rom, *source).save(MAPS / name)
     scrolling_sky(rom, *SKY[1:]).save(MAPS / SKY[0])
     rain(rom, *RAIN[1:]).save(MAPS / RAIN[0], transparency=0)
     water(rom, *WATER[1:]).save(MAPS / WATER[0])
-    room(rom, 0x9994, background=True)[0].save(MAPS / 'original-bg-9994.png')
+    for header in LAYERED:
+        room(rom, header, background=True)[0].save(MAPS / f'original-bg-{header:04X}.png')
     for header in ROOMS:
         art, solid = room(rom, header)
         art.save(MAPS / f'original-{header:04X}.png', transparency=0)
         solid.save(MAPS / f'original-{header:04X}-solid.png')
     for header, state in CEILINGS.items():
         ceilings(rom, header, state).save(MAPS / f'original-ceilings-{header:04X}.png')
-    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + 1} backgrounds, the rain, the water, {len(ROOMS)} rooms and the ceilings of {len(CEILINGS)}')
+    print(f'wrote {len(SHEETS) + len(PARTS)} enemy sheets, {len(BACKGROUNDS) + len(LAYERED)} backgrounds, the rain, the water, {len(ROOMS)} rooms and the ceilings of {len(CEILINGS)}')

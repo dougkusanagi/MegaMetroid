@@ -98,8 +98,9 @@ def show_test_window(process, monitor):
 PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
          32: tuple(f'PROFILE_{i}_' for i in range(5, 11)), 64: ('SPRITES_',), 128: (),
          256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
-         512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 21)),
-         2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',)}
+         512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
+         2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
+         8192: ('RANDOM_2_',)}
 PORT = 1234
 
 
@@ -238,14 +239,16 @@ def run_part(args, root, symbols, part, port, blastem):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{perf+index*2:x}']
         if 'mm_smoke_profile' in symbols:
             profile = int(symbols['mm_smoke_profile'], 16) & 0xFFFFFF
-            for scenario in range(21):
+            for scenario in range(24):
                 for index, label in enumerate(('LEFT_MIN', 'TIGHT', 'MISSED', 'DMA')):
                     commands += ['-ex', f'printf "PROFILE_{scenario}_{label}=%d\\n", *(unsigned short*)0x{profile+(scenario*4+index)*2:x}']
         if 'mm_smoke_climb' in symbols:
             commands += ['-ex', f'printf "CLIMB_FAILURE=0x%x\\n", *(unsigned short*)0x{int(symbols["mm_smoke_climb"], 16) & 0xFFFFFF:x}']
+        if 'mm_smoke_routes' in symbols:
+            commands += ['-ex', f'printf "ROUTES_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_routes"], 16) & 0xFFFFFF:x}']
         if 'mm_smoke_random' in symbols:
             played = int(symbols['mm_smoke_random'], 16) & 0xFFFFFF
-            for group in range(2):
+            for group in range(3):
                 for index, label in enumerate(('FRAMES', 'TIGHT', 'MISSED', 'WORST')):
                     commands += ['-ex', f'printf "RANDOM_{group}_{label}=%d\\n", *(unsigned short*)0x{played+(group*4+index)*2:x}']
         if 'mm_smoke_memory' in symbols:

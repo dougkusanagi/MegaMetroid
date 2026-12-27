@@ -36,6 +36,14 @@ HIVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (160, 32, 0), 7: (6
         8: (224, 32, 128), 15: (224, 224, 0)}  # 948C: Scisers, Kihunters and their acid
 # 96BA: panels of dark metal, with red and purple lights. No enemies yet.
 CLIMB = {2: (0, 0, 32), 4: (32, 32, 64), 5: (192, 0, 0), 6: (128, 0, 0), 7: (64, 0, 128), 8: (32, 0, 64), 15: (224, 224, 0)}
+# 990D: purple fungus, with the entries the sheets of the Wavers and the Zoomers use.
+FUNGUS = {2: (32, 0, 64), 4: (32, 32, 96), 5: (64, 0, 128), 6: (192, 0, 64), 7: (32, 0, 32), 8: (128, 96, 160), 15: (224, 224, 0)}
+FUNGUS_COLORS = {(48, 0, 88): 2, (64, 16, 136): 5, (32, 0, 40): 7, (16, 0, 32): 7, (0, 0, 16): 1}
+# 93D5: the bronze pipes behind the save station. 97B5: the pink machine of the elevator.
+SAVE = {2: (64, 32, 0), 4: (32, 32, 0), 5: (32, 0, 0), 15: (224, 224, 0)}
+SAVE_COLORS = {(56, 32, 0): 2, (48, 24, 0): 4, (40, 16, 0): 5, (32, 8, 0): 5, (16, 8, 0): 1, (8, 0, 0): 1, (0, 0, 0): 1}
+ELEVATOR = {2: (96, 0, 96), 4: (64, 0, 64), 5: (64, 0, 32), 6: (32, 0, 32), 15: (224, 224, 0)}
+ELEVATOR_COLORS = {(120, 0, 104): 2, (88, 0, 72): 4, (64, 0, 48): 5, (32, 0, 16): 6, (0, 0, 0): 1}
 CLIMB_COLORS = {(0, 0, 0): 1, (0, 0, 8): 1, (0, 0, 24): 2, (8, 8, 40): 4, (32, 16, 48): 8, (48, 0, 88): 8,
                 (64, 16, 136): 7, (144, 0, 0): 6, (200, 0, 0): 5}
 # 95FF: the cave and, below the surface, the four sums of its two darkest colors and the two of the water.
@@ -65,7 +73,14 @@ SPRITES['kihunter_wings'] = SPRITES['kihunter_wings_loose'] = SPRITES['acid'] = 
 # Room: background, PAL1 and the entry of each original color.
 TEAL, BLUE, LILAC, BLACK = (8, 32, 24), (40, 48, 80), (72, 64, 88), (0, 8, 8)
 CAVE_COLORS = {BLACK: 1, TEAL: 2, BLUE: 4, LILAC: 4, (0, 0, 0): 1}
+WALL_COLORS = {**FLYWAY_COLORS, (0, 0, 0): 1, (0, 24, 104): 4, (144, 0, 0): 6, (200, 0, 0): 6}
 BACKGROUNDS = {
+    'bg-93D5.png': ('original-bg-93D5.png', SAVE, SAVE_COLORS),
+    'bg-97B5.png': ('original-bg-97B5.png', ELEVATOR, ELEVATOR_COLORS),
+    'bg-990D.png': ('original-bg-B8CF.png', FUNGUS, FUNGUS_COLORS),
+    'bg-9879.png': ('original-bg-B8EA.png', FLYWAY, WALL_COLORS),
+    'bg-9A44.png': ('original-bg-B956.png', FLYWAY, WALL_COLORS),
+    'bg-9804.png': ('original-bg-B905-2.png', FLYWAY, WALL_COLORS),
     # No enemies in the station. Use all six free colors plus black for the curved wall.
     'bg-9994.png': ('original-bg-9994.png',
                     {2: (96, 0, 32), 4: (64, 0, 32), 5: (32, 0, 32), 6: (64, 32, 32),

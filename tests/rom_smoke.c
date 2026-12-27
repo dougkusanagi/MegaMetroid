@@ -42,7 +42,8 @@ volatile u16 mm_smoke_result;
 enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
-    MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096
+    MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096,
+    MM_SMOKE_RANDOM_C = 8192
 };
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -61,7 +62,7 @@ volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
    MM_PROFILE_TIGHT lines left, VInts missed, largest DMA queue in bytes. */
-#define MM_PROFILE_SCENARIOS 21
+#define MM_PROFILE_SCENARIOS 24
 #define MM_PROFILE_TIGHT 16
 volatile u16 mm_smoke_profile[MM_PROFILE_SCENARIOS][4];
 
@@ -108,7 +109,7 @@ static int world_map_valid(void)
     for (i = 0; i < ROOM_COUNT; ++i) {
         const room_def *room = room_get(i);
         int node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, i), door, connected = 0, expected = 0;
-        if (node < 0 || world_nodes[node].door_count != room->door_count) return 0;
+        if (node < 0 || world_nodes[node].door_count < room->door_count) return 0; /* Fewer: an elevator is no door. */
         for (door = 0; door < room->door_count; ++door) connected += room->doors[door].target_room != ROOM_NO_CONNECTION;
         for (door = 0; door < world_nodes[node].door_count; ++door) {
             int to = world_nodes[node].doors[door].to;
@@ -261,6 +262,9 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {128, 90, 1, 1, 1, ROOM_CRATERIA_10},   /* the Zebbo and the Yapping Maw */
     {1100, 100, 1, 1, 1, ROOM_CRATERIA_10},
     {364, 80, 1, 1, 1, ROOM_CRATERIA_11},   /* off the first ledge and down the shaft */
+    {380, 150, 1, 1, 1, ROOM_CRATERIA_14},  /* twelve Mellows */
+    {520, 520, 1, 1, 1, ROOM_CRATERIA_16},  /* the long slope, with its Wavers and Zoomers */
+    {400, 150, 1, 1, 1, ROOM_CRATERIA_17},
 };
 
 /* Measures the scenarios from first up to (not including) end. Returns 1 if any of them lost a frame. */
@@ -316,7 +320,8 @@ static int frame_profile(Game *g, int first, int end)
    an enemy or anywhere else. It finds the frames that scenarios chosen by hand do not. Always the same for a build. */
 #define RANDOM_FRAMES 720
 #define RANDOM_MISSED 3 /* Single frames that may be late in a group, about one in a minute of play. */
-volatile u16 mm_smoke_random[2][4]; /* Of each group: frames, frames running out, frames missed, most of them in a row. */
+volatile u16 mm_smoke_random[3][4]; /* Of each group: frames, frames running out, frames missed, most of them in a row. */
+volatile u32 mm_smoke_routes; /* A bit for each route that failed, the round trip or the save. */
 volatile u16 mm_smoke_climb; /* What failed in climb(). */
 static u16 random_seed;
 
@@ -570,6 +575,56 @@ static int climb(Game *g)
     idle(g, 20);
     if (!g->player.grounded || g->camera.x != 256 || g->camera.y != 2048) failed |= 1024;
     video_dump(g, 25);
+    return failed;
+}
+
+/* The rooms behind the doors of 92FD and of 96BA: through each door and back, then the save station and the elevator. */
+static u32 routes(Game *g)
+{
+    static const struct { u8 from, door, to; s8 axis; s16 x, y; } way[] = {
+        {ROOM_CRATERIA_4, 5, ROOM_CRATERIA_12, -1, 296, 624}, {ROOM_CRATERIA_4, 6, ROOM_CRATERIA_13, -1, 296, 880},
+        {ROOM_CRATERIA_4, 3, ROOM_CRATERIA_14, 1, 944, 624}, {ROOM_CRATERIA_14, 1, ROOM_CRATERIA_15, 1, 700, 112},
+        {ROOM_CRATERIA_4, 0, ROOM_CRATERIA_16, -1, 40, 112}, {ROOM_CRATERIA_11, 3, ROOM_CRATERIA_17, 1, 440, 2160},
+        {ROOM_CRATERIA_17, 1, ROOM_CRATERIA_18, 1, 700, 112}
+    };
+    static MmSave save;
+    u32 failed = 0;
+    u16 i, n;
+    for (i = 0; i < sizeof way / sizeof *way; ++i) {
+        if (!game_change_room(g, way[i].from, (Vect2D_s16){way[i].x, way[i].y}, -1)) return failed | 1UL << 31;
+        for (n = 0; n < g->enemies.count; ++n) g->enemies.enemies[n].active = 0;
+        g->player.facing_left = way[i].axis < 0;
+        idle(g, 20);
+        if (g->room->doors[way[i].door].color == ROOM_DOOR_RED) mm_lock_init(&g->door_locks[way[i].door], 1);
+        else {
+            if (shoot_door(g, way[i].door) < 0) failed |= 1UL << i;
+            idle(g, MM_DOOR_OPEN_TICKS);
+        }
+        if (walk_through(g, way[i].axis) < 0 || g->room_index != way[i].to || !room_loaded(g)) { failed |= 1UL << (i + 8); continue; }
+        idle(g, 25);
+        video_dump(g, 26 + i);
+        for (n = 0; n < g->room->door_count && g->room->doors[n].target_room != way[i].from; ++n) ;
+        for (int e = 0; e < g->enemies.count; ++e) g->enemies.enemies[e].active = 0;
+        if (way[i].to == ROOM_CRATERIA_15) { /* She drops off the ledge of the door at once: the way back starts on it. */
+            place(g, 12, 112);
+            mm_lock_init(&g->door_locks[0], 1);
+            if (walk_through(g, -1) < 0 || g->room_index != way[i].from) failed |= 1UL << (i + 16);
+        } else if (g->room->doors[n].color == ROOM_DOOR_BLUE && (!reopen(g, n, -way[i].axis) || walk_through(g, -way[i].axis) < 0 ||
+            g->room_index != way[i].from)) failed |= 1UL << (i + 16);
+    }
+    if (!game_change_room(g, ROOM_CRATERIA_12, (Vect2D_s16){76, 120}, -1)) return failed | 1UL << 31;
+    idle(g, 20);
+    game_update(g, (MmInput){.down_pressed = 1});
+    if (!savefile_read(&save) || save.station != MM_STATION_CRATERIA) failed |= 1UL << 24;
+    idle(g, 2);
+    video_dump(g, 33);
+    if (!game_change_room(g, ROOM_CRATERIA_18, (Vect2D_s16){108, 104}, -1)) return failed | 1UL << 31;
+    idle(g, 20);
+    if (!g->player.grounded || mm_pixel(g->player.y) != 112 || !g->door_prompt) failed |= 1UL << 25;
+    if (!game_change_room(g, ROOM_CRATERIA_17, (Vect2D_s16){40, 368}, -1)) return failed | 1UL << 31;
+    idle(g, 30);
+    if (g->camera.y <= 32 || g->camera.x) failed |= 1UL << 26;
+    video_dump(g, 34);
     return failed;
 }
 
@@ -2598,7 +2653,9 @@ int main(bool hardReset)
     if (part(MM_SMOKE_PROFILE_D) && frame_profile(&g, 13, 16)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_E) && frame_profile(&g, 16, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_RANDOM_A) && random_play(&g, 0, 5, mm_smoke_random[0])) mm_smoke_world_failure |= 16384;
-    if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 5, ROOM_COUNT, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 5, 11, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_C) && random_play(&g, 11, ROOM_COUNT, mm_smoke_random[2])) mm_smoke_world_failure |= 16384;
+
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;
@@ -2745,7 +2802,8 @@ int main(bool hardReset)
             }
         }
         mm_smoke_climb = climb(&g);
-        if (mm_smoke_climb) mm_smoke_world_failure |= 4096;
+        mm_smoke_routes = routes(&g);
+        if (mm_smoke_climb || mm_smoke_routes) mm_smoke_world_failure |= 4096;
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;

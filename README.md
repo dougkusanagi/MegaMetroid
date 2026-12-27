@@ -31,7 +31,10 @@ pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 
 A porta leste superior do Landing Site leva à Crateria 2. A leste inferior leva ao túnel da Crateria e, dele, a uma sala
-com um bloco que quebra com tiro e um poço abaixo. A porta leste da Crateria 6 leva à estação do mapa na Crateria 9. Caminhe até encostar no terminal para revelar o mapa de Crateria. Salve na nave para manter o mapa ao continuar. A porta oeste da Crateria 3 leva à Crateria 10, com um tanque de energia, espinhos e paredes destrutíveis. Junto à porta oeste dessa sala, uma Yapping Maw ataca pelo teto e um Zebbo sai do piso e voa na direção de Samus. Depois de derrotado, ele pode voltar sem sair da sala. A câmera libera o corredor quando Samus entra no túnel sob a estátua. A porta no piso da Crateria 4 leva à Crateria 11, um poço de nove telas de altura com passagens fechadas por paredes que a bomba quebra. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
+com um bloco que quebra com tiro e um poço abaixo. A porta leste da Crateria 6 leva à estação do mapa na Crateria 9. Caminhe até encostar no terminal para revelar o mapa de Crateria. Salve na nave para manter o mapa ao continuar. A porta oeste da Crateria 3 leva à Crateria 10, com um tanque de energia, espinhos e paredes destrutíveis. Junto à porta oeste dessa sala, uma Yapping Maw ataca pelo teto e um Zebbo sai do piso e voa na direção de Samus. Depois de derrotado, ele pode voltar sem sair da sala. A câmera libera o corredor quando Samus entra no túnel sob a estátua. A porta no piso da Crateria 4 leva à Crateria 11, um poço de nove telas de altura com passagens fechadas por paredes que a bomba quebra. Para abri-la, pule, segure **↓** e atire.
+No fundo do poço, a porta leste leva à Crateria 17, a antiga sala da Mother Brain, e dela à Crateria 18, com o elevador de Brinstar ainda parado.
+As outras portas da Crateria 4 levam à estação de salvar (Crateria 12, **↓** na cápsula), ao túnel da bola (13), ao corredor dos Mellows (14) e à ladeira dos Zoomers (16). A porta vermelha da 14 pede mísseis e leva às bombas (15).
+As salas 12, 14 e 16 exigem a Morph Ball ou bombas, que ainda não aparecem numa partida nova. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
 mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o aviso.
 
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima
@@ -156,6 +159,12 @@ Compilação com SGDK 2.11, Java e Python 3, a partir da raiz do projeto:
 
 A ROM final para jogar é `out/rom.bin`; a build também copia a ROM para `~/Downloads/MegaMetroid.bin`. Testes e variantes ficam em `~/Downloads/MegaMetroid-testes/`. A ROM com sufixo `-smoke` executa testes automaticamente. Os intermediários ficam em `out/`,
 a pasta padrão do SGDK (a mesma do `make -f %GDK%\makefile.gen`, ver `docs/BUILD.md`), que não é versionada.
+Para começar com a Morph Ball, as bombas e dez mísseis, gere a ROM de teste `~/Downloads/MegaMetroid-testes/MegaMetroid-com-itens.bin`:
+
+```powershell
+./scripts/build.ps1 -Sgdk D:/apps/sgdk -Java D:/apps/jre/bin/java.exe -Define '-DMM_TEST_ITEMS=1' -Name com-itens
+```
+
 Para ver posição, velocidade, chão e tiles sob os pés na tela, gere a variante de
 depuração. Ela vai para `tests/out/variant.bin` e não substitui a ROM padrão:
 

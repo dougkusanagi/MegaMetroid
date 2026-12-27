@@ -38,12 +38,16 @@ static bool occlusion_holes; /* Whether any of them is broken: a room may have d
 
 /* Window text while Samus is at an open door whose room is not built yet. */
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
+/* The same for whoever stands on the platform of the elevator to Brinstar (PLATFORM in build_original_rooms.py). */
+#define ELEVATOR_TEXT "ELEVADOR EM CONSTRUCAO"
 
-/* The ship saves and refills whoever stands on its hatch and presses down. The original boards it instead. */
+/* The ship and the save station save and refill whoever stands there and presses down. The original boards it instead. */
 #define SAVED_TEXT "JOGO SALVO"
 #define NOT_SAVED_TEXT "NAO FOI POSSIVEL SALVAR"
 typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
-static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1064, 16}};
+static const Station stations[MM_STATION_COUNT] = {
+    {ROOM_CRATERIA_1, 1153, 1064, 16}, {ROOM_CRATERIA_12, 96, 128, 16}
+};
 
 #define LATE_LINE 130 /* Of the picture, when the bar is about to be drawn: it takes up to 45, and the sprites after it 35. */
 #define HUD_WAIT_TICKS 8
@@ -699,6 +703,11 @@ static void sync_lightning(Game *g)
 }
 
 /* A sky is more than its tile map: only the one of the Landing Site has lightning and rain. */
+/* The Mellows of a room, up to twelve, share their four drawings: they stay in VRAM, after the room's tiles, and no
+   sprite sends its own. Zero when the room has none. */
+#define MELLOW_TILES 16
+static u16 mellow_tile;
+
 static bool stormy(const room_def *room) { return room->sky && !room->water; }
 
 /* The rain of the Landing Site. The original has a third layer for it, added to the picture; here it is a set of
@@ -1075,7 +1084,9 @@ static void render(Game *g)
         if (!sprite) {
             if (added) continue; /* One new sprite a frame: each costs up to a tenth of it. */
             added = TRUE;
-            sprite = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            sprite = enemy->kind == MM_ENEMY_MELLOW ?
+                SPR_addSpriteEx(definition, 0, 0, TILE_ATTR_FULL(PAL1, FALSE, FALSE, FALSE, mellow_tile), 0) :
+                SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!sprite) continue;
             SPR_setDepth(sprite, SPR_MAX_DEPTH - 3);
             SPR_setAutoAnimation(sprite, FALSE);
@@ -1088,7 +1099,10 @@ static void render(Game *g)
         }
         else if (enemy->kind == MM_ENEMY_MAW) { hflip = enemy->back > 4; vflip = enemy->back >= 3 && enemy->back <= 5; }
         if (sprite->definition != definition) SPR_setDefinition(sprite, definition);
-        SPR_setFrame(sprite, enemy_frame(enemy, art));
+        if (enemy->kind == MM_ENEMY_MELLOW) {
+            u16 frame = divu(enemy->age, MELLOW_FRAME_TICKS) & 3;
+            if (sprite->frameInd != frame) { SPR_setFrame(sprite, frame); SPR_setVRAMTileIndex(sprite, mellow_tile + frame * 4); }
+        } else SPR_setFrame(sprite, enemy_frame(enemy, art));
         /* The ice palette mirrors the room's, entry by entry; the last second blinks as a warning. */
         attributes = TILE_ATTR(ice && (enemy->frozen > 60 || (enemy->frozen & 4)) ? PAL3 : PAL1, FALSE, vflip, hflip);
         if ((sprite->attribut ^ attributes) & (TILE_ATTR_VFLIP_MASK | TILE_ATTR_HFLIP_MASK | TILE_ATTR_PALETTE_MASK)) {
@@ -1154,6 +1168,8 @@ static void render(Game *g)
                 mm_door_touched(body, door->position.x, door->position.y, door->facing))
                 prompt = DOOR_NOT_BUILT_TEXT;
         }
+        if (!prompt && g->room_index == ROOM_CRATERIA_18 && g->player.grounded && body.bottom == 160 &&
+            body.left < 144 && body.right > 112) prompt = ELEVATOR_TEXT;
         if (g->door_prompt_ticks && !--g->door_prompt_ticks) draw_message(g, NULL);
         if (prompt != g->door_prompt) {
             draw_message(g, prompt);
@@ -1294,6 +1310,13 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
                        room->enemy_spawns[i].param);
 }
 
+static bool room_has_mellows(const room_def *room)
+{
+    u16 i;
+    for (i = 0; i < room->enemy_spawn_count; ++i) if (room->enemy_spawns[i].kind == MM_ENEMY_MELLOW) return TRUE;
+    return FALSE;
+}
+
 /* Foreground tiles, then background tiles, from the start of the user VRAM. CPU transfers keep
    setup from queuing data across buffer resizing; interrupts are off around the call. */
 u16 game_room_tiles(void)
@@ -1304,7 +1327,8 @@ u16 game_room_tiles(void)
 
 bool game_room_fits_vram(const room_def *room)
 {
-    return room->tileset_fg->numTile + room->tileset_bg->numTile + (stormy(room) ? rain_tiles.numTile : 0) <= game_room_tiles();
+    return room->tileset_fg->numTile + room->tileset_bg->numTile + (stormy(room) ? rain_tiles.numTile : 0) +
+        (room_has_mellows(room) ? MELLOW_TILES : 0) <= game_room_tiles();
 }
 
 /* The full 32x64 frame of a horizontal door is foreground, including the
@@ -1485,6 +1509,14 @@ static bool load_room_maps(Game *g)
     }
     tile += g->room->tileset_fg->numTile;
     VDP_loadTileSet(g->room->tileset_bg, tile, CPU);
+    mellow_tile = 0;
+    if (room_has_mellows(g->room)) {
+        mellow_tile = TILE_USER_INDEX + game_room_tiles() - MELLOW_TILES;
+        for (i = 0; i < MELLOW_TILES / 4; ++i) {
+            const TileSet *set = mellow_sprite.animations[0]->frames[i]->tileset;
+            VDP_loadTileData(set->tiles, mellow_tile + i * 4, set->numTile, CPU);
+        }
+    }
     if (stormy(g->room)) {
         VDP_loadTileSet(&rain_tiles, tile + g->room->tileset_bg->numTile, CPU);
         start_rain(g);

@@ -5,7 +5,7 @@
 #include "worldmap.h"
 
 /* Places Samus can save at. A number is never reused: it says where the game continues. */
-enum { MM_STATION_SHIP, MM_STATION_COUNT };
+enum { MM_STATION_SHIP, MM_STATION_CRATERIA, MM_STATION_COUNT };
 
 typedef struct {
     MmProgress progress;

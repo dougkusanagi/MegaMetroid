@@ -4,6 +4,22 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 27/12/2026 — Sete salas a partir da Crateria 4
+
+O playtest notou que as portas da Crateria 4 não levavam a lugar nenhum. A do piso já levava à Crateria 11; outras quatro não tinham sala. Entraram as quatro salas vizinhas (`93D5`, `9A44`, `9879`, `990D`), a sala das bombas (`9804`) e as duas depois do grande poço (`975C`, `97B5`). Tudo sai da ROM pelo mesmo caminho da Crateria 11, no estado de uma partida nova.
+
+**Alcance.** Conferido pela colisão exportada: sem a bola, a Samus alcança as Crateria 11, 13, 17 e 18. A 12 e a 14 exigem a bola, e a 16, bombas, como no original. A Morph Ball fica em Brinstar, que ainda não existe (B47). Por isso há uma ROM de teste com os itens (`-Define '-DMM_TEST_ITEMS=1' -Name com-itens`). O smoke compilado com essa opção reprova só a verificação que exige começar sem a bola.
+
+**Estação de salvar.** ↓ dentro da cápsula grava o jogo, e CONTINUAR volta a ela. O número da estação já existia no save; o formato não mudou. O porte também recarrega energia e munição, como na nave; no original, a estação só salva. Faltam os efeitos da cápsula (B53).
+
+**Elevador.** A plataforma está no lugar, parada, e o jogo mostra `ELEVADOR EM CONSTRUCAO`.
+
+**Desempenho.** Doze Mellows na Crateria 14 perdiam de 18 a 23 quadros em 300. Cada um enviava os próprios desenhos à VRAM e fazia uma multiplicação de 32 bits por eixo. Agora os 16 tiles são carregados uma vez, junto com a sala, e o círculo do voo vem de uma tabela. Nenhum quadro se perde. Sobram 9 linhas no pior quadro da Crateria 14, 8 na 16 e 92 na 17.
+
+**Cores.** Faltam entradas nas duas paletas da sala. Os tons próximos foram unidos, e as lâmpadas vermelhas usam o rosa da barra de status. As portas cinza das salas `9804` e `975C` são azuis.
+
+O smoke atravessa cada porta nova na ida e na volta, salva na estação, confere o elevador e a câmera do fosso, e joga ao acaso em todas as salas. [Comparação](capturas/crateria-12-a-18.png). As lacunas estão em B53 a B55.
+
 ## 26/12/2026 — Crateria 11, o grande poço
 
 Sala `96BA`: 768×2304 px, ligada à `92FD` pela porta do piso. Arte, colisão e fundo (`B905`) saem da ROM por `extract_original_art.py`, que agora aceita salas com mais de um estado.

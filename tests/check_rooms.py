@@ -16,7 +16,9 @@ import export_rooms as ex  # noqa: E402
 assert ex.main(['--check']) == 0  # also run by hand: python scripts/export_rooms.py --check
 
 rooms = ex.load_all()
-assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 12)]
+assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 19)]
+assert [r['node'] for r in rooms[11:]] == ['93D5', '9A44', '9879', '9804', '990D', '975C', '97B5']
+assert [e[0] for e in rooms[13]['enemies']] == [7] * 12 and sorted(e[0] for e in rooms[15]['enemies']) == [1] * 6 + [5] * 3
 assert rooms[9]['node'] == '965B' and len(rooms[9]['spikes']) == 9 and len(rooms[9]['blocks']) == 14
 assert rooms[9]['items'] == [('energy_tank', 11, 1328, 128)]
 assert (6, 120, 40, 0) in rooms[9]['enemies']  # Ceiling Maw at (136,56), A1:89F2.
@@ -150,11 +152,12 @@ try:
     assert '{{1504, 96}, ROOM_CRATERIA_3, {24, 112}' in base['src/map_crateria_10.c']
     assert '{{1248, 96}, ROOM_CRATERIA_1, {24, 1136}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}' in base['src/map_crateria_4.c']
     assert '{{480, 864}, ROOM_CRATERIA_6, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 2}' in base['src/map_crateria_4.c']
-    assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 4  # the other 92FD doors are not built
+    assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 0
     # Through a floor door she drops from the ceiling of the next room; back up, she stands on the door.
     assert '{{352, 1232}, ROOM_CRATERIA_11, {364, 26}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_UP, 4}' in base['src/map_crateria_4.c']
     assert '{{352, 16}, ROOM_CRATERIA_4, {364, 1184}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_DOWN, 0}' in base['src/map_crateria_11.c']
-    assert base['src/map_crateria_11.c'].count('ROOM_NO_CONNECTION') == 4  # 99F9, 975C and Tourian are not built
+    assert base['src/map_crateria_11.c'].count('ROOM_NO_CONNECTION') == 3  # 99F9 and Tourian are not built
+    assert len(rooms[17]['doors']) == 1  # The elevator of 97B5 is no door.
     assert '{{0, 96}, ROOM_CRATERIA_4, {448, 880}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0}' in base['src/map_crateria_6.c']
     assert '{{736, 96}, ROOM_CRATERIA_9, {24, 112}' in base['src/map_crateria_6.c']
     assert '{{0, 96}, ROOM_CRATERIA_6, {704, 112}' in base['src/map_crateria_9.c']

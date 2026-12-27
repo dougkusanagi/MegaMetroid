@@ -265,8 +265,8 @@ saltos atravessando a emenda do fundo. CPU é o maior valor da média de oito
 quadros do SGDK; DMA é a maior fila em bytes; MISSED conta VInts além de um por
 frame. A fase faz 40 quadros de aquecimento e mede 110 quadros por salto.
 
-Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 20 cenários de 300 quadros
-(parado, andando, pulos, giros atirando, nas onze salas; lista em `profile_scenarios`, `tests/rom_smoke.c`).
+Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 24 cenários de 300 quadros
+(parado, andando, pulos, giros atirando, nas dezoito salas; lista em `profile_scenarios`, `tests/rom_smoke.c`).
 `LEFT_MIN` é a menor folga, em linhas de varredura de 224, entre o fim da lógica e o próximo VBlank
 (lida do contador V do VDP); `TIGHT` conta quadros com menos de 16 linhas; `MISSED` conta VInts perdidos.
 Os grupos `RANDOM_<n>_FRAMES/TIGHT/MISSED/WORST` jogam ao acaso em todas as salas e toleram até três quadros isolados.
