@@ -22,4 +22,4 @@ Impressões de playtest do usuário também entram aqui.
 | B36 | baixa | O comportamento do Mellow, do Rio, do Sciser e do Kihunter vem do código do original, mas ainda não foi comparado em jogo com ele | B | Disassembly público |
 | B43 | baixa | Pouca folga no quadro mais pesado de teste: pulos e tiros entre os Zoomers no fundo da Crateria 4 terminam a 6 linhas do limite. Nenhum quadro se perde | B | `PROFILE_11_LEFT_MIN` do smoke |
 | B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar | B | ADR 0010 |
-| B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram 309.832 bytes antes do alinhamento, medidos a cada compilação. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |
+| B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram 260.436 bytes antes do alinhamento, medidos a cada compilação. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |
