@@ -41,6 +41,11 @@ SKY_COLORS = {(0, 8, 8): 1, (16, 16, 0): 1, (8, 32, 24): 2, (24, 40, 24): 3, (40
 SKY_BANK = [(0, 0, 0), (0, 0, 0), (0, 1, 1), (1, 1, 1), (1, 1, 2), (2, 2, 3), (2, 2, 2), (3, 3, 3), (1, 2, 1)]
 
 
+# The dark rock in front of the sky. Cut to three bits, its relief would fall on black and pure blue; each tone
+# takes the next entry the terrain already has. Its darkest one, (0, 0, 8), stays with black.
+ROCK_COLORS = {(8, 8, 16): (0, 0, 32), (24, 24, 32): (32, 32, 32), (32, 32, 40): (32, 32, 64)}
+
+
 def build_sky():
     art = np.array(Image.open(ROOT / 'res/images/maps/crateria/original-sky-91F8.png').convert('RGB'))
     out = np.zeros(art.shape[:2], np.uint8)
@@ -70,6 +75,7 @@ def main():
         mask = cap_mask[:,::-1] if flip else cap_mask
         pixels[y:y+64,x:x+32][mask] = [53,133,186]
         sky[y:y+64,x:x+32][mask] = True
+    for color, tone in ROCK_COLORS.items(): pixels[(pixels==color).all(2)] = tone
     art = Image.fromarray(pixels)
     ship = Image.open(ROOT/'res/images/starship-original-sgdk/starship_hatch_00.png').convert('RGBA')
     art.paste(ship,(1057,1101),ship)

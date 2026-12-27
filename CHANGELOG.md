@@ -10,6 +10,10 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 22:41:00 −03:00 (America/Sao_Paulo) — Rocha escura do Landing Site
+
+**Corrigido** — A rocha escura diante do céu mostra de novo o relevo cinza das bordas e os pontos azuis do interior. [Detalhes e capturas](docs/HISTORICO.md#26122026--rocha-escura-do-landing-site). A suíte local e as oito sessões do BlastEm passaram sem perda de quadros.
+
 ## 2026-12-26 22:33:58 −03:00 (America/Sao_Paulo) — ROM para jogar
 
 **Corrigido** — A pasta Downloads recebe só a ROM de jogo na raiz. Testes e variantes vão para uma subpasta. [Detalhes](docs/HISTORICO.md#26122026--rom-para-jogar). Suíte local, oito sessões do BlastEm e comparação das duas cópias passaram.

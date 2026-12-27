@@ -9,7 +9,6 @@ Impressões de playtest do usuário também entram aqui.
 |---|---|---|---|---|
 | B47 | alta | Falta ligar o percurso inicial à Morph Ball, aos mísseis e às bombas nos locais originais. | B | Partida nova |
 | B49 | média | Conferir apoio do Zoomer nas diagonais do poço oeste. | B | Captura do playtest |
-| B50 | média | A rocha escura diante do céu perde detalhes. Comparar os tons com a ROM. | B | Captura do playtest |
 | B51 | média | Na pausa, revisar a disposição dos equipamentos, as legendas e os ícones sobre o mapa com a tela do SNES. | B | Playtest |
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
 | B45 | média | Na Crateria 10 faltam os efeitos ambientais. Conferir os tipos e a regeneração dos blocos e a travessia completa da sala. | B | Estado 9668 da ROM original |

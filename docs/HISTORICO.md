@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Rocha escura do Landing Site
+
+B50 resolvido. A rocha diante do céu usa cinco tons na referência do SNES: preto, (0,0,8), (8,8,16), (24,24,32) e (32,32,40). O corte para três bits juntava os três primeiros no preto e deixava o quarto em azul puro. O gerador agora leva (8,8,16) ao azul escuro, (24,24,32) ao cinza e (32,32,40) ao cinza azulado, entradas 5, 7 e 9 que a PAL0 já tinha. O tom (0,0,8) continua preto: o próximo nível do VDP é bem mais claro e pintaria o interior de azul. As cores ficam um pouco mais claras e saturadas que as do SNES.
+
+Só os 21.345 pixels desses três tons mudaram, com 5 tiles a mais. A suíte local, que agora confere os três tons, e as oito sessões do BlastEm passaram. [Comparação](capturas/rocha-escura-landing.png).
+
 ## 26/12/2026 — ROM para jogar
 
 O build separa as cópias de teste em `Downloads/MegaMetroid-testes` e verifica o símbolo `mm_smoke_finish` antes de copiar a ROM padrão. Após compilar os dois alvos, os hashes das cópias coincidiram com os respectivos arquivos de saída.
