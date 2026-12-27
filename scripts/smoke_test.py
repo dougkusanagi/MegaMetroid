@@ -96,7 +96,9 @@ def show_test_window(process, monitor):
 
 # Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
 PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
-         32: tuple(f'PROFILE_{i}_' for i in range(5, 11)), 64: ('SPRITES_',), 128: ()}
+         32: tuple(f'PROFILE_{i}_' for i in range(5, 11)), 64: ('SPRITES_',), 128: (),
+         256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
+         512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 20))}
 PORT = 1234
 
 
@@ -129,6 +131,7 @@ def main():
     visibility = parser.add_mutually_exclusive_group()
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
+    parser.add_argument('--part', type=int, choices=list(PARTS), help='Run a single group of checks')
     parser.add_argument('--sequential', action='store_true', help='One emulator runs every group of checks in order')
     parser.add_argument('--realtime', action='store_true', help='Run at 60 fps with audio instead of unthrottled')
     args = parser.parse_args()
@@ -143,7 +146,7 @@ def main():
             symbols[parts[2]] = parts[0]
     # Older smoke ROMs, the room variants, a visible window and realtime runs keep a single session.
     parallel = 'mm_smoke_part' in symbols and args.hidden and not args.realtime and not args.sequential
-    parts = list(PARTS) if parallel else [0]
+    parts = [args.part] if parallel and args.part else list(PARTS) if parallel else [0]
     installed = Path(args.blastem).resolve()
     jobs = [(part, PORT + i, emulator_for(installed, PORT + i, root)) for i, part in enumerate(parts)]
     # On Windows -D serves GDB on localhost. Never attach to an unrelated emulator.
@@ -157,7 +160,8 @@ def main():
             except OSError:
                 raise SystemExit(f'Port {port} already in use; close that debug session before running this test.')
     started = time.monotonic()
-    with ThreadPoolExecutor(len(jobs)) as pool:
+    # Leave half of the machine, and the first turn, to whoever is using it.
+    with ThreadPoolExecutor(min(len(jobs), 6, max(1, (os.cpu_count() or 2) // 2))) as pool:
         results = list(pool.map(lambda job: run_part(args, root, symbols, *job), jobs))
     (root / 'tests/out/smoke-gdb.log').write_text(''.join(output for _, output, _ in results))
     errors = [error for _, _, error in results if error]
@@ -180,7 +184,7 @@ def run_part(args, root, symbols, part, port, blastem):
     result = int(symbols['mm_smoke_result'], 16) & 0xFFFFFF
     began = time.monotonic()
     log_path = root / f'tests/out/blastem{"" if port == PORT else "-" + str(port)}.log'
-    flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
+    flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if hasattr(subprocess, 'CREATE_NO_WINDOW') else 0
     monitor = secondary_monitor() if not args.hidden and hasattr(subprocess, 'STARTUPINFO') else None
     if not args.hidden and not monitor:
         raise SystemExit('Visible test requires a secondary monitor; no emulator started.')
@@ -233,7 +237,7 @@ def run_part(args, root, symbols, part, port, blastem):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{perf+index*2:x}']
         if 'mm_smoke_profile' in symbols:
             profile = int(symbols['mm_smoke_profile'], 16) & 0xFFFFFF
-            for scenario in range(11):
+            for scenario in range(20):
                 for index, label in enumerate(('LEFT_MIN', 'TIGHT', 'MISSED', 'DMA')):
                     commands += ['-ex', f'printf "PROFILE_{scenario}_{label}=%d\\n", *(unsigned short*)0x{profile+(scenario*4+index)*2:x}']
         if 'mm_smoke_memory' in symbols:

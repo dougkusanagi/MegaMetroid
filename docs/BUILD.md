@@ -63,7 +63,8 @@ python scripts/smoke_test.py
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
-tudo em uma sessão, assim como `--visible` e `--realtime`. Uma verificação nova entra no grupo a que
+tudo em uma sessão, assim como `--visible` e `--realtime`. `--part N` roda um só grupo. O script abre no máximo
+metade dos processadores lógicos, até seis emuladores por vez, com prioridade abaixo do normal. Uma verificação nova entra no grupo a que
 pertence e não pode depender do estado deixado por outro grupo.
 
 O script inicia o BlastEm com `-D` e conecta ao protocolo GDB em
@@ -264,8 +265,8 @@ saltos atravessando a emenda do fundo. CPU é o maior valor da média de oito
 quadros do SGDK; DMA é a maior fila em bytes; MISSED conta VInts além de um por
 frame. A fase faz 40 quadros de aquecimento e mede 110 quadros por salto.
 
-Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 11 cenários de 300 quadros
-(parado, andando, pulos, giros atirando, nas duas salas; lista em `profile_scenarios`, `tests/rom_smoke.c`).
+Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 20 cenários de 300 quadros
+(parado, andando, pulos, giros atirando, nas dez salas; lista em `profile_scenarios`, `tests/rom_smoke.c`).
 `LEFT_MIN` é a menor folga, em linhas de varredura de 224, entre o fim da lógica e o próximo VBlank
 (lida do contador V do VDP); `TIGHT` conta quadros com menos de 16 linhas; `MISSED` conta VInts perdidos.
 Um quadro perdido em qualquer cenário reprova o smoke; a folga serve para comparar antes e depois. Um quadro NTSC
