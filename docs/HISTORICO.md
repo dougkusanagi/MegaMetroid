@@ -4,6 +4,18 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 27/12/2026 — Câmera sem trancos e Zoomer sem piscar
+
+O playtest ainda achou o jogo travado, mas os 20 cenários fixos não perdiam quadros. Um jogador aleatório, com cerca de 2.400 quadros em cada sala, perdeu 16 em 23.700 e mostrou onde.
+
+**Câmera.** O Landing Site trava a vista nas telas das duas portas da esquerda. Ao entrar nessas faixas, a câmera pulava até 176 px na vertical, os dois planos eram redesenhados por inteiro e quatro quadros se passavam. `mm_camera_ease` agora limita os dois eixos a 8 px por tick em mudanças de até uma tela; antes, só o horizontal e até 64 px. A regra própria da Crateria 7 saiu, porque a geral a cobre.
+
+**Outros picos.** Um sprite novo de inimigo por quadro. A barra de energia e o minimapa esperam até 8 quadros quando o quadro já está tarde. O traçado do canhão não testa mais o espaço que o corpo da Samus ocupa, que está sempre livre.
+
+Três sequências aleatórias diferentes depois disso: 5, 5 e 8 quadros isolados em cerca de 23.700 cada, nunca dois seguidos. Quase todos têm a Samus subindo rampas ou caindo na diagonal entre vários inimigos. O smoke ganhou dois grupos com esse jogador (`RANDOM_*`), que reprovam se um quadro atrasar mais de um VBlank ou se mais de três se perderem.
+
+**Zoomer.** Ao descer uma rampa, o passo ao longo dela afasta a caixa da superfície mais do que o empurrão recupera. O núcleo concluía que o chão tinha acabado, virava o bicho para a parede e o trazia de volta no tick seguinte, em ciclos de 3 a 4 ticks, com saltos de 8 px no desenho. Agora um segundo empurrão procura a superfície antes de virar, e o deslocamento do desenho muda no máximo 1 px por tick. O teste do núcleo percorre rampas e quinas reais da `92FD` por 24.000 ticks e reprova voltas seguidas entre chão e parede. [Comparação](capturas/zoomer-rampa-sem-piscar.png).
+
 ## 26/12/2026 — Desempenho no poço oeste
 
 O playtest achou o jogo lento. Havia duas causas. Os testes abriam oito emuladores com prioridade normal na mesma máquina; agora usam no máximo metade dos processadores, até seis, com prioridade reduzida. E o fundo da `92FD` perdia quadros de verdade: a sala não tinha cenário de desempenho. O smoke ganhou nove cenários (11 a 19), que cobrem as salas 92FD em diante.

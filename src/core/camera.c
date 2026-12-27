@@ -23,11 +23,17 @@ MmCamera mm_camera(int x, int y, int width, int height, MmRect bounds)
     return c;
 }
 /* Entering a zone with other limits, the view slides to its place instead of jumping. */
+static int ease(int from, int to)
+{
+    int moved = to - from;
+    if (moved > MM_CAMERA_STEP && moved <= MM_CAMERA_SLIDE) return from + MM_CAMERA_STEP;
+    if (moved < -MM_CAMERA_STEP && moved >= -MM_CAMERA_SLIDE) return from - MM_CAMERA_STEP;
+    return to;
+}
 MmCamera mm_camera_ease(MmCamera from, MmCamera to)
 {
-    int moved = to.x - from.x;
-    if (moved > MM_CAMERA_STEP && moved <= MM_CAMERA_SLIDE) to.x = from.x + MM_CAMERA_STEP;
-    else if (moved < -MM_CAMERA_STEP && moved >= -MM_CAMERA_SLIDE) to.x = from.x - MM_CAMERA_STEP;
+    to.x = ease(from.x, to.x);
+    to.y = ease(from.y, to.y);
     return to;
 }
 MmRect mm_camera_bounds(int x, int y, MmRect fallback, const MmCameraZone *zones, int count)

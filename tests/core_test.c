@@ -459,7 +459,11 @@ static void camera_and_input(void) {
     /* Limits that change slide the view; a Samus put somewhere else takes it along at once. */
     { MmCamera a = {712, 90}, b = {768, 95}; int n;
       for (n = 0; a.x != b.x; ++n) { a = mm_camera_ease(a, b); assert(a.y == 95 && a.x <= b.x); }
-      assert(n == 7 && mm_camera_ease(b, (MmCamera){712, 0}).x == 760 && mm_camera_ease(b, (MmCamera){600, 0}).x == 600); }
+      assert(n == 7 && mm_camera_ease(b, (MmCamera){712, 95}).x == 760 && mm_camera_ease(b, (MmCamera){500, 95}).x == 500);
+      /* The same up and down: the screens of the left doors of the Landing Site are 176 px from where she comes in. */
+      a = (MmCamera){200, 848}; b = (MmCamera){200, 1024};
+      for (n = 0; a.y != b.y; ++n) { a = mm_camera_ease(a, b); assert(a.x == 200 && a.y <= b.y); }
+      assert(n == 22 && mm_camera_ease(b, (MmCamera){200, 848}).y == 1016); }
     in=mm_input(&s,7,1,2,4); assert(in.axis==0 && in.jump_pressed);
     in=mm_input(&s,6,1,2,4); assert(in.axis==1 && !in.jump_pressed);
     in=mm_input(&s,1,1,2,4); assert(in.axis==-1 && !in.jump_pressed);
@@ -1452,6 +1456,8 @@ static void cannon_trace_matches_formula(void) {
     for (kind = 0; kind < 6; ++kind)
         for (ty = 10; ty < 20; ++ty)
             for (tx = 28; tx < 38; ++tx) {
+                /* Nothing solid is ever inside the body: the trace does not look there. */
+                if (tx * 8 < 272 && tx * 8 + 8 > 248 && ty * 8 < 136 && ty * 8 + (kinds[kind] < 0 ? 24 : 8) > 108) continue;
                 reset();
                 world.solids = 0; world.solid_count = 0;
                 if (kinds[kind] >= 0) tiles[ty * 64 + tx] = (unsigned char)kinds[kind];
@@ -2611,12 +2617,6 @@ static void enemy_crawler(void) {
         }
         assert(mm_pixel(e->x) == (j ? 100 : 240) && mm_pixel(e->y) == (j ? 64 : 112));
     }
-    puts("PASS Zoomer: goes around rooms and blocks, climbs ramps and falls when nothing holds it");
-}
-/* Etapa 5.2: Skree hangs until Samus is within 48 px of its column, winds up, dives and burrows. */
-static void enemy_skree(void) {
-    MmEnemyPool pool;
-    MmEnemy *e = &pool.enemies[0];
     /* The slopes and corners of the west shaft: it never takes a wall for a few ticks and comes back, nor jumps. */
     {
         static const short from[4][3] = {{1168, 56, 6}, {1047, 128, 7}, {288, 1072, 12}, {448, 624, 7}};
@@ -2637,6 +2637,12 @@ static void enemy_skree(void) {
             assert(e->state == MM_ENEMY_STATE_IDLE);
         }
     }
+    puts("PASS Zoomer: goes around rooms and blocks, climbs ramps and falls when nothing holds it");
+}
+/* Etapa 5.2: Skree hangs until Samus is within 48 px of its column, winds up, dives and burrows. */
+static void enemy_skree(void) {
+    MmEnemyPool pool;
+    MmEnemy *e = &pool.enemies[0];
     MmBody player;
     int i, y;
     enemy_values(MM_ENEMY_SKREE, 15, 10, 16, 24);

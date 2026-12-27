@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-27 00:10:00 −03:00 (America/Sao_Paulo) — Câmera sem trancos e bichos sem piscar
+
+**Corrigido** — A tela não congela mais no lado esquerdo do Landing Site. A câmera pulava até 176 pixels de uma vez perto das duas portas e o jogo parava por quatro quadros. Agora ela desliza. O mesmo vale para os poços da Crateria 4.
+
+**Corrigido** — O Zoomer não pisca mais ao descer rampas: ele alternava entre o chão e a parede a cada três ou quatro quadros.
+
+**Melhorado** — Menos picos de processamento ao atirar perto de paredes, quando inimigos entram na tela e quando a barra de energia muda.
+
+**Adicionado** — O teste da ROM também joga ao acaso nas dez salas e reprova trancos que os cenários fixos não alcançam.
+
+A suíte local e as treze sessões do BlastEm passaram. [Detalhes e captura](docs/HISTORICO.md#27122026--câmera-sem-trancos-e-zoomer-sem-piscar).
+
 ## 2026-12-26 23:35:00 −03:00 (America/Sao_Paulo) — Desempenho no poço oeste e ajustes do playtest
 
 **Melhorado** — O poço oeste de Crateria roda sem perder quadros. No teste mais pesado, com pulos e tiros entre os Zoomers, eram 10 quadros perdidos em 300. As demais salas ganharam folga.

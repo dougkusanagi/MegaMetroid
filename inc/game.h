@@ -126,6 +126,7 @@ typedef struct {
     const MmWorldNode *map_node; /* The room on the region map; NULL if it is not there. */
     int map_column, map_row; /* Cell on the mini-map's centre. */
     bool map_blink;
+    u16 hud_wait; /* Frames the status bar has been left for later. */
     u16 hud_tile; /* VRAM index of the first status bar tile, just below the sprite tiles. */
     Sprite *door_sprites[MM_ROOM_MAX_DOORS]; /* Full transparent door art; NULL for doors the room does not have. */
     MmDoorLock door_locks[MM_ROOM_MAX_DOORS];

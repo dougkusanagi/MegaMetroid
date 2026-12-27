@@ -137,9 +137,9 @@ static void apply_cycle(MmWeapon *w)
    larger of |ex| and |ey|. Step k tests the beam at bx + ex * k / steps (rounded toward zero), and
    likewise for y. Each coordinate is kept as quotient and remainder, so no step needs a software
    32-bit multiply or divide on the 68000 (about 8 scanlines each). A blocked rectangle stays
-   blocked when it grows, so a trace whose whole box is free has no blocked step. */
+   blocked when it grows, so a trace whose whole box is free has no blocked step; and body, where Samus is, is free. */
 #define TRACE_RUN 6
-static int cannon_trace(const MmWorld *w, int bx, int by, int ex, int ey, int steps, int *hit_x, int *hit_y)
+static int cannon_trace(const MmWorld *w, MmRect body, int bx, int by, int ex, int ey, int steps, int *hit_x, int *hit_y)
 {
     short ax = ex < 0 ? -ex : ex, ay = ey < 0 ? -ey : ey;
     short qx = 0, qy = 0, rx = 0, ry = 0, step;
@@ -157,7 +157,8 @@ static int cannon_trace(const MmWorld *w, int bx, int by, int ex, int ey, int st
         to_x = bx + (ex < 0 ? -to_qx : to_qx); to_y = by + (ey < 0 ? -to_qy : to_qy);
         box = (MmRect){(x < to_x ? x : to_x) - MM_BEAM_RADIUS, (y < to_y ? y : to_y) - MM_BEAM_RADIUS,
                        (x > to_x ? x : to_x) + MM_BEAM_RADIUS, (y > to_y ? y : to_y) + MM_BEAM_RADIUS};
-        if (mm_rect_blocked(w, box)) for (k = n; k > 0; --k) {
+        if ((box.left < body.left || box.right > body.right || box.top < body.top || box.bottom > body.bottom) &&
+            mm_rect_blocked(w, box)) for (k = n; k > 0; --k) {
             rx += ax; if (rx >= steps) { rx -= steps; ++qx; }
             ry += ay; if (ry >= steps) { ry -= steps; ++qy; }
             x = bx + (ex < 0 ? -qx : qx);
@@ -206,6 +207,7 @@ void mm_weapon_tick(MmWeapon *w, const MmWorld *world, const MmBody *player,
 {
     int i, kind, beam = 0, charging, release;
     MmBeam *b;
+    MmRect body; /* Without the feet: slopes come into them. */
     w->fired = 0;
     if (w->cooldown) --w->cooldown;
     if (!input.shoot_held || input.shoot_pressed) w->repeating = 0;
@@ -239,9 +241,10 @@ void mm_weapon_tick(MmWeapon *w, const MmWorld *world, const MmBody *player,
         speed = kind != MM_WEAPON_BEAM ? MM_SHOT_START_SPEED :
                 dx && dy ? MM_BEAM_DIAGONAL_SPEED : MM_BEAM_SPEED;
         b->active = 1;
+        body = (MmRect){px + player->hitbox.left, py + player->hitbox.top, px + player->hitbox.right, py + player->hitbox.bottom - 12};
         /* Trace from the body centre to the muzzle; never spawn beyond a wall. */
         if (!(w->upgrades & MM_BEAM_WAVE && kind == MM_WEAPON_BEAM) &&
-            cannon_trace(world, px + CANNON_BASE_X, py + CANNON_BASE_Y, ex, ey, steps, &hit_x, &hit_y))
+            cannon_trace(world, body, px + CANNON_BASE_X, py + CANNON_BASE_Y, ex, ey, steps, &hit_x, &hit_y))
             impact(b, hit_x, hit_y);
         b->x = x * MM_UNIT; b->y = y * MM_UNIT;
         b->vx = dx * speed; b->vy = dy * speed;

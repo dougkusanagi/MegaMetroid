@@ -23,6 +23,14 @@ static void update(Game *g, MmInput input)
 }
 #define game_update update
 
+/* Puts Samus somewhere. The view slides to a place on the same screen; to another one it goes with her, as in a new room. */
+static void place(Game *g, int x, int y)
+{
+    int dx = mm_pixel(g->player.x) - x, dy = mm_pixel(g->player.y) - y;
+    if (dx < -64 || dx > 64 || dy < -64 || dy > 64) g->sky_row = -1;
+    mm_samus_init(&g->player, x, y);
+}
+
 #ifndef MM_SMOKE_ROOM
 #define MM_SMOKE_ROOM ROOM_CRATERIA_1
 #endif
@@ -142,7 +150,7 @@ static int jump_performance(Game *g)
     for (i = 0; i < 10; ++i) mm_smoke_perf[i] = 0;
     for (spin = 0; spin < 2; ++spin) {
         int start_y, min_y, saw_spin = 0;
-        mm_samus_init(&g->player, 1493, 1176);
+        place(g, 1493, 1176);
         mm_weapon_init(&g->weapon);
         for (frame = 0; frame < 40; ++frame) {
             game_update(g, (MmInput){.axis = spin && frame >= 32 ? 1 : 0});
@@ -183,7 +191,7 @@ static int spin_alternate(Game *g)
     int p, frame, failed = 0;
     for (p = 0; p < 2; ++p) {
         int period = periods[p], saw_spin = 0, landed = 0, max_frame = 0;
-        mm_samus_init(&g->player, 256, 1176);
+        place(g, 256, 1176);
         mm_weapon_init(&g->weapon);
         for (frame = 0; frame < 20; ++frame) {
             game_update(g, (MmInput){.axis = 1});
@@ -267,7 +275,7 @@ static int frame_profile(Game *g, int first, int end)
         volatile u16 *out = mm_smoke_profile[s];
         u16 left_min = 0xFFFF, tight = 0, missed = 0, dma_max = 0;
         if (g->room_index != sc->room) game_change_room(g, sc->room, (Vect2D_s16){sc->x, sc->y}, -1);
-        mm_samus_init(&g->player, sc->x, sc->y);
+        place(g, sc->x, sc->y);
         g->shaft_open = sc->y > 224;
         mm_weapon_init(&g->weapon);
         mm_health_init(&g->health);
@@ -301,6 +309,87 @@ static int frame_profile(Game *g, int first, int end)
     g->player = saved_player;
     mm_weapon_init(&g->weapon);
     return lost;
+}
+
+/* Someone playing with no plan: walks, runs, jumps, aims and shoots at random, dropped every four seconds next to
+   an enemy or anywhere else. It finds the frames that scenarios chosen by hand do not. Always the same for a build. */
+#define RANDOM_FRAMES 720
+#define RANDOM_MISSED 3 /* Single frames that may be late in a group, about one in a minute of play. */
+volatile u16 mm_smoke_random[2][4]; /* Of each group: frames, frames running out, frames missed, most of them in a row. */
+static u16 random_seed;
+
+static u16 random_next(void)
+{
+    random_seed = (random_seed >> 1) ^ (-(random_seed & 1) & 0xB400);
+    return random_seed;
+}
+
+static void random_place(Game *g)
+{
+    int tries, x, y;
+    for (tries = 0; tries < 30; ++tries) {
+        if (g->enemies.count && (random_next() & 3)) {
+            const MmEnemy *e = &g->enemies.enemies[random_next() % (u16)g->enemies.count];
+            x = mm_pixel(e->x) + (random_next() & 127) - 84;
+            y = mm_pixel(e->y) - (random_next() & 63);
+        } else {
+            x = random_next() % (u16)(g->room->map_width - 48);
+            y = random_next() % (u16)(g->room->map_height - 64);
+        }
+        if (x < 40 || y < 16 || x > g->room->map_width - 88 || y > g->room->map_height - 64) continue;
+        place(g, x, y);
+        if (!mm_blocked(&g->world, &g->player, x, y)) break;
+    }
+    g->sky_row = -1;
+    g->shaft_open = g->player.y > 224 * MM_UNIT;
+}
+
+static int random_play(Game *g, int first, int end, volatile u16 *out)
+{
+    int room;
+    random_seed = 0xACE1;
+    for (room = first; room < end; ++room) {
+        MmInput input = {0};
+        u16 frame, hold = 0, jump = 0, shoot = 0, skip = 0;
+        if (g->room_index != room && !game_change_room(g, room, room_get(room)->player_initial_pos, -1)) return 1;
+        for (frame = 0; frame < RANDOM_FRAMES; ++frame) {
+            u32 start;
+            u16 left, missed;
+            if (frame % 240 == 0) { random_place(g); skip = 3; }
+            if (!hold) {
+                u16 pick = random_next();
+                hold = 10 + (random_next() & 63);
+                input.axis = (pick & 7) < 4 ? 1 : (pick & 7) < 7 ? -1 : 0;
+                input.run_held = pick >> 3 & 1;
+                shoot = pick >> 4 & 3;
+                input.aim_y = (pick >> 6 & 7) == 0 ? -1 : (pick >> 6 & 7) == 1;
+                input.aim_diagonal = (pick >> 9 & 7) == 0 ? 1 : (pick >> 9 & 7) == 1 ? -1 : 0;
+            }
+            --hold;
+            input.jump_pressed = 0;
+            if (jump) --jump;
+            else if (g->player.grounded && !(random_next() & 15)) { jump = 8 + (random_next() & 31); input.jump_pressed = 1; }
+            input.jump_held = jump != 0;
+            input.shoot_pressed = shoot && frame % 9 == 0;
+            input.shoot_held = shoot == 1 ? frame % 9 < 4 : shoot != 0;
+            if (g->health.energy < 60) g->health.energy = g->health.energy_max;
+            start = vtimer;
+            game_update(g, input);
+            left = scanlines_left();
+            SYS_doVBlankProcess();
+            if (g->room_index != room) { /* Through a door: the fade is no frame of play. */
+                if (!game_change_room(g, room, room_get(room)->player_initial_pos, -1)) return 1;
+                skip = 3;
+            }
+            if (skip) { --skip; continue; }
+            missed = vtimer - start - 1;
+            ++out[0];
+            if (missed || left < MM_PROFILE_TIGHT) ++out[1];
+            out[2] += missed;
+            if (missed > out[3]) out[3] = missed;
+        }
+    }
+    return out[2] > RANDOM_MISSED || out[3] > 1;
 }
 
 /* VRAM from first_tile on holds exactly the tiles of set (read back through the VDP). */
@@ -476,7 +565,7 @@ static int room_transitions(Game *g)
     for (i = 0; i < ROOM_COUNT; ++i) if (!game_room_fits_vram(room_get(i))) failed |= 32;
     /* The west door of the Landing Site leads to the 92B3 corridor: shut, its cap stops Samus
        before the strip; one beam opens it, then she crosses to the paired door's spawn. */
-    mm_samus_init(&g->player, 40, 624);
+    place(g, 40, 624);
     idle(g, 40);
     cap = mm_door_cap(0, 608, ROOM_DOOR_FACING_RIGHT);
     for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
@@ -504,7 +593,7 @@ static int room_transitions(Game *g)
     if (!reopen(g, 1, 1) || walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (px != 24 || py != 624) failed |= 2;
-    mm_samus_init(&g->player, 2210, 368);
+    place(g, 2210, 368);
     idle(g, 30);
     free_start = MEM_getFree();
     mm_smoke_memory[3] = free_start;
@@ -547,7 +636,7 @@ static int room_transitions(Game *g)
     }
     /* Lower west door: the route to the 92FD shaft. Shut, its cap stops Samus;
        a beam opens it and she crosses to the paired door's spawn. */
-    mm_samus_init(&g->player, 40, 1136);
+    place(g, 40, 1136);
     idle(g, 40);
     cap = mm_door_cap(0, 1120, ROOM_DOOR_FACING_RIGHT);
     for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
@@ -567,12 +656,12 @@ static int room_transitions(Game *g)
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (px != 24 || py != 1136) failed |= 2;
     /* The floor under the tower is full of bomb blocks, as in the original: walking stops there. */
-    mm_samus_init(&g->player, 1600, 1184);
+    place(g, 1600, 1184);
     idle(g, 30);
     for (i = 0; i < 120; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     if (mm_pixel(g->player.x) + g->player.hitbox.right != 1696) failed |= 4096;
     /* Past them, along the floor to the lower east door (3), which now connects to Crateria 5 (95D4). */
-    mm_samus_init(&g->player, 1900, 1184);
+    place(g, 1900, 1184);
     idle(g, 30);
     for (i = 0; i < 300; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     cap = mm_door_cap(2272, 1120, ROOM_DOOR_FACING_LEFT);
@@ -599,7 +688,7 @@ static int room_transitions(Game *g)
     for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
     /* The 2x2 shot block in the floor: it holds Samus until a beam from a jump, aimed down, breaks it.
        She then falls into the shaft and lands on its first platform. */
-    mm_samus_init(&g->player, 364, 150);
+    place(g, 364, 150);
     idle(g, 40);
     if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 208) failed |= 4096;
     if (g->camera.y || g->shaft_open) failed |= 4096;
@@ -616,7 +705,7 @@ static int room_transitions(Game *g)
     if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 320) failed |= 4096;
     if (!g->shaft_open || g->camera.x != 256 || g->camera.y <= 0) failed |= 4096;
     /* The floor door (2) closes the bottom of the shaft; open, it leads to a room (962A) not built yet. */
-    mm_samus_init(&g->player, 364, 660);
+    place(g, 364, 660);
     idle(g, 40);
     cap = mm_door_cap(352, 720, ROOM_DOOR_FACING_UP);
     if (g->door_locks[2].state != MM_DOOR_CLOSED || !g->player.grounded ||
@@ -633,7 +722,7 @@ static int room_transitions(Game *g)
         strcmp(g->door_prompt, "SALA AINDA EM CONSTRUCAO") ||
         mm_pixel(g->player.y) + g->player.hitbox.bottom > g->room->map_height) failed |= 8192;
     /* Its east door (1) leads to Crateria 8 (95FF). */
-    mm_samus_init(&g->player, 690, 112);
+    place(g, 690, 112);
     idle(g, 40);
     if (shoot_door(g, 1) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
@@ -643,7 +732,7 @@ static int room_transitions(Game *g)
     if (!room_loaded(g) || mm_pixel(g->player.x) != 24 || !g->player.grounded ||
         g->door_locks[0].state != MM_DOOR_CLOSED || !g->item_sprites[0]) failed |= 4096;
     /* Onto the pillar: the missile tank, collected once. */
-    mm_samus_init(&g->player, 224, 100);
+    place(g, 224, 100);
     idle(g, 60);
     if (!mm_item_collected(&g->progress, 10) || g->item_sprites[0]) failed |= 8192;
     { /* Off the pillar and down through the water to the bottom of the pit, without losing a frame. */
@@ -676,7 +765,7 @@ static int room_transitions(Game *g)
         }
     }
     /* The room beyond the east door (93FE) is not built. Enter and leave the strip: draw and clear the text. */
-    mm_samus_init(&g->player, 430, 112);
+    place(g, 430, 112);
     idle(g, 40);
     if (shoot_door(g, 1) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
@@ -700,7 +789,7 @@ static int room_transitions(Game *g)
         if (!game_change_room(g, trip ? ROOM_CRATERIA_7 : ROOM_CRATERIA_6, room->player_initial_pos, -1) ||
             g->enemies.count != 4 || g->world.water || !same_palette(20, room->palette_fg->data, FALSE) ||
             !same_palette(200, room->palette_fg->data, FALSE)) return failed | 16384;
-        mm_samus_init(&g->player, trip ? 220 : 300, trip ? 140 : 110);
+        place(g, trip ? 220 : 300, trip ? 140 : 110);
         for (i = 0; i < 300; ++i) {
             u32 start = vtimer;
             g->health.energy = 99;
@@ -711,7 +800,7 @@ static int room_transitions(Game *g)
         for (i = 0; i < g->enemies.count; ++i) if (g->enemy_sprites[i]) ++drawn;
         if (missed || !drawn) failed |= 16384;
         /* Identical walk in the dry shaft (6) and on the wet floor (7). */
-        mm_samus_init(&g->player, room->player_initial_pos.x, room->player_initial_pos.y);
+        place(g, room->player_initial_pos.x, room->player_initial_pos.y);
         idle(g, 45);
         {
             int steps = 0, k;
@@ -775,12 +864,12 @@ static void room_video(Game *g)
     MmDoorLock saved_locks[MM_ROOM_MAX_DOORS];
     memcpy(saved_locks, g->door_locks, sizeof saved_locks);
     for (scene = 0; scene < 11; ++scene) {
-        mm_samus_init(&g->player, views[scene][0] + 108, views[scene][1] + 84);
+        place(g, views[scene][0] + 108, views[scene][1] + 84);
         if ((scene >= 6 && scene < 8) || scene >= 9) {
             int door = 3;
             g->door_locks[door].state = MM_DOOR_OPEN;
             g->door_locks[door].ticks = 0;
-            mm_samus_init(&g->player, 2270, 1136);
+            place(g, 2270, 1136);
             g->player.facing_left = scene >= 9;
         }
         if (scene == 8) {
@@ -869,7 +958,7 @@ static int wall_jump_animation(Game *g)
         for (y = 0; y < 30; ++y) tiles[y * 64 + wall] = 0;
         memset(tiles + 30 * 64, 0, 64 * 2);
         g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
-        mm_samus_init(&g->player, side ? 359 : 121, 144);
+        place(g, side ? 359 : 121, 144);
         g->player.spin_jumping = 1; g->player.pose = MM_POSE_SPIN;
         mm_weapon_init(&g->weapon);
         for (frame = 0; frame < (int)(sizeof reference_wall_frames / sizeof *reference_wall_frames); ++frame) {
@@ -909,7 +998,7 @@ static int shooting_landings(Game *g)
     memset(tiles + 30 * 64, 0, 64 * 2);
     g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
     for (side = 0; side < 2; ++side) {
-        mm_samus_init(&g->player, 200, 180);
+        place(g, 200, 180);
         g->player.facing_left = side;
         g->player.pose = MM_POSE_FALL; g->player.falling = 1;
         mm_weapon_init(&g->weapon);
@@ -952,7 +1041,7 @@ static int moonwalk(Game *g)
     g->enemies.count = 0;
     for (side = 0; side < 2; ++side) {
         int direction = side ? 1 : -1;
-        mm_samus_init(&g->player, 200, 192);
+        place(g, 200, 192);
         mm_weapon_init(&g->weapon);
         game_update(g, (MmInput){0}); SYS_doVBlankProcess();
         g->player.facing_left = side;
@@ -1155,7 +1244,7 @@ static int missile_weapon(Game *g)
     if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
     SYS_doVBlankProcess();
     mm_weapon_init(&g->weapon);
-    mm_samus_init(&g->player, 80, 1136);
+    place(g, 80, 1136);
     idle(g, 30);
     g->player.facing_left = TRUE;
     g->player.turn_pose_ticks = 0;
@@ -1327,7 +1416,7 @@ static int sky_follows(Game *g)
     if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
     for (frame = 0; frame < 320; ++frame) {
         int y = frame < 160 ? 1064 - frame * 6 : 104 + (frame - 160) * 6;
-        mm_samus_init(&g->player, 1000, y);
+        place(g, 1000, y);
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
         if (frame % 20) continue;
@@ -1336,7 +1425,7 @@ static int sky_follows(Game *g)
                 if (vram_word(VDP_getBGBAddress() + ((row & 31) * 64 + i) * 2) !=
                     (u16)(base + room_crateria_1.sky->tilemap[row * 32 + (i & 31)])) failed = 1;
     }
-    mm_samus_init(&g->player, 1133, 1064);
+    place(g, 1133, 1064);
     idle(g, 2);
     drift = vram_word(VDP_getHScrollTableAddress() + (1040 - g->camera.y) * 4 + 2); /* A slow band. */
     idle(g, 64);
@@ -1364,8 +1453,8 @@ static int cave_enemies(Game *g)
         for (i = 0; i < g->enemies.count; ++i) {
             const MmEnemy *e = &g->enemies.enemies[i];
             mm_health_init(&g->health);
-            mm_samus_init(&g->player, mm_pixel(e->x) + (e->x > 1000 * MM_UNIT ? -80 : 60), mm_pixel(e->y) - 20);
-            for (frame = 0; frame < 6; ++frame) { game_update(g, (MmInput){0}); count_sprites(); SYS_doVBlankProcess(); }
+            place(g, mm_pixel(e->x) + (e->x > 1000 * MM_UNIT ? -80 : 60), mm_pixel(e->y) - 20);
+            for (frame = 0; frame < 16; ++frame) { game_update(g, (MmInput){0}); count_sprites(); SYS_doVBlankProcess(); }
             if (!enemy_in_view(g, i)) failed = 1;
             for (j = 0; j < g->enemies.count; ++j) {
                 if (enemy_in_view(g, j)) { if (!enemy_drawn(g, j)) failed = 1; else kinds |= 1 << g->enemies.enemies[j].kind; }
@@ -1383,7 +1472,7 @@ static int cave_enemies(Game *g)
 static int maw_attack(Game *g)
 {
     MmEnemy *e;
-    int frame, i, k, failed = 0, held = 0, walked = 0, shots = 0, released = 0;
+    int frame, i, k, failed = 0, held = 0, walked = 0, shots = 0, released = 0, shown = 0;
     if (!game_change_room(g, ROOM_CRATERIA_3, (Vect2D_s16){0x1F8 + 40, 0x38 + 30}, -1)) return 1;
     for (k = 0; k < g->enemies.count; ++k) if (g->enemies.enemies[k].home_x == (0x1F8 - 16) * MM_UNIT) break;
     e = &g->enemies.enemies[k];
@@ -1391,7 +1480,7 @@ static int maw_attack(Game *g)
     for (i = 0; i < 3; ++i) g->enemies.enemies[i].active = 0; /* The Wavers. */
     mm_health_init(&g->health);
     for (frame = 0; frame < 300; ++frame) {
-        if (!held) mm_samus_init(&g->player, 0x1F8 + 40, 0x38 + 30);
+        if (!held) place(g, 0x1F8 + 40, 0x38 + 30);
         game_update(g, (MmInput){.axis = 1, .shoot_pressed = frame % 20 == 0, .shoot_held = frame % 20 == 0});
         count_sprites();
         if (g->held) {
@@ -1399,7 +1488,7 @@ static int maw_attack(Game *g)
             if (mm_pixel(g->player.x) > 0x1F8 + 80) ++walked;
             for (i = 0; i < MM_BEAM_COUNT; ++i) shots |= g->weapon.beams[i].active;
         } else if (held) released = 1;
-        if (enemy_in_view(g, k)) {
+        if (enemy_in_view(g, k) && ++shown > 12) { /* Its sprites come one a frame. */
             if (!enemy_drawn(g, k)) failed = 1;
             for (i = 0; i < MAW_PARTS; ++i) if (!g->maw_sprites[2 * MAW_PARTS + i]) failed = 1;
         }
@@ -1424,12 +1513,12 @@ static int alcoon_attack(Game *g)
     for (frame = 0; frame < 400; ++frame) {
         if (!hurt && g->health.energy < 99) hurt = g->health.energy == 99 - MM_FIREBALL_DAMAGE ? 1 : -1;
         mm_health_init(&g->health);
-        mm_samus_init(&g->player, 58, 112);
+        place(g, 58, 112);
         game_update(g, (MmInput){0});
         count_sprites();
         states |= 1 << e->state;
         /* The second one is too far to notice her. */
-        if (!enemy_drawn(g, 0) || g->enemies.enemies[1].state != MM_ALCOON_WAIT || g->enemy_sprites[1]) failed = 1;
+        if ((frame && !enemy_drawn(g, 0)) || g->enemies.enemies[1].state != MM_ALCOON_WAIT || g->enemy_sprites[1]) failed = 1;
         for (i = 0; i < MM_FIREBALL_MAX; ++i) {
             const MmFireball *f = &g->enemies.fireballs[i];
             const Sprite *s = g->fireball_sprites[i];
@@ -1459,7 +1548,7 @@ static int enemy_walker(Game *g)
     for (i = 0; i < 32; ++i) tiles[12 * 32 + i] = 0;
     for (i = 9; i < 12; ++i) tiles[i * 32 + 24] = 0;
     g->world = (MmWorld){tiles, 32, 16, 0, 0, NULL, 0};
-    mm_samus_init(&g->player, 100, 48);
+    place(g, 100, 48);
     mm_weapon_init(&g->weapon);
     mm_enemy_pool_init(&g->enemies);
     idle(g, 1); /* The camera reaches the fixture, so the walker is on screen from its first tick. */
@@ -1590,7 +1679,7 @@ static int contact_damage(Game *g)
     if (i < 0) return 16;
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
-    mm_samus_init(&g->player, 256, 1176);
+    place(g, 256, 1176);
     idle(g, 40);
     if (!g->player.grounded) failed |= 16;
     e = &g->enemies.enemies[i];
@@ -1647,7 +1736,7 @@ static int contact_damage(Game *g)
        happens early, inside the idle. */
     g->health.energy = 4; g->health.invulnerable = 0; g->health.stun = 0;
     e->active = 0;
-    mm_samus_init(&g->player, 256, 1176);
+    place(g, 256, 1176);
     idle(g, 40);
     if (!g->player.grounded) failed |= 16;
     e->active = 1; e->damage = 5; e->health = 15;
@@ -1674,7 +1763,7 @@ static int spikes(Game *g)
     for (i = 0; i < 2; ++i) {
         const MmRect *spike = &g->room->spikes[0];
         mm_health_init(&g->health);
-        mm_samus_init(&g->player, (spike->left + spike->right) / 2 - 20 - (i ? 0 : 40), spike->bottom + 4 - g->player.hitbox.top);
+        place(g, (spike->left + spike->right) / 2 - 20 - (i ? 0 : 40), spike->bottom + 4 - g->player.hitbox.top);
         g->player.vy = -4 * MM_UNIT;
         for (frame = 0; frame < 8 && g->health.energy == 99; ++frame) { game_update(g, (MmInput){.jump_held = 1}); SYS_doVBlankProcess(); }
         if (g->health.energy != (i ? 99 - MM_SPIKE_DAMAGE : 99)) failed = 1;
@@ -1697,7 +1786,7 @@ static int item_pickups(Game *g)
         Sprite *sprite = g->item_sprites[i];
         u16 abilities = g->progress.abilities;
         if (!sprite || sprite->definition != &items_sprite || sprite->animInd != item->kind) failed = 1;
-        mm_samus_init(&g->player, item->x - 12, item->y - 32);
+        place(g, item->x - 12, item->y - 32);
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
         if (g->item_sprites[i] || !mm_item_collected(&g->progress, item->flag) ||
@@ -1841,7 +1930,7 @@ static int beam_upgrades(Game *g)
     /* A frozen Ripper under her feet carries Samus, harmless and blue; thawed, it lets her fall. */
     e = only_enemy(g, MM_ENEMY_RIPPER);
     e->active = 1; e->hitbox = (MmRect){0, 0, 16, 8}; e->damage = 5; e->health = 200; e->vx = e->vy = 0;
-    mm_samus_init(&g->player, 288, 80);
+    place(g, 288, 80);
     e->x = 300 * MM_UNIT; e->y = 132 * MM_UNIT; e->frozen = 90;
     idle(g, 20);
     if (!g->player.grounded || mm_pixel(g->player.y) + g->player.hitbox.bottom != 132 || g->health.energy != 99) failed |= 8;
@@ -1885,7 +1974,7 @@ static int spin_upgrades(Game *g)
     game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1}); SYS_doVBlankProcess(); idle(g, 20);
     if ((g->animation & ~1) != PLAYER_ANIM_CROUCH_LOW_HEALTH_R) failed = 1;
     mm_health_init(&g->health);
-    mm_samus_init(&g->player, 288, 112); idle(g, 30);
+    place(g, 288, 112); idle(g, 30);
     mm_health_hit(&g->health, &g->player, 5, 1); idle(g, 2);
     if ((g->animation & ~1) != PLAYER_ANIM_KNOCKBACK_R) failed = 1;
     idle(g, 100);
@@ -2074,8 +2163,8 @@ static int bomb_blocks(Game *g)
     }
     if (!g->broken_blocks[4] || plane_a_tile(31, 19)) failed = 1;
     /* Far away and back: the map redraws those columns through its callback. */
-    mm_samus_init(&g->player, 1100, 112); idle(g, 4);
-    mm_samus_init(&g->player, 288, 112); idle(g, 4);
+    place(g, 1100, 112); idle(g, 4);
+    place(g, 288, 112); idle(g, 4);
     if (plane_a_tile(33, 19) || plane_a_tile(31, 19)) failed = 1;
     if (!game_change_room(g, ROOM_CRATERIA_4, spawn, -1) || g->broken_blocks[5] || !plane_a_tile(33, 19)) failed = 1;
     /* The door in the floor shows its own art, open or shut. */
@@ -2117,6 +2206,7 @@ static void count_sprites(void)
 /* Every room, walking and shooting from its entrance: the H32 picture holds 64 sprites, 16 a line. */
 static int sprite_budget(Game *g)
 {
+    static u8 unseen[MM_ENEMY_MAX]; /* Sprites come one a frame. */
     int room, frame, i, failed = 0;
     mm_smoke_sprites[2] = 0xFFFF;
     for (room = 0; room < ROOM_COUNT; ++room) {
@@ -2124,7 +2214,10 @@ static int sprite_budget(Game *g)
         for (frame = 0; frame < 120; ++frame) {
             game_update(g, (MmInput){.axis = frame < 60 ? -1 : 1, .shoot_held = 1, .shoot_pressed = frame % 10 == 0});
             count_sprites();
-            for (i = 0; i < g->enemies.count; ++i) if (enemy_in_view(g, i) && !g->enemy_sprites[i]) failed = 1;
+            for (i = 0; i < g->enemies.count; ++i) {
+                unseen[i] = frame && enemy_in_view(g, i) && !g->enemy_sprites[i] ? unseen[i] + 1 : 0;
+                if (unseen[i] > 4) failed = 1;
+            }
             SYS_doVBlankProcess();
         }
     }
@@ -2149,7 +2242,7 @@ static int drops_on_screen(Game *g)
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
     mm_drop_init(&g->drops);
-    mm_samus_init(&g->player, 256, 1176);
+    place(g, 256, 1176);
     idle(g, 40);
     if (!g->player.grounded) failed |= 2048;
     e = &g->enemies.enemies[slot];
@@ -2204,7 +2297,7 @@ static int drops_on_screen(Game *g)
             if (kill < 2) {
                 /* Pick it up: energy reaches the cap, missiles rise up to the capacity. */
                 if (!missile) g->health.energy = g->health.energy_max - 2;
-                mm_samus_init(&g->player, dx - 20, 1184);
+                place(g, dx - 20, 1184);
                 game_update(g, (MmInput){0});
                 SYS_doVBlankProcess();
                 if (drop->active || g->drop_sprites[slot]) failed |= 8192;
@@ -2268,7 +2361,7 @@ int main(bool hardReset)
         /* VDP readback of six views of the room (scene-vram.bin / scene-headers.bin; see docs/BUILD.md). */
         static const s16 views[][2] = {{0, 0}, {128, 0}, {256, 0}, {0, 32}, {128, 32}, {256, 32}};
         for (frame = 0; frame < 6; ++frame) {
-            mm_samus_init(&g.player, views[frame][0] + 108, views[frame][1] + 84);
+            place(&g, views[frame][0] + 108, views[frame][1] + 84);
             game_update(&g, (MmInput){0});
             SYS_doVBlankProcess();
             game_update(&g, (MmInput){0});
@@ -2283,7 +2376,7 @@ int main(bool hardReset)
 #endif
     if (g.player.can_morph || mm_owned(&g.progress, MM_ITEM_BOMBS)) mm_smoke_world_failure |= 64;
     /* The movement checks need open floor: a new game starts on the ship. */
-    mm_samus_init(&g.player, 256, 1176);
+    place(&g, 256, 1176);
     g.progress.abilities |= 1 << MM_ITEM_MORPH_BALL;
     mm_progress_apply(&g.progress, &g.player, &g.weapon);
     game_update(&g, (MmInput){0});
@@ -2395,7 +2488,7 @@ int main(bool hardReset)
         for (side = 0; side < 2; ++side) for (down = 0; down < 2; ++down)
             for (crouch = 0; crouch < 2; ++crouch) {
                 u16 expected;
-                mm_samus_init(&g.player, mm_pixel(g.player.x),
+                place(&g, mm_pixel(g.player.x),
                               mm_pixel(g.player.y) + g.player.hitbox.bottom - 48);
                 game_update(&g, (MmInput){0});
                 g.player.facing_left = side;
@@ -2465,7 +2558,7 @@ int main(bool hardReset)
         else {
             idle(&g, 8);
             video_dump(&g, 20);
-            mm_samus_init(&g.player, 280, 116);
+            place(&g, 280, 116);
             for (frame = 0; frame < 60 && !g.player.wet; ++frame) idle(&g, 1);
             idle(&g, 8);
             video_dump(&g, 21);

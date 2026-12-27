@@ -40,6 +40,8 @@ static bool occlusion_holes; /* Whether any of them is broken: a room may have d
 typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
 static const Station stations[MM_STATION_COUNT] = {{ROOM_CRATERIA_1, 1153, 1064, 16}};
 
+#define LATE_LINE 130 /* Of the picture, when the bar is about to be drawn: it takes up to 45, and the sprites after it 35. */
+#define HUD_WAIT_TICKS 8
 #define ITEM_MESSAGE_TICKS 180
 #define ITEM_NAME_TICKS 30 /* The name of an item, after the pause it makes. */
 const char *const game_item_names[MM_ITEM_COUNT] = {
@@ -451,7 +453,7 @@ static u16 enemy_frame(const MmEnemy *enemy, const EnemyArt *art)
 }
 
 /* The chain between a maw's base, 8 px into the wall, and its head; it shows with the head. */
-static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Sprite *head)
+static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Sprite *head, bool *added)
 {
     u16 i, palette;
     s16 home_x, home_y;
@@ -466,6 +468,8 @@ static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Spri
             continue;
         }
         if (!parts[i]) {
+            if (*added) continue;
+            *added = TRUE;
             parts[i] = SPR_addSprite(&maw_body_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, enemy->facing_left, FALSE));
             if (!parts[i]) continue;
             SPR_setDepth(parts[i], SPR_MAX_DEPTH - 2);
@@ -478,12 +482,12 @@ static void render_maw(Game *g, const MmEnemy *enemy, Sprite **parts, const Spri
     }
 }
 
-static void render_maws(Game *g)
+static void render_maws(Game *g, bool *added)
 {
     u16 i, maw = 0;
     for (i = 0; i < g->enemies.count && maw < MAW_ROOM_MAX; ++i)
         if (g->enemies.enemies[i].kind == MM_ENEMY_MAW)
-            render_maw(g, &g->enemies.enemies[i], &g->maw_sprites[maw++ * MAW_PARTS], g->enemy_sprites[i]);
+            render_maw(g, &g->enemies.enemies[i], &g->maw_sprites[maw++ * MAW_PARTS], g->enemy_sprites[i], added);
 }
 
 /* Behind their Kihunter, or falling on their own once it lost them. */
@@ -905,6 +909,13 @@ static void shore_steps(Game *g)
     else add_steps(g, x, y, 12, -8, 2);
 }
 
+/* Whether what is left of the frame is better kept for the sprites. */
+static bool late(void)
+{
+    u16 line = GET_VCOUNTER;
+    return line > LATE_LINE && line < VIEW_HEIGHT;
+}
+
 static void render(Game *g)
 {
     int i, left, right, top, bottom;
@@ -939,11 +950,6 @@ static void render(Game *g)
         }
     }
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
-    if (g->room_index == ROOM_CRATERIA_7 && g->sky_row >= 0) {
-        s16 delta = g->camera.y - base.y;
-        if (delta > MM_CAMERA_STEP && delta <= 160) g->camera.y = base.y + MM_CAMERA_STEP;
-        if (delta < -MM_CAMERA_STEP && delta >= -160) g->camera.y = base.y - MM_CAMERA_STEP;
-    }
     if (g->sky_row >= 0) g->camera = mm_camera_ease(base, g->camera); /* Not on the first drawing of a room. */
     base = g->camera;
     g->camera.x += shake;
@@ -1062,6 +1068,8 @@ static void render(Game *g)
         draw_x = art->draw_x; draw_y = art->draw_y;
         hflip = !enemy->facing_left;
         if (!sprite) {
+            if (added) continue; /* One new sprite a frame: each costs up to a tenth of it. */
+            added = TRUE;
             sprite = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!sprite) continue;
             SPR_setDepth(sprite, SPR_MAX_DEPTH - 3);
@@ -1085,7 +1093,7 @@ static void render(Game *g)
         }
         SPR_setPosition(sprite, mm_pixel(enemy->x) - g->camera.x - draw_x, mm_pixel(enemy->y) + enemy->sink - g->camera.y - draw_y);
     }
-    if (g->enemies.maws) render_maws(g);
+    if (g->enemies.maws) render_maws(g, &added);
     render_wings(g);
     for (i = 0; i < MM_FIREBALL_MAX; ++i) {
         const MmFireball *fireball = &g->enemies.fireballs[i];
@@ -1102,7 +1110,7 @@ static void render(Game *g)
             continue;
         }
         if (!sprite) {
-            if (added) continue; /* One new sprite a frame: a dying Skree throws four chips at once. */
+            if (added) continue; /* A dying Skree throws four chips at once. */
             added = TRUE;
             g->fireball_sprites[i] = sprite = SPR_addSprite(definition, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!sprite) continue;
@@ -1174,8 +1182,9 @@ static void render(Game *g)
     }
     render_charge(g, animation);
     render_bombs(g);
-    /* The bar can wait for a frame that does not bring in a line of the room. */
-    if (!new_line) {
+    /* The bar can wait for a frame that does not bring in a line of the room, and that is not running out. */
+    if ((!new_line && !late()) || ++g->hud_wait > HUD_WAIT_TICKS) {
+        g->hud_wait = 0;
         draw_hud(g, FALSE);
         draw_map(g, FALSE);
     }
