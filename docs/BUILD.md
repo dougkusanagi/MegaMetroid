@@ -269,6 +269,7 @@ Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 20 cen
 (parado, andando, pulos, giros atirando, nas dez salas; lista em `profile_scenarios`, `tests/rom_smoke.c`).
 `LEFT_MIN` é a menor folga, em linhas de varredura de 224, entre o fim da lógica e o próximo VBlank
 (lida do contador V do VDP); `TIGHT` conta quadros com menos de 16 linhas; `MISSED` conta VInts perdidos.
+Os grupos `RANDOM_<n>_FRAMES/TIGHT/MISSED/WORST` jogam ao acaso em todas as salas e toleram até três quadros isolados.
 Um quadro perdido em qualquer cenário reprova o smoke; a folga serve para comparar antes e depois. Um quadro NTSC
 tem 262 linhas, cerca de 488 ciclos cada.
 

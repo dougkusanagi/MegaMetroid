@@ -42,7 +42,7 @@ volatile u16 mm_smoke_result;
 enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
-    MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024
+    MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096
 };
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -2542,6 +2542,8 @@ int main(bool hardReset)
     if (part(MM_SMOKE_PROFILE_C) && frame_profile(&g, 11, 13)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_D) && frame_profile(&g, 13, 16)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_E) && frame_profile(&g, 16, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_A) && random_play(&g, 0, 4, mm_smoke_random[0])) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 4, ROOM_COUNT, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;
