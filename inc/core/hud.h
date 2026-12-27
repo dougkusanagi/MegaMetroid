@@ -35,11 +35,11 @@ enum {
     MM_HUD_SUPER_OFF = MM_HUD_MISSILE_ON + 6,
     MM_HUD_SUPER_ON = MM_HUD_SUPER_OFF + 4,
     MM_HUD_MAP_EMPTY = MM_HUD_SUPER_ON + 4,
-    MM_HUD_MAP_ROOM, /* Plus the walls of the cell, MM_MAP_LEFT... or MM_MAP_SHIP in core/worldmap.h. */
-    MM_HUD_MAP_HERE = MM_HUD_MAP_ROOM + 17, /* Rewritten by the game with the cell Samus is in, in other colors. */
+    MM_HUD_MAP_ROOM, /* Plus the original map cell index. */
+    MM_HUD_MAP_HERE = MM_HUD_MAP_ROOM + 32, /* Rewritten by the game with the cell Samus is in, in other colors. */
     MM_HUD_MAP_TOP, MM_HUD_MAP_CORNER, MM_HUD_MAP_SIDE, /* The dots that close the grid above and on the right. */
     MM_HUD_MAP_REVEALED,
-    MM_HUD_TILE_COUNT = MM_HUD_MAP_REVEALED + 17
+    MM_HUD_TILE_COUNT = MM_HUD_MAP_REVEALED + 32
 };
 
 typedef struct {

@@ -29,8 +29,7 @@ typedef struct {
 #define MM_MAP_COLUMNS 64
 #define MM_MAP_ROWS 32
 #define MM_MAP_NONE 0xFF
-/* The cell of the ship, which has only its floor, carries the dot that marks it. */
-enum { MM_MAP_LEFT = 1, MM_MAP_RIGHT = 2, MM_MAP_TOP = 4, MM_MAP_BOTTOM = 8, MM_MAP_SHIP = 16 };
+#define MM_MAP_INTERIOR 4 /* Solid room fill for a position outside the chart. */
 #define MM_MAP_BYTES (MM_MAP_COLUMNS / 8 * MM_MAP_ROWS) /* Explored cells, one bit each. */
 /* The part shown around Samus on the status bar. */
 #define MM_MINIMAP_COLUMNS 5

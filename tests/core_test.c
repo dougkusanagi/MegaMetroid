@@ -1910,7 +1910,7 @@ static void minimap(void) {
     MmWorldNode node = {0, 2, 1, 62, 0, 0, 0, 0};
     int c, r, x, y;
     memset(walls, MM_MAP_NONE, sizeof walls);
-    walls[0][62] = MM_MAP_LEFT | MM_MAP_TOP | MM_MAP_BOTTOM; walls[0][63] = MM_MAP_RIGHT | MM_MAP_TOP | MM_MAP_BOTTOM;
+    walls[0][62] = 13; walls[0][63] = 14;
     mm_map_cell(&node, 255, 100, &c, &r); assert(c == 62 && r == 0);
     mm_map_cell(&node, 1200, 1200, &c, &r); assert(c == 63 && r == 0);
     mm_map_cell(&node, -5, -5, &c, &r); assert(c == 62 && r == 0);
@@ -1976,7 +1976,7 @@ static void hud_cells(void) {
     assert(MM_HUD_TANK_COLUMN + MM_HUD_MAX_TANKS <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_ENERGY_DIGITS_COLUMN + 2 <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_MISSILE_COUNT_COLUMN + 3 <= MM_HUD_SUPER_COLUMN &&
-           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 76);
+           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 106);
     /* A frame may skip the rebuild only when no field that feeds the cells differs. */
     {
         MmHudState a = {99, 199, 5, 10, 2, 5, MM_WEAPON_BEAM}, b = a;

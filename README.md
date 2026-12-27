@@ -37,7 +37,7 @@ mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o a
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima
 da energia e contadores abaixo dos ícones. A seleção usa realce rosa/branco.
 Ocupa 32 px no topo; avisos em português aparecem abaixo por 120 quadros.
-No minimapa e na pausa, o rosa indica telas visitadas e o azul indica as reveladas pelo terminal. A posição de Samus pisca. O mapa inclui salas ainda sem acesso no porte.
+O minimapa e a pausa usam a grade de Crateria extraída da ROM do SNES. O rosa indica telas visitadas e o azul indica as reveladas pelo terminal. A posição de Samus pisca. O mapa inclui salas ainda sem acesso no porte.
 
 Nas portas horizontais, as faixas de terreno acima e abaixo da moldura cobrem
 a Samus durante entrada e saída do túnel, mantendo a abertura central visível.

@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Mapa de Crateria
+
+O minimapa e a pausa usam a grade em B5:9000, em duas páginas de 32 colunas, com a primeira linha de margem antes das coordenadas das salas. O desenho das células vem de B6:8000 com as inversões de cada entrada. Há 32 formas distintas além do vazio. O índice da tela visitada continua igual no save. As versões azul e rosa gastam mais 30 tiles no total.
+
+Para reproduzir os dados, rode `scripts/build_pause.py` com a ROM, depois `scripts/build_hud.py` e `scripts/export_rooms.py`. [Comparação](capturas/mapa-original.png). Ainda falta conferir os ícones sobrepostos e a página de equipamento (B51).
+
 ## 26/12/2026 — Partida nova e distribuição local
 
 A partida nova começa sem habilidades. Removemos a bomba provisória de 92FD e mantivemos os equipamentos de saves anteriores. Os testes que exercitam a Morph Ball agora fornecem o equipamento explicitamente. A suíte local e oito sessões do BlastEm passaram. A rota até Brinstar ainda está incompleta.

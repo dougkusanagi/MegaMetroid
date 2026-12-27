@@ -1,5 +1,6 @@
 """Build original-size HUD tiles in reserved PAL0 slots (see hud_palette.py)."""
 import argparse
+import json
 from pathlib import Path
 from PIL import Image
 
@@ -9,7 +10,7 @@ OUT = ROOT / 'res/images/hud'
 PALETTE = ROOT / 'res/images/maps/landing_site/foreground.png'
 # Reserved PAL0 colors; terrain pixels retain their hardware colors.
 BLACK, BLUE, WHITE, GREY_LIGHT, GREY = 1, 2, 3, 13, 8
-TILE_COUNT = 76
+TILE_COUNT = 106
 
 # Source index -> HUD index, per sheet. Index 0 is the bar's black background.
 DIGIT_MAP = {0: BLACK, 1: BLUE, 2: WHITE}
@@ -66,29 +67,23 @@ def build_tiles():
     for on in (False, True):
         sheet, table, top = (icons_on, ICON_ON_MAP, 1) if on else (icons_off, ICON_OFF_MAP, 0)
         tiles += tiles_of(remap(sheet, (32, top, 48, top + 16), table))
-    # Mini-map: the dotted grid of unknown cells, a room cell for each set of walls (bits: left 1,
-    # right 2, top 4, bottom 8; drawn like the original pink cells), the one of the ship, a tile the game
-    # rewrites with the cell Samus is in, and the dots that close the grid above it and on its right.
+    # Mini-map and pause use the same original cells.
     empty = Image.open(BAR / 'status_bar_map_empty.png')
     # The sheet starts a pixel before the cell: on screen its dots are on the first column.
     tiles.append(remap(empty, (1, 0, 9, 8), {0: BLACK, 1: WHITE, 2: BLACK, 3: BLACK}))
     first_room = len(tiles)
-    for walls in range(16):
-        cell = Image.new('P', (8, 8), 4)
-        for i in range(8):
-            for bit, at in ((1, (0, i)), (2, (7, i)), (4, (i, 0)), (8, (i, 7))):
-                if walls & bit:
-                    cell.putpixel(at, WHITE)
+    shapes = json.loads((ROOT / 'rooms/crateria-map.json').read_text())['shapes']
+    for pixels in shapes:
+        cell = Image.new('P', (8, 8))
+        cell.putdata([(BLACK, 4, WHITE, WHITE)[int(c)] for c in pixels])
         tiles.append(cell)
-    ship = tiles[-16 + 8].copy()
-    ship.paste(WHITE, (3, 3, 5, 5))
-    tiles += [ship, Image.new('P', (8, 8), 4)]
+    tiles.append(Image.new('P', (8, 8), 4))
     for dots in ([(x, 7) for x in range(0, 8, 2)], [(0, 7)], [(0, y) for y in range(1, 8, 2)]):
         edge = Image.new('P', (8, 8), BLACK)
         for at in dots:
             edge.putpixel(at, WHITE)
         tiles.append(edge)
-    for cell in tiles[first_room:first_room + 17]:
+    for cell in tiles[first_room:first_room + len(shapes)]:
         tiles.append(cell.point([BLUE if i == 4 else i for i in range(256)]))
     assert len(tiles) == TILE_COUNT, len(tiles)
     strip = Image.new('P', (8 * len(tiles), 8))

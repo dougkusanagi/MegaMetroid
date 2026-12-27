@@ -306,8 +306,8 @@ static void light_cell(const Game *g, u8 cell)
     VDP_setAutoInc(2);
     *(vu32 *)VDP_CTRL_PORT = VDP_WRITE_VRAM_ADDR((u32)(g->hud_tile + MM_HUD_MAP_HERE) * 32);
     for (i = 0; i < 8; ++i) { /* Pixels are 4, the room, or 3, a wall; the lit ones of each kind, all at once. */
-        u32 room = (from[i] >> 2) & 0x11111111, wall = from[i] & 0x11111111;
-        *(vu32 *)VDP_DATA_PORT = (room << 4) - room + (wall << 3) + (wall << 2);
+        u32 room = (from[i] >> 2) & 0x11111111, wall = (from[i] >> 1) & 0x11111111;
+        *(vu32 *)VDP_DATA_PORT = (room << 4) - room + (wall << 3) + (wall << 2) + (0x11111111 - room - wall);
     }
     SYS_enableInts();
 }
@@ -324,7 +324,7 @@ static void draw_map(Game *g, bool all)
     if (MM_DEBUG_OVERLAY || !g->map_node) return;
     mm_map_cell(g->map_node, mm_pixel(g->player.x) + 20, mm_pixel(g->player.y) + 28, &column, &row);
     if (!all && column == g->map_column && row == g->map_row && blink == g->map_blink) return;
-    here = MM_HUD_MAP_ROOM + (world_map_walls[row][column] == MM_MAP_NONE ? 0 : world_map_walls[row][column]);
+    here = MM_HUD_MAP_ROOM + (world_map_walls[row][column] == MM_MAP_NONE ? MM_MAP_INTERIOR : world_map_walls[row][column]);
     if (all || column != g->map_column || row != g->map_row) {
         light_cell(g, here);
         mm_map_explore(g->explored, column, row);

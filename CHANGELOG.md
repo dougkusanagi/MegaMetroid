@@ -10,6 +10,10 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 21:03:58 −03:00 (America/Sao_Paulo) — Mapa de Crateria
+
+**Corrigido** — O minimapa e a pausa usam a grade da ROM original, com passagens diagonais, elevadores e recortes das salas. [Detalhes e capturas](docs/HISTORICO.md#26122026--mapa-de-crateria). A suíte local e as oito sessões do BlastEm passaram sem perda de quadros, com dois emuladores por vez.
+
 ## 2026-12-26 20:31:00 −03:00 (America/Sao_Paulo) — Partida nova e cópia da ROM
 
 **Corrigido** — Samus começa sem Morph Ball. As bombas provisórias do poço oeste foram removidas. A rota original de coleta ainda está em desenvolvimento.

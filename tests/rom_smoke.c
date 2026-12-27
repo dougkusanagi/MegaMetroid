@@ -1035,7 +1035,7 @@ static int hud_tiles_intact(const Game *g)
         if (i / 8 == MM_HUD_MAP_HERE) {
             u16 k;
             for (k = 0, expected = 0; k < 32; k += 4)
-                expected |= (u32)((hud_tiles.tiles[here * 8 + (i & 7)] >> k & 15) == 4 ? 15 : 12) << k;
+                expected |= (u32)((hud_tiles.tiles[here * 8 + (i & 7)] >> k & 15) == 4 ? 15 : (hud_tiles.tiles[here * 8 + (i & 7)] >> k & 15) == 3 ? 12 : 1) << k;
         }
         if (pixels != expected) ok = 0;
     }

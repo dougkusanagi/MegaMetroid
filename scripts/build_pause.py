@@ -6,6 +6,7 @@ original's; the boxes are laid out again for names in Portuguese, which the game
   python scripts/build_pause.py [path to the .zip or .sfc] [--preview out.png]
 """
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -91,12 +92,41 @@ def words(values):
     return ',\n'.join('    ' + ', '.join(str(int(v)) for v in values[i:i + 24]) for i in range(0, len(values), 24))
 
 
+def crateria_map(rom):
+    # B5:9000 is two 32x32 pages. The first row is padding above the room coordinates.
+    start = rom.at(0xB5, 0x9000)
+    pages = np.frombuffer(rom.data[start:start + 4096], '<u2').reshape(2, 32, 32)
+    words = np.hstack(pages)
+    assert np.all((words[0] & 1023) == 31)
+    art = tiles(rom.data[rom.at(*TILES[:2]):][:TILES[2]])
+    shapes = []
+    grid = []
+    for row in np.roll(words, -1, axis=0):
+        cells = []
+        for word in row:
+            if word & 1023 == 31:
+                cells.append(255)
+                continue
+            shape = flip(art[word & 1023], int(word))
+            pixels = ''.join(str(int(c)) for c in shape.flat)
+            if pixels not in shapes:
+                shapes.append(pixels)
+            cells.append(shapes.index(pixels))
+        grid.append(cells)
+    return dict(shapes=shapes, grid=grid)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('rom', nargs='?', default=DEFAULT_ROM)
     parser.add_argument('--preview')
     args = parser.parse_args()
-    sheet, names, (area, equipment, outlines), palette = build(Rom(load_rom(args.rom)))
+    rom = Rom(load_rom(args.rom))
+    sheet, names, (area, equipment, outlines), palette = build(rom)
+    data = crateria_map(rom)
+    with (ROOT / 'rooms/crateria-map.json').open('w', encoding='utf8', newline='\n') as f:
+        f.write('{"shapes": [\n' + ',\n'.join(map(json.dumps, data['shapes'])) +
+                '],\n"grid": [\n' + ',\n'.join(map(json.dumps, data['grid'])) + ']}\n')
     SHEET.parent.mkdir(parents=True, exist_ok=True)
     image = Image.fromarray(np.concatenate(sheet, 1), 'P')
     image.putpalette(palette.tobytes())

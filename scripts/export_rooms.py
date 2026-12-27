@@ -107,27 +107,12 @@ def int_prop(p, name, room, lo=None, hi=None, default=None):
     return value
 
 
-SHIP = '91F8', (4, 4)  # The screen of the Landing Site the ship stands on: the original marks it on the map.
-
-
-def map_walls(world, columns=64, rows=32):
-    """Walls of every map cell as C numbers (MM_MAP_LEFT... in inc/core/worldmap.h), 255 for no room."""
-    owner = {}
-    for node in sorted(world['nodes'], key=lambda n: -n['screens'][0] * n['screens'][1]):
-        for y in range(node['screens'][1]):
-            for x in range(node['screens'][0]):
-                cell = (node['map'][0] + x, node['map'][1] + y)
-                need(cell[0] < columns and cell[1] < rows, node['id'], 'room outside the 64x32 map')
-                owner[cell] = node['id']
-    sides = ((1, -1, 0), (2, 1, 0), (4, 0, -1), (8, 0, 1))
-    walls = [[str(sum(bit for bit, dx, dy in sides if owner.get((x + dx, y + dy)) != owner[x, y]))
-              if (x, y) in owner else '255' for x in range(columns)] for y in range(rows)]
-    for node in world['nodes']:
-        if node['id'] == SHIP[0]:
-            x, y = node['map'][0] + SHIP[1][0], node['map'][1] + SHIP[1][1]
-            need(walls[y][x] == '8', node['id'], 'the cell of the ship has only its floor (MM_MAP_SHIP)')
-            walls[y][x] = '16'
-    return walls
+def map_walls():
+    data = json.loads((ROOT / 'rooms/crateria-map.json').read_text())
+    grid = data['grid']
+    assert len(grid) == 32 and all(len(row) == 64 for row in grid)
+    assert all(i == 255 or 0 <= i < len(data['shapes']) for row in grid for i in row)
+    return [list(map(str, row)) for row in grid]
 
 
 def load_room(path, root=ROOT, world=None):
@@ -446,10 +431,9 @@ def render_world_source(world, rooms):
             peer = d['peer'] if d['to'] else 0
             out.append('    {%s, %d, %d, %s, %d, %s},' % (world_graph.WALL_ENUM[d['wall']], at[0], at[1], to, peer, leaves))
         out += ['};', '']
-    out += ['/* Walls of each map cell. Rooms are taken as full rectangles; where two overlap, the smaller one owns',
-            '   the cell, as the larger one has no screen there in the original. */',
+    out += ['/* Original Crateria cell indices, shared by the HUD and pause map. */',
             'const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS] = {']
-    out += ['    {' + ', '.join(row) + '},' for row in map_walls(world)]
+    out += ['    {' + ', '.join(row) + '},' for row in map_walls()]
     out += ['};', '']
     out.append('const MmWorldNode world_nodes[WORLD_NODE_COUNT] = {')
     for n in world['nodes']:
