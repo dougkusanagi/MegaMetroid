@@ -373,6 +373,13 @@ static void door_locks(void) {
     assert(!mm_lock_solid(&lock) && mm_lock_frame(&lock) == MM_DOOR_FRAMES && lock.state == MM_DOOR_OPEN);
     mm_lock_init(&lock, 1);
     assert(!mm_lock_solid(&lock));
+    lock.state = MM_DOOR_CLOSING;
+    for (i = 0; i < MM_DOOR_OPEN_TICKS; ++i) {
+        assert(mm_lock_solid(&lock) && mm_lock_frame(&lock) == MM_DOOR_STEPS - i / MM_DOOR_STEP_TICKS);
+        assert(!mm_lock_hit(&lock, MM_LOCK_BLUE, MM_SHOT_BEAM));
+        mm_lock_tick(&lock);
+    }
+    assert(mm_lock_frame(&lock) == 0 && mm_lock_hit(&lock, MM_LOCK_BLUE, MM_SHOT_BEAM));
     /* Red: five missiles or one super, never the beam. Green: a super only. */
     mm_lock_init(&lock, 0);
     assert(!mm_lock_hit(&lock, MM_LOCK_RED, MM_SHOT_BEAM) && lock.hits == 0);

@@ -27,6 +27,10 @@ int mm_lock_hit(MmDoorLock *lock, int color, int shot)
 
 void mm_lock_tick(MmDoorLock *lock)
 {
+    if (lock->state == MM_DOOR_CLOSING) {
+        if (++lock->ticks >= MM_DOOR_OPEN_TICKS) mm_lock_init(lock, 0);
+        return;
+    }
     if (lock->state != MM_DOOR_OPENING) return;
     if (++lock->ticks >= MM_DOOR_OPEN_TICKS) lock->state = MM_DOOR_OPEN;
 }
@@ -36,6 +40,7 @@ int mm_lock_solid(const MmDoorLock *lock) { return lock->state != MM_DOOR_OPEN; 
 int mm_lock_frame(const MmDoorLock *lock)
 {
     if (lock->state == MM_DOOR_OPEN) return MM_DOOR_FRAMES;
+    if (lock->state == MM_DOOR_CLOSING) return MM_DOOR_STEPS - lock->ticks / MM_DOOR_STEP_TICKS;
     return lock->state == MM_DOOR_CLOSED ? 0 : 1 + lock->ticks / MM_DOOR_STEP_TICKS;
 }
 

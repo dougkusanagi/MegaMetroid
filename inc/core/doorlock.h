@@ -6,7 +6,7 @@
 
 /* Same order as RoomDoorColor. */
 enum { MM_LOCK_BLUE, MM_LOCK_RED, MM_LOCK_GREEN };
-enum { MM_DOOR_CLOSED, MM_DOOR_OPENING, MM_DOOR_OPEN };
+enum { MM_DOOR_CLOSED, MM_DOOR_OPENING, MM_DOOR_OPEN, MM_DOOR_CLOSING };
 
 /* Measured in the original (tests/reference/super_metroid/door_open): after the shot lands the cap
    goes through three shapes of 6 ticks each, then is gone and Samus can walk through. The images are

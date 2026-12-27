@@ -21,7 +21,7 @@ cores, ROM de até 4 MB sem mapper). Na prática:
 
 ## Como continuar
 
-Priorize o percurso normal de uma partida nova. Samus já começa sem Morph Ball e sem bombas. A próxima expansão deve ligar a nave ao poço oeste, à descida para Brinstar, à Morph Ball e aos primeiros mísseis. Depois valide o retorno para buscar as bombas com o Bomb Torizo. Teste o percurso sem conceder equipamentos. Adie ramificações opcionais até que a rota precise delas.
+Priorize o percurso normal de uma partida nova. Samus já começa sem Morph Ball e sem bombas. As portas de chegada fecham após a travessia. A próxima expansão deve ligar a nave ao poço oeste, à descida para Brinstar, à Morph Ball e aos primeiros mísseis. Depois valide o retorno para buscar as bombas com o Bomb Torizo. Teste o percurso sem conceder equipamentos. Adie ramificações opcionais até que a rota precise delas.
 
 1. Comece pelos defeitos de prioridade **alta** do `BUGS.md`; depois siga a próxima
    tarefa abaixo.

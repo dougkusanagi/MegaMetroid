@@ -1199,10 +1199,21 @@ static void sync_solids(Game *g)
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), n;
     u16 i, count = 0, open = 0;
     const MmEnemy *e;
+    if (g->arrival_door >= 0) {
+        MmDoorLock *lock = &g->door_locks[g->arrival_door];
+        MmRect cap = g->door_caps[g->arrival_door];
+        if (x + g->player.hitbox.right <= cap.left || x + g->player.hitbox.left >= cap.right ||
+            y + g->player.hitbox.bottom <= cap.top || y + g->player.hitbox.top >= cap.bottom) {
+            lock->state = MM_DOOR_CLOSING;
+            lock->ticks = -1; /* The tick below starts the first image. */
+            g->arrival_door = -1;
+        }
+    }
     for (i = 0; i < g->door_lock_count; ++i) {
         MmDoorLock *lock = &g->door_locks[i];
-        if (lock->state == MM_DOOR_OPENING) mm_lock_tick(lock);
-        if (!mm_lock_solid(lock)) open |= 1 << i;
+        if (lock->state == MM_DOOR_CLOSED) continue;
+        if (lock->state != MM_DOOR_OPEN) mm_lock_tick(lock);
+        if (lock->state == MM_DOOR_OPEN) open |= 1 << i;
     }
     if (open != g->open_doors) {
         for (i = 0; i < g->door_lock_count; ++i)
@@ -1256,7 +1267,9 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
     mm_enemy_pool_init(&g->enemies);
     g->open_doors = 0xFFFF; /* Eight doors at most. Rebuild even if both rooms have none open. */
+    g->arrival_door = -1;
     sync_solids(g);
+    g->arrival_door = open_door;
     g->held = FALSE;
     mm_drop_init(&g->drops);
     mm_effects_init(&g->effects);

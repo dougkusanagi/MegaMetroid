@@ -399,9 +399,23 @@ static int shoot_door(Game *g, int lock_index)
     return g->door_locks[lock_index].state == MM_DOOR_OPENING && g->sounds & MM_SOUND_DOOR ? frame : -1;
 }
 
+static int reopen(Game *g, int door, int axis)
+{
+    int i;
+    idle(g, MM_DOOR_OPEN_TICKS + 1);
+    if (g->door_locks[door].state != MM_DOOR_CLOSED || !door_art(g, door)) return 0;
+    for (i = 0; i < 10; ++i) {
+        game_update(g, (MmInput){.axis = axis});
+        SYS_doVBlankProcess();
+    }
+    if (shoot_door(g, door) < 0) return 0;
+    idle(g, MM_DOOR_OPEN_TICKS);
+    return g->door_locks[door].state == MM_DOOR_OPEN;
+}
+
 /* Etapa 6.6.2, with the real doors: a shut cap stops Samus and her beams; a beam opens a blue
    door after its animation, and only then can she cross. Arriving in a room leaves the paired
-   door open behind her. Etapa 6.4: three round trips return every byte of heap, and each room
+   door open until the player clears it. Etapa 6.4: three round trips return every byte of heap, and each room
    fits in VRAM. */
 /* Reads PAL0 while the screen is on a line: the real colors there, whatever the interrupts did before it. */
 static bool same_palette(u16 line, const u16 *colors, bool wet)
@@ -467,7 +481,7 @@ static int room_transitions(Game *g)
         g->world.solid_count != 1 || !door_art(g, 1) ||
         g->enemies.count != 7) failed |= 2;
     /* Back east through the paired door, arriving in the Landing Site's upper west strip. */
-    if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
+    if (!reopen(g, 1, 1) || walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (px != 24 || py != 624) failed |= 2;
     mm_samus_init(&g->player, 2210, 368);
@@ -487,7 +501,7 @@ static int room_transitions(Game *g)
             idle(g, MM_DOOR_OPEN_TICKS);
             if (g->door_locks[2].state != MM_DOOR_OPEN || !door_art(g, 2)) failed |= 512;
             if (g->door_prompt) failed |= 2048;
-        } else if (g->door_locks[2].state != MM_DOOR_OPEN) failed |= 512;
+        } else if (!reopen(g, 2, 1)) failed |= 512;
         /* East door: Samus emerges in Crateria 2 facing the way she was walking, and the
            paired door there is already open. */
         if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_2)) return failed | 4;
@@ -495,18 +509,18 @@ static int room_transitions(Game *g)
         px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
         if (!room_loaded(g) || g->player.facing_left || !g->player.grounded ||
             px != 24 || py + g->player.hitbox.bottom != 160 || g->camera.x != 0) failed |= 4;
-        if (g->door_locks[0].state != MM_DOOR_OPEN || g->world.solid_count != 0 ||
+        if (g->door_locks[0].state != MM_DOOR_CLOSED || g->world.solid_count != 1 ||
             !door_art(g, 0)) failed |= 128;
         /* Crateria 2 has a single door, so the other cap sprites must stay hidden. */
         for (i = g->door_lock_count; i < MM_ROOM_MAX_DOORS; ++i)
             if (g->door_sprites[i]) failed |= 1024;
         /* And back through Crateria 2's west door, now walking left. */
-        if (walk_through(g, -1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) return failed | 8;
+        if (!reopen(g, 0, -1) || walk_through(g, -1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) return failed | 8;
         idle(g, 40);
         px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
         if (!room_loaded(g) || !g->player.facing_left || !g->player.grounded ||
             px != 2240 || py + g->player.hitbox.bottom != 416) failed |= 16;
-        if (g->door_locks[2].state != MM_DOOR_OPEN || g->world.solid_count != 3 ||
+        if (g->door_locks[2].state != MM_DOOR_CLOSED || g->world.solid_count != 4 ||
             !door_art(g, 2) || !door_art(g, 3)) failed |= 256;
         mm_smoke_memory[4 + trip] = MEM_getFree();
         if (MEM_getFree() != free_start) failed |= 64;
@@ -529,7 +543,7 @@ static int room_transitions(Game *g)
         g->enemies.count != 16) failed |= 2;
     /* Back through the lower route to the Landing Site.
        The final walk below starts from the spawn, so return to Crateria 1 first. */
-    if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
+    if (!reopen(g, 1, 1) || walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_1)) failed |= 2;
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
     if (px != 24 || py != 1136) failed |= 2;
     /* The floor under the tower is full of bomb blocks, as in the original: walking stops there. */
@@ -560,7 +574,7 @@ static int room_transitions(Game *g)
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_7)) return failed | 4096;
     idle(g, 40);
     px = mm_pixel(g->player.x); py = mm_pixel(g->player.y);
-    if (!room_loaded(g) || px != 24 || !g->player.grounded || g->door_locks[0].state != MM_DOOR_OPEN) failed |= 4096;
+    if (!room_loaded(g) || px != 24 || !g->player.grounded || g->door_locks[0].state != MM_DOOR_CLOSED) failed |= 4096;
     /* The walk below is about the room, not its enemies: they are checked at the end. */
     for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
     /* The 2x2 shot block in the floor: it holds Samus until a beam from a jump, aimed down, breaks it.
@@ -607,7 +621,7 @@ static int room_transitions(Game *g)
     if (walk_through(g, 1) < 0 || g->room != room_get(ROOM_CRATERIA_8)) return failed | 4096;
     idle(g, 40);
     if (!room_loaded(g) || mm_pixel(g->player.x) != 24 || !g->player.grounded ||
-        g->door_locks[0].state != MM_DOOR_OPEN || !g->item_sprites[0]) failed |= 4096;
+        g->door_locks[0].state != MM_DOOR_CLOSED || !g->item_sprites[0]) failed |= 4096;
     /* Onto the pillar: the missile tank, collected once. */
     mm_samus_init(&g->player, 224, 100);
     idle(g, 60);
@@ -2446,7 +2460,7 @@ int main(bool hardReset)
                 mm_smoke_world_failure |= 4096;
             idle(&g, 8);
             video_dump(&g, 13);
-            if (!room_loaded(&g) || walk_through(&g, -1) < 0 || g.room_index != ROOM_CRATERIA_6)
+            if (!room_loaded(&g) || !reopen(&g, 0, -1) || walk_through(&g, -1) < 0 || g.room_index != ROOM_CRATERIA_6)
                 mm_smoke_world_failure |= 4096;
             if (game_change_room(&g, ROOM_CRATERIA_9, (Vect2D_s16){24,112}, -1)) {
                 static Pause station_pause;
@@ -2476,7 +2490,7 @@ int main(bool hardReset)
                 idle(&g, 8);
                 video_dump(&g, 17);
                 if (!room_loaded(&g) || !g.item_sprites[0]) mm_smoke_world_failure |= 4;
-                if (walk_through(&g, 1) < 0 || g.room_index != ROOM_CRATERIA_3) mm_smoke_world_failure |= 8;
+                if (!reopen(&g, 0, 1) || walk_through(&g, 1) < 0 || g.room_index != ROOM_CRATERIA_3) mm_smoke_world_failure |= 8;
                 if (!game_change_room(&g, ROOM_CRATERIA_10, (Vect2D_s16){1360, 112}, -1))
                     mm_smoke_world_failure |= 16;
                 idle(&g, 30);
