@@ -152,6 +152,16 @@ static void note_flat(const MmWorld *w, MmEnemy *e, int vertical, int push)
     e->flat = 1;
 }
 
+/* Going down a slope takes it as far from the surface as the push that has just brought it back, so nothing stopped
+   that push: the surface is right there. Without this it would take every step for the end of the floor and turn. */
+static int slope_below(const MmWorld *w, MmEnemy *e, int push)
+{
+    int y = e->y;
+    if (slide(w, e, 0, push)) return 1;
+    e->y = y;
+    return 0;
+}
+
 /* The Zoomer goes around whatever it is on. One speed pushes it against the surface and the
    other one moves it along it; an inside corner reverses the push, an outside corner reverses the
    travel, and the two axes swap roles. After four corners in a row without a surface it falls. */
@@ -174,7 +184,7 @@ static void crawl(const MmWorld *w, MmEnemy *e)
         e->grounded = e->flat = 0;
     }
     push += push < 0 ? -MM_UNIT : MM_UNIT;
-    if (!e->grounded && !slide(w, e, vertical ? push : 0, vertical ? 0 : push)) {
+    if (!e->grounded && !slide(w, e, vertical ? push : 0, vertical ? 0 : push) && (vertical || !slope_below(w, e, push))) {
         if (++e->turns >= MM_CRAWL_TURNS) { e->state = MM_ENEMY_STATE_ATTACK; e->timer = 0; return; }
         along = -along;
         if (vertical) e->vy = along; else e->vx = along;
@@ -212,9 +222,16 @@ static void crawler(const MmWorld *w, const MmBody *player, MmEnemy *e)
     short x = mm_pixel(e->x), y = mm_pixel(e->y);
     (void)player;
     crawl(w, e);
-    if (e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT) { e->sink = 0; if (e->flat < 0) e->flat = 0; }
-    else if (e->flat > 0) e->sink = 0;
-    else if (mm_pixel(e->x) != x || mm_pixel(e->y) != y) e->sink = slope_gap(w, e);
+    if (e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT) { e->gap = 0; if (e->flat < 0) e->flat = 0; }
+    else if (e->flat > 0) e->gap = 0;
+    else if (mm_pixel(e->x) != x || mm_pixel(e->y) != y) e->gap = slope_gap(w, e);
+    /* Between a slope and a wall it slides to its new place instead of jumping there; on a wall, as long as it
+       is ahead of the box, it waits for it, or it would step back. */
+    if (e->sink != e->gap) {
+        short step = e->sink < e->gap ? 1 : -1;
+        if ((e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT) && (step < 0) == (e->vy > 0)) step = y - mm_pixel(e->y);
+        e->sink += step;
+    }
 }
 
 /* Ripper flies horizontally at a fixed height and reverses at walls. */
@@ -762,7 +779,7 @@ int mm_enemy_spawn(MmEnemyPool *pool, int kind, int x, int y, int param)
     e->damage = def->damage;
     e->grounded = 0;
     e->facing_left = (kind == MM_ENEMY_RIPPER || kind == MM_ENEMY_WAVER) && !param;
-    e->state = e->timer = e->turns = e->angle = e->flat = 0;
+    e->state = e->timer = e->turns = e->angle = e->flat = e->gap = 0;
     e->back = param & 3;
     e->home_x = e->x;
     e->home_y = e->y;

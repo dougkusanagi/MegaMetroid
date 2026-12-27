@@ -1596,7 +1596,7 @@ static int contact_damage(Game *g)
     e = &g->enemies.enemies[i];
     e->active = 1; e->damage = 5; e->health = 15;
     e->x = (mm_pixel(g->player.x) + 5) * MM_UNIT; e->y = 1216 * MM_UNIT;
-    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 0;
+    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = e->gap = 0; e->facing_left = 0;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
     if (g->sounds != MM_SOUND_HURT) failed |= 16;
@@ -1615,7 +1615,7 @@ static int contact_damage(Game *g)
         e->active = 1; e->damage = 5; e->health = 15;
         e->x = (mm_pixel(g->player.x) + 5) * MM_UNIT;
         e->y = (mm_pixel(g->player.y) + g->player.hitbox.top + 8) * MM_UNIT;
-        e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 0;
+        e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = e->gap = 0; e->facing_left = 0;
         game_update(g, (MmInput){0});
         SYS_doVBlankProcess();
     }
@@ -1632,7 +1632,7 @@ static int contact_damage(Game *g)
     if (!g->player.grounded) failed |= 16;
     e->active = 1; e->damage = 5; e->health = 15;
     e->x = (mm_pixel(g->player.x) + 19) * MM_UNIT; e->y = 1216 * MM_UNIT;
-    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 1;
+    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = e->gap = 0; e->facing_left = 1;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
     if (g->health.energy != 89 || g->player.vx != -MM_HIT_KNOCK_VX) failed |= 64;
@@ -1652,7 +1652,7 @@ static int contact_damage(Game *g)
     if (!g->player.grounded) failed |= 16;
     e->active = 1; e->damage = 5; e->health = 15;
     e->x = (mm_pixel(g->player.x) + 5) * MM_UNIT; e->y = 1216 * MM_UNIT;
-    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0; e->facing_left = 0;
+    e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = e->gap = 0; e->facing_left = 0;
     game_update(g, (MmInput){0});
     SYS_doVBlankProcess();
     if (!g->over || !g->health.dead || g->health.energy) failed |= 128;
@@ -2162,7 +2162,7 @@ static int drops_on_screen(Game *g)
         e->active = 1; e->health = 15; e->damage = 5; e->kind = MM_ENEMY_ZOOMER;
         e->facing_left = 0; e->state = 0; e->timer = 0;
         e->x = (mm_pixel(g->player.x) + 60) * MM_UNIT; e->y = 1216 * MM_UNIT;
-        e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = 0;
+        e->vx = e->vy = 0; e->grounded = 1; e->flat = e->far = e->sink = e->gap = 0;
         /* A standing beam flies over a ground Zoomer; crouching puts the cannon at its body. */
         game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
         SYS_doVBlankProcess();

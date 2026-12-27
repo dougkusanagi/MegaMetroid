@@ -138,6 +138,7 @@ typedef struct {
     short frozen; /* Ticks left as a block of ice: still, harmless and solid. */
     short sink; /* Crawler: pixels its body is drawn and touched below its box, on a slope; above, on a ceiling. */
     short flat, flat_from, flat_to; /* Crawler: whether, and between which pixels, it is known to have a flat way. */
+    short gap; /* Where sink is going, a pixel a tick. */
     short far; /* Asleep and MM_ENEMY_FAR px or more out of the picture: looked at only now and then. */
 } MmEnemy;
 

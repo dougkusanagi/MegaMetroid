@@ -2617,6 +2617,26 @@ static void enemy_crawler(void) {
 static void enemy_skree(void) {
     MmEnemyPool pool;
     MmEnemy *e = &pool.enemies[0];
+    /* The slopes and corners of the west shaft: it never takes a wall for a few ticks and comes back, nor jumps. */
+    {
+        static const short from[4][3] = {{1168, 56, 6}, {1047, 128, 7}, {288, 1072, 12}, {448, 624, 7}};
+        MmWorld shaft = {&real_map_4[0][0], 160, 162, 0, 0};
+        for (j = 0; j < 4; ++j) {
+            int before = -1, since = 0, x, y;
+            mm_enemy_pool_init(&pool);
+            mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, from[j][0], from[j][1], from[j][2]);
+            last = e->back;
+            for (i = 0; i < 6000; ++i) {
+                x = mm_pixel(e->x); y = mm_pixel(e->y) + e->sink;
+                mm_enemy_tick(&shaft, &player, &pool, NULL);
+                assert(abs(mm_pixel(e->x) - x) <= 2 && abs(mm_pixel(e->y) + e->sink - y) <= 2);
+                if (e->back == last) continue;
+                assert(i < 60 || e->back != before || i - since > 8); /* Settled in from where it was put. */
+                before = last; last = e->back; since = i;
+            }
+            assert(e->state == MM_ENEMY_STATE_IDLE);
+        }
+    }
     MmBody player;
     int i, y;
     enemy_values(MM_ENEMY_SKREE, 15, 10, 16, 24);
