@@ -1,4 +1,4 @@
-param([string]$Sgdk = $env:GDK, [string]$Java = 'java', [switch]$SmokeTest, [string]$Define, [string]$OutDir)
+param([string]$Sgdk = $env:GDK, [string]$Java = 'java', [switch]$SmokeTest, [string]$Define, [string]$OutDir, [string]$Name)
 $ErrorActionPreference = 'Stop'
 if (!$Sgdk) { $Sgdk = 'D:/apps/sgdk' }
 if (!(Test-Path -LiteralPath "$Sgdk/md.ld")) { throw 'Set -Sgdk or GDK to your SGDK installation.' }
@@ -36,7 +36,7 @@ try {
         throw 'A ROM de teste nao pode substituir a ROM para jogar.'
     }
     New-Item -ItemType Directory -Force -Path $downloads | Out-Null
-    $name = if ($SmokeTest) { 'MegaMetroid-smoke.bin' } elseif ($Define) { "MegaMetroid-$variantHash.bin" } else { 'MegaMetroid.bin' }
+    $name = if ($SmokeTest) { 'MegaMetroid-smoke.bin' } elseif ($Define -and $Name) { "MegaMetroid-$Name.bin" } elseif ($Define) { "MegaMetroid-$variantHash.bin" } else { 'MegaMetroid.bin' }
     Copy-Item -LiteralPath "$out/rom.bin" -Destination (Join-Path $downloads $name)
     Write-Output "ROM: $out/rom.bin"
 } finally { Pop-Location }

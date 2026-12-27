@@ -31,6 +31,11 @@ static bool occlusion_holes; /* Whether any of them is broken: a room may have d
 #endif
 #define OVERLAY_ROWS 4
 
+/* Playtest build with -DMM_TEST_ITEMS=1: a new game starts with Morph Ball, bombs and missiles. */
+#ifndef MM_TEST_ITEMS
+#define MM_TEST_ITEMS 0
+#endif
+
 /* Window text while Samus is at an open door whose room is not built yet. */
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
 
@@ -1598,6 +1603,10 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     mm_health_init(&g->health);
     mm_weapon_init(&g->weapon);
     g->weapon.missiles = g->weapon.missiles_max = 0; /* A new game starts with the beam alone. */
+#if MM_TEST_ITEMS
+    g->progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_BOMBS;
+    g->weapon.missiles = g->weapon.missiles_max = 10;
+#endif
     x = room->player_initial_pos.x; y = room->player_initial_pos.y;
     if (save) {
         g->progress = save->progress;
