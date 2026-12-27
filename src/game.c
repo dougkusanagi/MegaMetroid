@@ -28,13 +28,10 @@ static bool occlusion_holes; /* Whether any of them is broken: a room may have d
 #endif
 #define OVERLAY_ROWS 4
 
-/* Window text while Samus is at a door: a shut door that leads somewhere, and an open door whose
-   room is not built yet (the original's room behind it is not in the port). */
-#define DOOR_SHOOT_TEXT "A: ATIRE PARA ABRIR"
+/* Window text while Samus is at an open door whose room is not built yet. */
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
 
 /* The ship saves and refills whoever stands on its hatch and presses down. The original boards it instead. */
-#define SHIP_TEXT "BAIXO: SALVAR E RECARREGAR"
 #define SAVED_TEXT "JOGO SALVO"
 #define NOT_SAVED_TEXT "NAO FOI POSSIVEL SALVAR"
 typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
@@ -1130,25 +1127,14 @@ static void render(Game *g)
     {
         MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top,
                        x + g->player.hitbox.right, y + g->player.hitbox.bottom};
-        /* The name of a new item comes before any door text. */
+        /* The name of a new item comes before the text of a door. */
         const char *prompt = g->item_message;
-        if (!prompt && station_near(g) >= 0) prompt = SHIP_TEXT;
         for (i = 0; i < g->door_lock_count && !prompt; ++i) {
             const RoomDoorDef *door = &g->room->doors[i];
-            MmRect opening;
-            if (g->door_locks[i].state == MM_DOOR_OPEN) {
-                /* Open but with no room built behind it: Samus can walk to the far edge and stop. */
-                if (door->target_room == ROOM_NO_CONNECTION &&
-                    mm_door_touched(body, door->position.x, door->position.y, door->facing))
-                    prompt = DOOR_NOT_BUILT_TEXT;
-                continue;
-            }
-            if (door->target_room == ROOM_NO_CONNECTION) continue;
-            opening = mm_door_rect(door->position.x, door->position.y, door->facing);
-            opening.left -= 40; opening.right += 40;
-            opening.top -= 12; opening.bottom += 12;
-            if (body.left < opening.right && body.right > opening.left &&
-                body.top < opening.bottom && body.bottom > opening.top) prompt = DOOR_SHOOT_TEXT;
+            /* Open but with no room built behind it: Samus can walk to the far edge and stop. */
+            if (g->door_locks[i].state == MM_DOOR_OPEN && door->target_room == ROOM_NO_CONNECTION &&
+                mm_door_touched(body, door->position.x, door->position.y, door->facing))
+                prompt = DOOR_NOT_BUILT_TEXT;
         }
         if (g->door_prompt_ticks && !--g->door_prompt_ticks) draw_message(g, NULL);
         if (prompt != g->door_prompt) {

@@ -495,7 +495,7 @@ static int room_transitions(Game *g)
             for (i = 0; i < 90; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
             if (g->door_locks[2].state != MM_DOOR_CLOSED ||
                 mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 512;
-            if (!g->door_prompt) failed |= 2048;
+            if (g->door_prompt) failed |= 2048; /* A shut door has no text. */
             if (shoot_door(g, 2) < 0) failed |= 512;
             if (!door_art(g, 2)) failed |= 1024;
             idle(g, MM_DOOR_OPEN_TICKS);
@@ -556,7 +556,7 @@ static int room_transitions(Game *g)
     idle(g, 30);
     for (i = 0; i < 300; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     cap = mm_door_cap(2272, 1120, ROOM_DOOR_FACING_LEFT);
-    if (g->door_locks[3].state != MM_DOOR_CLOSED || !g->door_prompt ||
+    if (g->door_locks[3].state != MM_DOOR_CLOSED || g->door_prompt ||
         mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 4096;
     if (shoot_door(g, 3) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
@@ -567,7 +567,7 @@ static int room_transitions(Game *g)
     /* Across Crateria 5 to its east door (1), which leads to Crateria 7 (948C). */
     for (i = 0; i < 180; ++i) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
     cap = mm_door_cap(224, 96, ROOM_DOOR_FACING_LEFT);
-    if (g->door_locks[1].state != MM_DOOR_CLOSED || !g->door_prompt ||
+    if (g->door_locks[1].state != MM_DOOR_CLOSED || g->door_prompt ||
         mm_pixel(g->player.x) + g->player.hitbox.right != cap.left) failed |= 4096;
     if (shoot_door(g, 1) < 0) failed |= 4096;
     idle(g, MM_DOOR_OPEN_TICKS);
@@ -1989,7 +1989,7 @@ static int saving(Game *g)
     if (savefile_read(&save) || !g->player.crouching) failed = 1;
     if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
     idle(g, 20);
-    if (!g->player.grounded || !g->door_prompt || mm_pixel(g->player.y) != 1064) failed = 1;
+    if (!g->player.grounded || g->door_prompt || mm_pixel(g->player.y) != 1064) failed = 1;
     g->health.energy_max = 199; g->health.energy = 12;
     g->weapon.missiles_max = 10; g->weapon.missiles = 3;
     g->progress.abilities |= MM_CRATERIA_MAP;
