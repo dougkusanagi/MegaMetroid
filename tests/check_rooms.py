@@ -16,10 +16,12 @@ import export_rooms as ex  # noqa: E402
 assert ex.main(['--check']) == 0  # also run by hand: python scripts/export_rooms.py --check
 
 rooms = ex.load_all()
-assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 11)]
+assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 12)]
 assert rooms[9]['node'] == '965B' and len(rooms[9]['spikes']) == 9 and len(rooms[9]['blocks']) == 14
 assert rooms[9]['items'] == [('energy_tank', 11, 1328, 128)]
 assert (6, 120, 40, 0) in rooms[9]['enemies']  # Ceiling Maw at (136,56), A1:89F2.
+assert rooms[10]['node'] == '96BA' and (rooms[10]['cols'], rooms[10]['rows']) == (96, 288) and not rooms[10]['enemies']
+assert len(rooms[10]['doors']) == 5 and len(rooms[10]['blocks']) == 5 and rooms[10]['zones'][-1][1] == [256, 0, 512, 2272]
 assert rooms[8]['node'] == '9994' and rooms[8]['zones'][0][1] == [0, 0, 256, 224]
 assert (rooms[0]['cols'], rooms[0]['rows'], rooms[1]['cols'], rooms[1]['rows'],
         rooms[2]['cols'], rooms[2]['rows'], rooms[3]['cols'], rooms[3]['rows'],
@@ -148,7 +150,11 @@ try:
     assert '{{1504, 96}, ROOM_CRATERIA_3, {24, 112}' in base['src/map_crateria_10.c']
     assert '{{1248, 96}, ROOM_CRATERIA_1, {24, 1136}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 1}' in base['src/map_crateria_4.c']
     assert '{{480, 864}, ROOM_CRATERIA_6, {24, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_LEFT, 2}' in base['src/map_crateria_4.c']
-    assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 5  # the other 92FD doors are not built
+    assert base['src/map_crateria_4.c'].count('ROOM_NO_CONNECTION') == 4  # the other 92FD doors are not built
+    # Through a floor door she drops from the ceiling of the next room; back up, she stands on the door.
+    assert '{{352, 1232}, ROOM_CRATERIA_11, {364, 26}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_UP, 4}' in base['src/map_crateria_4.c']
+    assert '{{352, 16}, ROOM_CRATERIA_4, {364, 1184}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_DOWN, 0}' in base['src/map_crateria_11.c']
+    assert base['src/map_crateria_11.c'].count('ROOM_NO_CONNECTION') == 4  # 99F9, 975C and Tourian are not built
     assert '{{0, 96}, ROOM_CRATERIA_4, {448, 880}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0}' in base['src/map_crateria_6.c']
     assert '{{736, 96}, ROOM_CRATERIA_9, {24, 112}' in base['src/map_crateria_6.c']
     assert '{{0, 96}, ROOM_CRATERIA_6, {704, 112}' in base['src/map_crateria_9.c']

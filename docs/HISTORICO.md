@@ -4,7 +4,23 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
-## 27/12/2026 — Câmera sem trancos e Zoomer sem piscar
+## 26/12/2026 — Crateria 11, o grande poço
+
+Sala `96BA`: 768×2304 px, ligada à `92FD` pela porta do piso. Arte, colisão e fundo (`B905`) saem da ROM por `extract_original_art.py`, que agora aceita salas com mais de um estado.
+
+**Estado escolhido.** A sala muda conforme o progresso. O porte usa o estado padrão (`96D1`), o de uma partida nova: tijolo marrom, sem inimigos perigosos. Ficam de fora os dez insetos decorativos (`D87F`), o estado depois que Zebes acorda (`96EB`, azulado, com onze Piratas do Espaço) e o da fuga (`9705`). Estão no B52.
+
+**Portas verticais.** Eram a lacuna do exportador: só havia ponto de chegada para portas laterais. Quem cai aparece saindo da tampa do teto; quem sobe chega de pé sobre a tampa do piso, que se fecha. O corpo inteiro (velocidade, pose, bola) atravessa, e a posição horizontal dentro da abertura é mantida.
+
+**Câmera.** No poço ela fica presa à coluna central, como no original. As alcovas do alto à direita, da direita na oitava tela e da esquerda na última liberam a vista quando a Samus entra nelas. O original usa gatilhos no chão; o porte usa zonas de posição.
+
+**Cores.** O tijolo mantém quatro tons. Os trilhos cinza mais claros e a moldura da porta usam os lilases da barra de status; as seis lâmpadas vermelhas do corredor oeste usam o rosa dela, porque faltam entradas na PAL0. O fundo usa azuis um pouco mais claros que os do original: na precisão do VDP, os originais virariam preto.
+
+**Portas.** No original, a porta do alto à direita e a da esquerda são cinza e a da oitava tela é amarela (bomba de força). O porte não tem essas cores: são azuis e, sem sala de destino, só mostram o aviso (B6).
+
+Medido no BlastEm: descer o poço pulando e atirando deixa 86 linhas livres no pior quadro; o jogador aleatório não perdeu quadros. O smoke cobre a descida, a volta, a parede quebrada por bomba, a câmera na alcova e o fundo do poço. Comparação em `docs/capturas/crateria-11.png`.
+
+## 26/12/2026 — Câmera sem trancos e Zoomer sem piscar
 
 O playtest ainda achou o jogo travado, mas os 20 cenários fixos não perdiam quadros. Um jogador aleatório, com cerca de 2.400 quadros em cada sala, perdeu 16 em 23.700 e mostrou onde.
 

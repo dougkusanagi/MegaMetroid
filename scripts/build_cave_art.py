@@ -34,6 +34,10 @@ FLYWAY = {2: (0, 0, 64), 4: (32, 32, 64), 5: (64, 32, 64), 6: (224, 32, 64), 7: 
 FLYWAY_COLORS = {(0, 0, 8): 1, (0, 16, 48): 2, (24, 24, 64): 4, (56, 40, 72): 5}
 HIVE = {2: (0, 32, 32), 4: (32, 32, 96), 5: (224, 96, 0), 6: (160, 32, 0), 7: (64, 128, 64),
         8: (224, 32, 128), 15: (224, 224, 0)}  # 948C: Scisers, Kihunters and their acid
+# 96BA: panels of dark metal, with red and purple lights. No enemies yet.
+CLIMB = {2: (0, 0, 32), 4: (32, 32, 64), 5: (192, 0, 0), 6: (128, 0, 0), 7: (64, 0, 128), 8: (32, 0, 64), 15: (224, 224, 0)}
+CLIMB_COLORS = {(0, 0, 0): 1, (0, 0, 8): 1, (0, 0, 24): 2, (8, 8, 40): 4, (32, 16, 48): 8, (48, 0, 88): 8,
+                (64, 16, 136): 7, (144, 0, 0): 6, (200, 0, 0): 5}
 # 95FF: the cave and, below the surface, the four sums of its two darkest colors and the two of the water.
 # Share the sparse highlights of dry rock and deep water with the splash and bubbles.
 MOAT = {2: (0, 32, 32), 4: (64, 64, 64), 5: (0, 32, 64), 6: (0, 64, 64), 7: (32, 64, 96), 8: (96, 96, 96)}
@@ -73,6 +77,7 @@ BACKGROUNDS = {
     'bg-93AA.png': ('original-bg-B8B4.png', PIPES, CAVE_COLORS),
     'bg-98E2.png': ('original-bg-B920.png', FLYWAY, FLYWAY_COLORS),
     'bg-948C.png': ('original-bg-B8B4.png', HIVE, CAVE_COLORS),
+    'bg-96BA.png': ('original-bg-B905.png', CLIMB, CLIMB_COLORS),
 }
 
 

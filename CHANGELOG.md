@@ -10,7 +10,15 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
-## 2026-12-27 00:10:00 −03:00 (America/Sao_Paulo) — Câmera sem trancos e bichos sem piscar
+## 2026-12-26 23:58:00 −03:00 (America/Sao_Paulo) — Crateria 11, o grande poço
+
+**Adicionado** — Crateria 11 (`96BA`), o poço de nove telas de altura abaixo da Crateria 4. A arte, o fundo, a colisão, as plataformas e as paredes que a bomba quebra vêm da ROM original. A porta do piso da Crateria 4 leva até lá.
+
+**Melhorado** — Nas portas de piso e de teto, a queda ou o pulo da Samus continua do outro lado, na mesma posição da abertura. Ao subir, ela para em cima da porta, que fecha sob os pés.
+
+A suíte local e as treze sessões do BlastEm passaram, sem quadros perdidos na sala nova. [Detalhes](docs/HISTORICO.md#26122026--crateria-11-o-grande-poço) e [comparação com o original](docs/capturas/crateria-11.png).
+
+## 2026-12-26 23:50:00 −03:00 (America/Sao_Paulo) — Câmera sem trancos e bichos sem piscar
 
 **Corrigido** — A tela não congela mais no lado esquerdo do Landing Site. A câmera pulava até 176 pixels de uma vez perto das duas portas e o jogo parava por quatro quadros. Agora ela desliza. O mesmo vale para os poços da Crateria 4.
 
@@ -20,7 +28,7 @@ reconstituída do commit indicado; o histórico anterior completo permanece no G
 
 **Adicionado** — O teste da ROM também joga ao acaso nas dez salas e reprova trancos que os cenários fixos não alcançam.
 
-A suíte local e as treze sessões do BlastEm passaram. [Detalhes e captura](docs/HISTORICO.md#27122026--câmera-sem-trancos-e-zoomer-sem-piscar).
+A suíte local e as treze sessões do BlastEm passaram. [Detalhes e captura](docs/HISTORICO.md#26122026--câmera-sem-trancos-e-zoomer-sem-piscar).
 
 ## 2026-12-26 23:35:00 −03:00 (America/Sao_Paulo) — Desempenho no poço oeste e ajustes do playtest
 

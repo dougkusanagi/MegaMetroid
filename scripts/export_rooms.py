@@ -57,7 +57,8 @@ DOOR_FACINGS = ['left', 'right', 'up', 'down']
 # The side of a room a door sits on, by the way its shell faces (the node doors name the wall).
 FACING_WALL = {'right': 'left', 'left': 'right', 'down': 'top', 'up': 'bottom'}
 # Samus' upper-left corner on arrival, from the door's upper-left, by the wall the door is on.
-ARRIVAL_OFFSET = {'left': (24, 16), 'right': (-32, 16)}
+# Through a ceiling she drops out of the cap; through a floor she stands on it, and it shuts under her.
+ARRIVAL_OFFSET = {'left': (24, 16), 'right': (-32, 16), 'top': (12, 10), 'bottom': (12, -48)}
 BLOCK = 16
 # Footprint of a door (mm_door_rect in src/core/door.c): depth across the opening, length along the wall.
 DOOR_DEPTH, DOOR_LENGTH = 32, 64
@@ -195,8 +196,9 @@ def load_room(path, root=ROOT, world=None):
             door = node['doors'][link]
             need(door['wall'] == FACING_WALL[q['facing']], rid,
                  f'door {link} of {node["id"]} is on the {door["wall"]} wall; a {q["facing"]}-facing door is not')
-            if door['wall'] in ARRIVAL_OFFSET and door['at'] != [0, 0]:
-                shell = door['at'][0] - (1 if door['wall'] == 'left' else 0), door['at'][1]
+            if door['at'] not in (None, [0, 0]):
+                back = {'left': (1, 0), 'top': (0, 1)}.get(door['wall'], (0, 0))  # From the cap to the corner.
+                shell = door['at'][0] - back[0], door['at'][1] - back[1]
                 need((x // BLOCK, y // BLOCK) == shell, rid,
                      f'door {link} of {node["id"]} belongs at block {shell}, the map has it at ({x // BLOCK},{y // BLOCK})')
         doors.append(dict(x=x, y=y, link=link, color=q['color'], facing=q['facing']))
@@ -276,7 +278,6 @@ def resolve_routes(rooms, world):
                 continue
             arrival = next((e for e in built['doors'] if e['link'] == far['peer']), None)
             wall = nodes[built['node']]['doors'][far['peer']]['wall']
-            need(wall in ARRIVAL_OFFSET, r['id'], f'arrival at a {wall} wall door is not defined yet')
             dx, dy = ARRIVAL_OFFSET[wall]
             d['target'], d['tx'], d['ty'] = built['id'], arrival['x'] + dx, arrival['y'] + dy
 

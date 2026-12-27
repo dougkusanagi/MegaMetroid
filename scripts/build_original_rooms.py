@@ -49,6 +49,12 @@ GAUNTLET_PAL = {5: (4, 2, 0), 6: (1, 1, 2), 7: (0, 1, 1), 9: (2, 3, 2), 10: (1, 
                 11: (7, 5, 0), 12: (2, 1, 2), 14: (2, 2, 2), 15: (1, 0, 1)}
 GAUNTLET_SHARED = {(168, 120, 184): 13, (112, 64, 88): 8, (24, 40, 24): 6,
                    (184, 112, 0): 5, (96, 40, 0): 5}
+# 96BA: four browns of the brick, from the light edge to the shadow, purple lights and grey rails. The lightest grey and
+# the frame of the ceiling door lean on the lilacs of the status bar; the six red lamps by the west door, on its pink.
+CLIMB_PAL = {5: (5, 3, 3), 6: (3, 2, 2), 7: (2, 1, 1), 9: (1, 0, 0), 10: (1, 0, 2), 11: (2, 0, 4),
+             12: (1, 1, 1), 14: (2, 2, 2), 15: (0, 0, 1)}
+CLIMB_SHARED = {(88, 56, 48): 6, (104, 104, 104): 8, (152, 104, 120): 8, (216, 168, 184): 13, (32, 16, 48): 10,
+                (200, 0, 0): 4, (144, 0, 0): 11, (248, 88, 48): 4}
 ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_5': ('95D4', CRATERIA_PAL, {**CRATERIA_SHARED, (160, 160, 160): 13, (112, 112, 112): 8}),
          'crateria_6': ('98E2', FLYWAY_PAL, FLYWAY_SHARED),
@@ -57,7 +63,8 @@ ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
                                                (216, 168, 184): 13, (152, 104, 120): 8}),
          'crateria_8': ('95FF', MOAT_PAL, MOAT_SHARED),
          'crateria_9': ('9994', STATION_PAL, STATION_SHARED),
-         'crateria_10': ('965B', GAUNTLET_PAL, GAUNTLET_SHARED)}
+         'crateria_10': ('965B', GAUNTLET_PAL, GAUNTLET_SHARED),
+         'crateria_11': ('96BA', CLIMB_PAL, CLIMB_SHARED)}
 
 
 DARKEST = (0, 0, 0), (0, 8, 8), (8, 32, 24)  # The black of the rock and the teal of its dots.

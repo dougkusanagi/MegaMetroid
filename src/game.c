@@ -1778,6 +1778,8 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
 {
     const room_def *room = room_get(room_index);
     bool facing_left = g->player.facing_left, ball = g->player.ball && from_door >= 0, loaded;
+    static MmBody body; /* Too big for the stack. */
+    const RoomDoorDef *left = from_door >= 0 && from_door < g->room->door_count ? &g->room->doors[from_door] : NULL;
     u16 colors[64], i;
     int open_door;
     if (!room || room->door_count > MM_ROOM_MAX_DOORS || !game_room_fits_vram(room))
@@ -1794,9 +1796,17 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     if (g->background) MAP_release(g->background);
     g->foreground = g->background = NULL;
     SYS_disableInts();
+    /* Through a floor or a ceiling the jump or the fall goes on, at the same place of the opening. */
+    if (left && left->facing != ROOM_DOOR_FACING_UP && left->facing != ROOM_DOOR_FACING_DOWN) left = NULL;
+    if (left) {
+        body = g->player;
+        body.x += (spawn.x - left->position.x - (MM_DOOR_LENGTH / 2 - 20)) * MM_UNIT; /* Her centre is at 20. */
+        body.y = spawn.y * MM_UNIT;
+    }
     enter_room(g, room, room_index, spawn.x, spawn.y, open_door);
     g->player.facing_left = facing_left;
-    if (ball) { /* A ball rolls through the door as a ball; both boxes share the feet. */
+    if (left) g->player = body;
+    else if (ball) { /* A ball rolls through the door as a ball; both boxes share the feet. */
         g->player.ball = 1;
         g->player.hitbox = mm_samus_boxes[MM_BOX_BALL];
         g->player.pose = MM_POSE_BALL;

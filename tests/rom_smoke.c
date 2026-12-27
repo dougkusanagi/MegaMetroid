@@ -61,7 +61,7 @@ volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
    MM_PROFILE_TIGHT lines left, VInts missed, largest DMA queue in bytes. */
-#define MM_PROFILE_SCENARIOS 20
+#define MM_PROFILE_SCENARIOS 21
 #define MM_PROFILE_TIGHT 16
 volatile u16 mm_smoke_profile[MM_PROFILE_SCENARIOS][4];
 
@@ -260,6 +260,7 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {110, 100, 0, 1, 1, ROOM_CRATERIA_9},
     {128, 90, 1, 1, 1, ROOM_CRATERIA_10},   /* the Zebbo and the Yapping Maw */
     {1100, 100, 1, 1, 1, ROOM_CRATERIA_10},
+    {364, 80, 1, 1, 1, ROOM_CRATERIA_11},   /* off the first ledge and down the shaft */
 };
 
 /* Measures the scenarios from first up to (not including) end. Returns 1 if any of them lost a frame. */
@@ -316,6 +317,7 @@ static int frame_profile(Game *g, int first, int end)
 #define RANDOM_FRAMES 720
 #define RANDOM_MISSED 3 /* Single frames that may be late in a group, about one in a minute of play. */
 volatile u16 mm_smoke_random[2][4]; /* Of each group: frames, frames running out, frames missed, most of them in a row. */
+volatile u16 mm_smoke_climb; /* What failed in climb(). */
 static u16 random_seed;
 
 static u16 random_next(void)
@@ -518,6 +520,59 @@ static int reopen(Game *g, int door, int axis)
    door after its animation, and only then can she cross. Arriving in a room leaves the paired
    door open until the player clears it. Etapa 6.4: three round trips return every byte of heap, and each room
    fits in VRAM. */
+/* Jumps in place shooting up or down until the door opens and the room changes. */
+static int jump_through(Game *g, int door, int aim)
+{
+    const room_def *start = g->room;
+    int frame;
+    for (frame = 0; frame < 400 && g->room == start; ++frame) {
+        int phase = frame % 60;
+        game_update(g, (MmInput){.jump_pressed = phase == 0, .jump_held = phase < 25, .aim_y = phase > 10 && phase < 20 ? aim : 0,
+                                 .shoot_pressed = phase == 15, .shoot_held = phase == 15});
+        SYS_doVBlankProcess();
+    }
+    return g->room == start ? 0 : frame;
+}
+
+static void video_dump(Game *g, int scene);
+
+/* 92FD and 96BA, joined by a floor door and a ceiling door; then the bomb wall of the first alcove of 96BA and
+   its lowest screen. */
+static int climb(Game *g)
+{
+    int i, failed = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_4, (Vect2D_s16){370, 1184}, -1)) return 1;
+    idle(g, 20);
+    if (!g->player.grounded || !jump_through(g, 4, 1) || g->room_index != ROOM_CRATERIA_11) return 2;
+    if (mm_pixel(g->player.x) != 370 || g->player.vy <= 0 || g->door_locks[0].state != MM_DOOR_OPEN) failed |= 4;
+    if (!room_loaded(g)) failed |= 8;
+    idle(g, 60);
+    if (!g->player.grounded || mm_pixel(g->player.y) != 80 || g->door_locks[0].state != MM_DOOR_CLOSED) failed |= 16;
+    video_dump(g, 23);
+    if (!jump_through(g, 0, -1) || g->room_index != ROOM_CRATERIA_4) return failed | 32;
+    if (mm_pixel(g->player.x) != 370 || !room_loaded(g)) failed |= 64;
+    idle(g, 90); /* The cap shut under her holds her. */
+    if (!g->player.grounded || mm_pixel(g->player.y) != 1184 || g->door_locks[4].state != MM_DOOR_CLOSED) failed |= 128;
+    if (!game_change_room(g, ROOM_CRATERIA_11, (Vect2D_s16){454, 48}, -1)) return failed | 256;
+    g->progress.abilities |= 1 << MM_ITEM_BOMBS | 1 << MM_ITEM_MORPH_BALL;
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    for (i = 0; i < 2; ++i) {
+        game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1});
+        SYS_doVBlankProcess();
+        idle(g, 5);
+    }
+    game_update(g, (MmInput){.shoot_pressed = 1, .shoot_held = 1});
+    SYS_doVBlankProcess();
+    for (i = 0; i < 140; ++i) { game_update(g, (MmInput){.axis = i > 60}); SYS_doVBlankProcess(); }
+    if (!g->player.ball || !g->broken_blocks[0] || mm_pixel(g->player.x) < 512 || g->camera.x <= 256) failed |= 512;
+    video_dump(g, 24);
+    place(g, 400, 2160);
+    idle(g, 20);
+    if (!g->player.grounded || g->camera.x != 256 || g->camera.y != 2048) failed |= 1024;
+    video_dump(g, 25);
+    return failed;
+}
+
 /* Reads PAL0 while the screen is on a line: the real colors there, whatever the interrupts did before it. */
 static bool same_palette(u16 line, const u16 *colors, bool wet)
 {
@@ -2542,8 +2597,8 @@ int main(bool hardReset)
     if (part(MM_SMOKE_PROFILE_C) && frame_profile(&g, 11, 13)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_D) && frame_profile(&g, 13, 16)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_E) && frame_profile(&g, 16, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
-    if (part(MM_SMOKE_RANDOM_A) && random_play(&g, 0, 4, mm_smoke_random[0])) mm_smoke_world_failure |= 16384;
-    if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 4, ROOM_COUNT, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_A) && random_play(&g, 0, 5, mm_smoke_random[0])) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 5, ROOM_COUNT, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
         if (sprite_budget(&g)) mm_smoke_enemy_failure |= 32768;
@@ -2689,6 +2744,8 @@ int main(bool hardReset)
                 }
             }
         }
+        mm_smoke_climb = climb(&g);
+        if (mm_smoke_climb) mm_smoke_world_failure |= 4096;
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;

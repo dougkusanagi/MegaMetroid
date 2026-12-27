@@ -60,10 +60,10 @@ SHEETS.update({
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
-ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B]
-# Rooms whose sloped ceilings are read, with the address of their first state.
+ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B, 0x96BA]
+# Rooms whose sloped ceilings are read, with the address of the state the port shows: the one of a new game.
 CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF, 0x948C: 0x9499,
-            0x95FF: 0x960C, 0x9994: 0x99A1, 0x965B: 0x9668}
+            0x95FF: 0x960C, 0x9994: 0x99A1, 0x965B: 0x9668, 0x96BA: 0x96D1}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
@@ -71,7 +71,8 @@ RAIN = 'original-rain.png', 0xA100, 0x82CF, 0x50
 RAIN_COLORS = 13, 13, 8, 0  # Slots of its tones, from the brightest; color 3 is no rain.
 RAIN_CLUSTERS = 4
 # Background: address of its library entry and the tile set of the rooms that use it (state + 3); its tiles come from there.
-BACKGROUNDS = {'original-bg-B899.png': (0xB899, 0), 'original-bg-B8B4.png': (0xB8B4, 0), 'original-bg-B920.png': (0xB920, 2)}
+BACKGROUNDS = {'original-bg-B899.png': (0xB899, 0), 'original-bg-B8B4.png': (0xB8B4, 0), 'original-bg-B920.png': (0xB920, 2),
+               'original-bg-B905.png': (0xB905, 3)}
 # Water of the Moat: a layer added to the picture, whose tile map in bank 8A starts with a row of the status bar. The
 # rows of the surface come first; the other four repeat to the bottom. Tiles in $9A:B200, colors by $89:AA02 + 0x48.
 WATER = 'original-water.png', 0x9080, 0xAA4A
@@ -380,9 +381,8 @@ def ceilings(rom, header, state):
 
 
 def room(rom, header, background=False):
-    """The art of the level layer and its solid mask, for a room with a single state."""
-    state = header + 13
-    assert rom.word(0x8F, header + 11) == 0xE5E6, 'only rooms without conditional states'
+    """The art of the level layer and its solid mask, in the state of CEILINGS."""
+    state = CEILINGS[header]
     blocks_of, bts = level(rom, header, state)
     height, width = blocks_of.shape
     layer = blocks_of
