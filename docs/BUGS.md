@@ -8,7 +8,6 @@ Impressões de playtest do usuário também entram aqui.
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
 | B47 | alta | Falta ligar o percurso inicial à Morph Ball, aos mísseis e às bombas nos locais originais. | B | Partida nova |
-| B48 | média | A porta de entrada fica aberta após a travessia. | B | Playtest |
 | B49 | média | Conferir apoio do Zoomer nas diagonais do poço oeste. | B | Captura do playtest |
 | B50 | média | A rocha escura diante do céu perde detalhes. Comparar os tons com a ROM. | B | Captura do playtest |
 | B51 | média | Na pausa, revisar a disposição dos equipamentos, as legendas e os ícones sobre o mapa com a tela do SNES. | B | Playtest |

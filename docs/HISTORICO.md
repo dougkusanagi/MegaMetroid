@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — Fechamento das portas
+
+A tampa da entrada espera a caixa de colisão de Samus sair antes de bloquear a volta. O fechamento usa a abertura invertida por 18 quadros, aproximação ainda sem cronometragem no SNES. [Capturas durante o fechamento](capturas/fechamento-portas.png). A primeira implementação perdeu um quadro no cenário de desempenho 8. Verificar a chegada uma vez por atualização e pular portas fechadas deixou duas linhas de folga. A suíte local e os oito grupos do BlastEm passaram. O grupo de travessias excedeu o tempo com duas sessões simultâneas e passou isolado em 28 segundos com a mesma ROM.
+
 ## 26/12/2026 — Mapa de Crateria
 
 O minimapa e a pausa usam a grade em B5:9000, em duas páginas de 32 colunas, com a primeira linha de margem antes das coordenadas das salas. O desenho das células vem de B6:8000 com as inversões de cada entrada. Há 32 formas distintas além do vazio. O índice da tela visitada continua igual no save. As versões azul e rosa gastam mais 30 tiles no total.
