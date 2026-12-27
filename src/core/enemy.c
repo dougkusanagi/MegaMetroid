@@ -464,6 +464,12 @@ static void change(MmEnemy *e, int state)
     e->age = -1;
 }
 
+/* Steps of the circle a waiting Mellow flies: cosine and sine of its 16 angles, with a radius of 256. */
+static const short orbit[16][2] = {
+    {0, -254}, {96, -236}, {180, -180}, {236, -96}, {254, 0}, {236, 96}, {180, 180}, {96, 236},
+    {0, 254}, {-96, 236}, {-180, 180}, {-236, 96}, {-254, 0}, {-236, -96}, {-180, -180}, {-96, -236}
+};
+
 /* angle: e->angle steps 32 of 512 a tick, half of it being the direction, clockwise from up. */
 static void mellow(const MmWorld *w, const MmBody *player, MmEnemy *e)
 {
@@ -485,8 +491,8 @@ static void mellow(const MmWorld *w, const MmBody *player, MmEnemy *e)
         e->state = MM_MELLOW_DIVE;
         return;
     }
-    e->x += cosine(64 - (e->angle >> 1), 256);
-    e->y += sine(64 - (e->angle >> 1), 256);
+    e->x += orbit[e->angle >> 5][0];
+    e->y += orbit[e->angle >> 5][1];
     e->angle = (e->angle + (e->state == MM_MELLOW_CCW ? 32 : -32)) & 0x1FF;
     if (!e->angle) e->state = e->state == MM_MELLOW_CCW ? MM_MELLOW_CW : MM_MELLOW_CCW;
 }
