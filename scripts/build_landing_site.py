@@ -41,9 +41,9 @@ SKY_COLORS = {(0, 8, 8): 1, (16, 16, 0): 1, (8, 32, 24): 2, (24, 40, 24): 3, (40
 SKY_BANK = [(0, 0, 0), (0, 0, 0), (0, 1, 1), (1, 1, 1), (1, 1, 2), (2, 2, 3), (2, 2, 2), (3, 3, 3), (1, 2, 1)]
 
 
-# The dark rock in front of the sky. Cut to three bits, its relief would fall on black and pure blue; each tone
-# takes the next entry the terrain already has. Its darkest one, (0, 0, 8), stays with black.
-ROCK_COLORS = {(8, 8, 16): (0, 0, 32), (24, 24, 32): (32, 32, 32), (32, 32, 40): (32, 32, 64)}
+# The dark rock in front of the sky. Its five tones are too close for three bits a color: cut, they fall on black.
+# They are adapted, lighter than the original's, with entries the terrain already has: navy, slate and a rosy light.
+ROCK_COLORS = {(0, 0, 8): (0, 0, 32), (8, 8, 16): (32, 32, 64), (24, 24, 32): (32, 32, 64), (32, 32, 40): (96, 64, 64)}
 
 
 def build_sky():

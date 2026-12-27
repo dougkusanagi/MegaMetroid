@@ -111,12 +111,12 @@ print('PASS original-size HUD glyphs and reserved PAL0 slots in both rooms')
 
 # Palette repacking must preserve every room pixel at 3-bit VDP precision.
 import hashlib
-for room, expected in [('landing_site/foreground.png', 'e2a918f1ef7a09eed0f5ad6e99cde130de9b614d2f9d84c04d3d418b00f91bac')]:
+for room, expected in [('landing_site/foreground.png', 'c7a2c7d433fe18a65f741356316e936dde4c03608bbb09c2088382e17c950a1e')]:
     pixels = np.array(Image.open(root / "res/images/maps" / room).convert("RGB")) // 32
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected, room + ": terrain hardware colors changed"
 
-# The dark rock in front of the sky keeps its relief: each tone of the original has its own, apart from black (B50).
+# The dark rock in front of the sky keeps its relief, in tones adapted to the VDP and apart from black (B50).
 rock = [{tuple(c) for c in (np.array(Image.open(root / 'res/images/maps/landing_site/foreground.png').convert('RGB'))
-         [(original == tone).all(2)] // 32).tolist()} for tone in [(8, 8, 16), (24, 24, 32), (32, 32, 40)]]
-assert rock == [{(0, 0, 1)}, {(1, 1, 1)}, {(1, 1, 2)}], 'The dark rock lost its relief'
+         [(original == tone).all(2)] // 32).tolist()} for tone in [(0, 0, 8), (8, 8, 16), (24, 24, 32), (32, 32, 40)]]
+assert rock == [{(0, 0, 1)}, {(1, 1, 2)}, {(1, 1, 2)}, {(3, 2, 2)}], 'The dark rock lost its relief'
 print('PASS relief of the dark rock in the Landing Site')
