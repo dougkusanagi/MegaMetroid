@@ -154,7 +154,7 @@ Compilação com SGDK 2.11, Java e Python 3, a partir da raiz do projeto:
 ./scripts/build.ps1 -Sgdk D:/apps/sgdk -Java D:/apps/jre/bin/java.exe
 ```
 
-A ROM final para jogar é `out/rom.bin`; a build também copia a ROM para `~/Downloads/MegaMetroid.bin`. Testes e variantes recebem nomes separados. Os intermediários ficam em `out/`,
+A ROM final para jogar é `out/rom.bin`; a build também copia a ROM para `~/Downloads/MegaMetroid.bin`. Testes e variantes ficam em `~/Downloads/MegaMetroid-testes/`. A ROM com sufixo `-smoke` executa testes automaticamente. Os intermediários ficam em `out/`,
 a pasta padrão do SGDK (a mesma do `make -f %GDK%\makefile.gen`, ver `docs/BUILD.md`), que não é versionada.
 Para ver posição, velocidade, chão e tiles sob os pés na tela, gere a variante de
 depuração. Ela vai para `tests/out/variant.bin` e não substitui a ROM padrão:

@@ -4,6 +4,10 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 26/12/2026 — ROM para jogar
+
+O build separa as cópias de teste em `Downloads/MegaMetroid-testes` e verifica o símbolo `mm_smoke_finish` antes de copiar a ROM padrão. Após compilar os dois alvos, os hashes das cópias coincidiram com os respectivos arquivos de saída.
+
 ## 26/12/2026 — Fechamento das portas
 
 A tampa da entrada espera a caixa de colisão de Samus sair antes de bloquear a volta. O fechamento usa a abertura invertida por 18 quadros, aproximação ainda sem cronometragem no SNES. [Capturas durante o fechamento](capturas/fechamento-portas.png). A primeira implementação perdeu um quadro no cenário de desempenho 8. Verificar a chegada uma vez por atualização e pular portas fechadas deixou duas linhas de folga. A suíte local e os oito grupos do BlastEm passaram. O grupo de travessias excedeu o tempo com duas sessões simultâneas e passou isolado em 28 segundos com a mesma ROM.

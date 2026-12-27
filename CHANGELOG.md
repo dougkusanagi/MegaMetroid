@@ -10,6 +10,10 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-26 22:33:58 −03:00 (America/Sao_Paulo) — ROM para jogar
+
+**Corrigido** — A pasta Downloads recebe só a ROM de jogo na raiz. Testes e variantes vão para uma subpasta. [Detalhes](docs/HISTORICO.md#26122026--rom-para-jogar). Suíte local, oito sessões do BlastEm e comparação das duas cópias passaram.
+
 ## 2026-12-26 21:28:00 −03:00 (America/Sao_Paulo) — Portas de chegada
 
 **Corrigido** — A porta fecha atrás de Samus e exige outro tiro para voltar. A suíte local e os oito grupos do BlastEm passaram sem perda de quadros na ROM final de teste. [Detalhes](docs/HISTORICO.md#26122026--fechamento-das-portas).

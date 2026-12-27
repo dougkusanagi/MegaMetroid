@@ -30,6 +30,11 @@ try {
         Copy-Item -LiteralPath "$out/rom.bin" -Destination tests/out/variant.bin
     }
     $downloads = Join-Path $HOME 'Downloads'
+    if ($SmokeTest -or $Define) {
+        $downloads = Join-Path $downloads 'MegaMetroid-testes'
+    } elseif (Select-String -LiteralPath "$out/symbol.txt" -SimpleMatch 'mm_smoke_finish' -Quiet) {
+        throw 'A ROM de teste nao pode substituir a ROM para jogar.'
+    }
     New-Item -ItemType Directory -Force -Path $downloads | Out-Null
     $name = if ($SmokeTest) { 'MegaMetroid-smoke.bin' } elseif ($Define) { "MegaMetroid-$variantHash.bin" } else { 'MegaMetroid.bin' }
     Copy-Item -LiteralPath "$out/rom.bin" -Destination (Join-Path $downloads $name)

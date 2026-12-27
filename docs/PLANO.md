@@ -76,4 +76,4 @@ Detalhes em `HISTORICO.md`.
 
 Compila sem erros novos; testes do host e smoke do BlastEm passam; `HISTORICO.md`,
 `CHANGELOG.md`, `BUGS.md` e, se afetar o uso, `README.md` atualizados; commit e push;
-ROM padrão rebuildada em `out/rom.bin`.
+Cópias de teste separadas em `~/Downloads/MegaMetroid-testes/`. ROM padrão rebuildada em `out/rom.bin`.
