@@ -2604,6 +2604,31 @@ static void enemy_crawler(void) {
         assert(e->back == MM_BACK_UP && crawler_stands(e, 0));
     }
     assert(mm_pixel(e->x) == 240 && mm_pixel(e->y) == 176);
+    /* As fast to the right as to the left, up as down, on the floor as on the ceiling: 0.375 px a tick across. */
+    for (j = 0; j < 8; ++j) {
+        int left = j & 1, falls = j >> 1 & 1, ceiling = j >> 2, first = -1, x = 0, k;
+        reset();
+        for (i = 0; i < 64; ++i) {
+            int c = i < 20 ? 0 : i > 39 ? 20 : i - 20, height = falls ? 26 - c : 6 + c, slope = i >= 20 && i < 40;
+            for (k = 0; k < 32; ++k) {
+                int row = ceiling ? k : 31 - k;
+                if (k < height - (falls && slope)) tiles[row * 64 + i] = 0;
+                else if (slope && k == height - falls) tiles[row * 64 + i] = ceiling ? 4 + falls : 2 + falls;
+            }
+        }
+        mm_enemy_pool_init(&pool);
+        k = (left != falls ? 26 : 6) * 8;
+        mm_enemy_spawn(&pool, MM_ENEMY_ZOOMER, left ? 336 : 136, ceiling ? k : 256 - k - 16, MM_CRAWL_FLOOR_RIGHT);
+        if (ceiling) { e->back = MM_BACK_DOWN; e->vy = -e->vy; }
+        if (left) e->vx = -e->vx;
+        for (i = 0; i < 3000; ++i) {
+            mm_enemy_tick(&world, &player, &pool, NULL);
+            x = mm_pixel(e->x);
+            if (first < 0 && (left ? x <= 290 : x >= 180)) first = i;
+            if (left ? x <= 180 : x >= 290) break;
+        }
+        assert(abs(i - first - 293) <= 4); /* 110 px */
+    }
     /* So is a sloped ceiling, upside down: down along it to the right and back up to the left. */
     reset(); floor_at(31);
     for (i = 0; i < 64; ++i) for (j = 0; j < 20; ++j) {

@@ -168,7 +168,7 @@ static int slope_below(const MmWorld *w, MmEnemy *e, int push)
 static void crawl(const MmWorld *w, MmEnemy *e)
 {
     int vertical = e->back == MM_BACK_RIGHT || e->back == MM_BACK_LEFT; /* On a wall, moving up or down. */
-    int push = vertical ? e->vx : e->vy, along = vertical ? e->vy : e->vx, before;
+    int push = vertical ? e->vx : e->vy, along = vertical ? e->vy : e->vx, before, x;
     if (e->state == MM_ENEMY_STATE_ATTACK) { /* Falling; timer is its speed. */
         if (slide(w, e, 0, e->timer ? e->timer : 1)) { e->state = MM_ENEMY_STATE_IDLE; e->timer = e->turns = 0; }
         else if (e->timer < MM_CRAWL_MAX_FALL) e->timer += MM_CRAWL_GRAVITY;
@@ -197,17 +197,17 @@ static void crawl(const MmWorld *w, MmEnemy *e)
     if (!e->grounded && !e->flat) note_flat(w, e, vertical, push);
     e->grounded = 1;
     before = mm_pixel(vertical ? e->y : e->x);
-    if (!vertical) { /* Slopes take 3/4 of the speed and move it a pixel at a time away from them. */
-        int floor = e->back == MM_BACK_UP, tile = mm_tile(w, (mm_pixel(e->x) + (e->hitbox.left + e->hitbox.right) / 2) / MM_TILE,
-            (mm_pixel(e->y) + (floor ? e->hitbox.bottom - 1 : e->hitbox.top)) / MM_TILE);
-        if (floor ? tile == 2 || tile == 3 : tile == 4 || tile == 5) along = along * 3 / 4;
-    }
+    /* Slopes take 3/4 of the speed, or the climb on top of the way across would make it faster than on a floor. */
+    if (!vertical && e->flat < 0) along -= along >> 2;
+    x = e->x;
     if (slide(w, e, vertical ? 0 : along, vertical ? along : 0)) {
         e->grounded = e->flat = 0;
         if (!vertical) {
-            int y = e->y;
+            int y = e->y, stopped = e->x;
             e->y += e->back == MM_BACK_UP ? -MM_UNIT : MM_UNIT;
-            if (!slide(w, e, along < 0 ? -MM_UNIT : MM_UNIT, 0)) return;
+            e->x = x; /* The step it was taking, from where it was: a whole pixel would double the speed to the left. */
+            if (!slide(w, e, along, 0)) return;
+            e->x = stopped;
             e->y = y;
         }
         if (vertical) { e->vx = -e->vx; e->back = along < 0 ? MM_BACK_DOWN : MM_BACK_UP; }
