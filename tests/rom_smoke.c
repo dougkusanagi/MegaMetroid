@@ -43,7 +43,7 @@ enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
     MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096,
-    MM_SMOKE_RANDOM_C = 8192
+    MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384
 };
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -62,7 +62,7 @@ volatile u16 mm_smoke_sprites[3]; /* Most hardware sprites in a frame, on a line
 volatile u16 mm_smoke_perf[10]; /* CPU/DMA/missed VInts per jump, then initial/minimum camera Y. */
 /* Frame profile per scenario: fewest scanlines left before the next VBlank, frames with under
    MM_PROFILE_TIGHT lines left, VInts missed, largest DMA queue in bytes. */
-#define MM_PROFILE_SCENARIOS 24
+#define MM_PROFILE_SCENARIOS 32
 #define MM_PROFILE_TIGHT 16
 volatile u16 mm_smoke_profile[MM_PROFILE_SCENARIOS][4];
 
@@ -227,6 +227,26 @@ static int spin_alternate(Game *g)
     }
     return failed;
 }
+/* The plain spin turns at the pace measured in the original: 4 ticks, then 3 and 2 in turns. */
+static int spin_pace(Game *g)
+{
+    int frame, last = -1, ticks = 0, seen = 0;
+    place(g, 256, 1176);
+    for (frame = 0; frame < 20; ++frame) { game_update(g, (MmInput){.axis = 1}); SYS_doVBlankProcess(); }
+    for (frame = 0; frame < 60 && seen < 12; ++frame) {
+        game_update(g, (MmInput){.axis = 1, .jump_pressed = frame == 0, .jump_held = 1});
+        SYS_doVBlankProcess();
+        if (!g->player.spin_jumping || (g->animation & ~1) != PLAYER_ANIM_SPIN_R) continue;
+        if (g->sprite->frameInd == last) { ++ticks; continue; }
+        if (last >= 0) {
+            if (ticks != (!last ? 4 : last & 1 ? 3 : 2)) return 1;
+            ++seen;
+        }
+        last = g->sprite->frameInd; ticks = 1;
+    }
+    idle(g, 120);
+    return seen < 12;
+}
 /* Scanlines left before the next VBlank once the game logic of a frame has finished. In the
    224-line picture, lines 0..223 are drawn and anything later is still in VBlank, where the
    work is early (the headroom is then a whole frame); a VInt already taken shows as missed. */
@@ -238,6 +258,8 @@ static u16 scanlines_left(void)
 
 typedef struct {
     int x, y, axis, jump, shoot, room;
+    int run; /* Dash held, and off the ground sooner: the camera moves the fastest. */
+    u32 abilities; /* Bits of MM_ITEM_* she has on top of her own. */
 } ProfileScenario;
 
 static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
@@ -265,6 +287,14 @@ static const ProfileScenario profile_scenarios[MM_PROFILE_SCENARIOS] = {
     {380, 150, 1, 1, 1, ROOM_CRATERIA_14},  /* twelve Mellows */
     {520, 520, 1, 1, 1, ROOM_CRATERIA_16},  /* the long slope, with its Wavers and Zoomers */
     {400, 150, 1, 1, 1, ROOM_CRATERIA_17},
+    {256, 1176, 1, 1, 0, ROOM_CRATERIA_1, 1, 0},  /* running spin jumps, with each kind of spin */
+    {256, 1176, 1, 1, 0, ROOM_CRATERIA_1, 1, 1 << MM_ITEM_SPACE_JUMP},
+    {256, 1176, 1, 1, 0, ROOM_CRATERIA_1, 1, 1 << MM_ITEM_SCREW_ATTACK},
+    {216, 128, 1, 1, 0, ROOM_CRATERIA_2, 1, 0},
+    {380, 1040, 1, 1, 0, ROOM_CRATERIA_4, 1, 0},
+    {128, 90, 1, 1, 0, ROOM_CRATERIA_10, 1, 0},
+    {380, 150, 1, 1, 0, ROOM_CRATERIA_14, 1, 0},
+    {520, 520, 1, 1, 0, ROOM_CRATERIA_16, 1, 0},
 };
 
 /* Measures the scenarios from first up to (not including) end. Returns 1 if any of them lost a frame. */
@@ -274,6 +304,7 @@ static int frame_profile(Game *g, int first, int end)
     const room_def *home = g->room;
     u16 home_index = g->room_index;
     MmBody saved_player = g->player;
+    u32 abilities = g->progress.abilities;
     ensure_zoomer(g); /* The first scenarios measure with it on screen. */
     for (s = first; s < end; ++s) {
         const ProfileScenario *sc = &profile_scenarios[s];
@@ -284,6 +315,7 @@ static int frame_profile(Game *g, int first, int end)
         g->shaft_open = sc->y > 224;
         mm_weapon_init(&g->weapon);
         mm_health_init(&g->health);
+        g->progress.abilities = abilities | sc->abilities;
         for (frame = 0; frame < 40; ++frame) {
             game_update(g, (MmInput){0});
             SYS_doVBlankProcess();
@@ -294,7 +326,7 @@ static int frame_profile(Game *g, int first, int end)
             u16 bytes, left;
             /* The walk turns around every 90 frames, so it never reaches a door. */
             MmInput input = {.axis = frame / 90 % 2 ? -sc->axis : sc->axis, .jump_pressed = sc->jump && phase == 0,
-                             .jump_held = sc->jump && phase < 40,
+                             .jump_held = sc->jump && phase < 40, .run_held = sc->run,
                              .shoot_pressed = sc->shoot && frame % 10 == 0, .shoot_held = sc->shoot};
             if (g->health.energy < 60) g->health.energy = g->health.energy_max; /* A death would end the game. */
             game_update(g, input);
@@ -309,6 +341,7 @@ static int frame_profile(Game *g, int first, int end)
         out[0] = left_min; out[1] = tight; out[2] = missed; out[3] = dma_max;
         if (missed) lost = 1;
     }
+    g->progress.abilities = abilities;
     /* The checks after this one start from the room and pose they had before. */
     if (g->room_index != home_index) game_change_room(g, home_index, home->player_initial_pos, -1);
     g->player = saved_player;
@@ -2645,13 +2678,14 @@ int main(bool hardReset)
         if (impact_frames != 31 || g.weapon.beams[0].impact_ticks) failed |= 8192;
     }
     if (jump_performance(&g)) failed |= 65536;
-    if (spin_alternate(&g)) failed |= 1UL << 25;
+    if (spin_alternate(&g) || spin_pace(&g)) failed |= 1UL << 25;
     }
     if (part(MM_SMOKE_PROFILE_A) && frame_profile(&g, 0, 5)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_B) && frame_profile(&g, 5, 11)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_C) && frame_profile(&g, 11, 13)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_PROFILE_D) && frame_profile(&g, 13, 16)) mm_smoke_world_failure |= 16384;
-    if (part(MM_SMOKE_PROFILE_E) && frame_profile(&g, 16, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_E) && frame_profile(&g, 16, 24)) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_PROFILE_F) && frame_profile(&g, 24, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_RANDOM_A) && random_play(&g, 0, 5, mm_smoke_random[0])) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 5, 11, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_RANDOM_C) && random_play(&g, 11, ROOM_COUNT, mm_smoke_random[2])) mm_smoke_world_failure |= 16384;

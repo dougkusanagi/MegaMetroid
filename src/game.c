@@ -191,6 +191,14 @@ static bool spin_row(u16 row)
     return row == PLAYER_ANIM_SPIN_R || row == PLAYER_ANIM_SPACE_JUMP_R || row == PLAYER_ANIM_SCREW_ATTACK_R;
 }
 
+/* Ticks of a drawing of the plain spin, as measured in the original (walk_spin): 4, then 3 and 2 in turns, a whole
+   turn in 20. The other spins change every tick, but for the drawing that opens them. */
+static s16 spin_frame_ticks(u16 row, u16 frame)
+{
+    if (!frame) return 4;
+    return (row & ~1) != PLAYER_ANIM_SPIN_R ? 1 : frame & 1 ? 3 : 2;
+}
+
 /* Source order of every shot strip: up-left, up, up-right, left, right, down-left, down, down-right. */
 static int shot_direction(const MmBeam *beam)
 {
@@ -1019,7 +1027,7 @@ static void render(Game *g)
         if (g->spin_frame >= g->sprite->definition->animations[animation]->numFrame) g->spin_frame = 0; /* The water changed the strip. */
         SPR_setFrame(g->sprite, g->spin_frame);
         /* The upgraded spins turn a frame a tick, as in the public disassembly. */
-        if (++g->spin_ticks >= ((animation & ~1) == PLAYER_ANIM_SPIN_R || !g->spin_frame ? g->sprite->frame->timer : 1) + drag) {
+        if (++g->spin_ticks >= spin_frame_ticks(animation, g->spin_frame) + drag) {
             g->spin_ticks = 0;
             if (++g->spin_frame >= g->sprite->definition->animations[animation]->numFrame)
                 g->spin_frame = (animation & ~1) == PLAYER_ANIM_SPIN_R ? 0 : 1;

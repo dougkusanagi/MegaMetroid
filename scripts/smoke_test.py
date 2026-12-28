@@ -100,7 +100,7 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
-         8192: ('RANDOM_2_',)}
+         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32))}
 PORT = 1234
 
 
@@ -239,7 +239,7 @@ def run_part(args, root, symbols, part, port, blastem):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{perf+index*2:x}']
         if 'mm_smoke_profile' in symbols:
             profile = int(symbols['mm_smoke_profile'], 16) & 0xFFFFFF
-            for scenario in range(24):
+            for scenario in range(32):
                 for index, label in enumerate(('LEFT_MIN', 'TIGHT', 'MISSED', 'DMA')):
                     commands += ['-ex', f'printf "PROFILE_{scenario}_{label}=%d\\n", *(unsigned short*)0x{profile+(scenario*4+index)*2:x}']
         if 'mm_smoke_climb' in symbols:
