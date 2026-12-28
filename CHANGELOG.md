@@ -10,6 +10,26 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-27 23:10:00 −03:00 (America/Sao_Paulo) — O elevador desce até Brinstar
+
+**Adicionado** — O elevador da Crateria 18 funciona. Fique na plataforma e aperte **↓** para descer ou **↑** para voltar. Samus fica de frente durante a viagem, na velocidade do original, com o som dele.
+
+**Adicionado** — Três salas de Brinstar, com arte, fundo, colisão e itens lidos da ROM original:
+
+- Brinstar 1 (`9E9F`): fim do elevador e a Morph Ball.
+- Brinstar 2 (`9F11`): sala dos blocos que quebram com tiro.
+- Brinstar 3 (`A107`): estátua Chozo com os primeiros mísseis.
+
+**Adicionado** — O minimapa e a pausa mostram o mapa de Brinstar quando Samus está lá.
+
+**Adicionado** — Os seis blocos com rosto da Crateria 13.
+
+**Melhorado** — A cápsula da Crateria 12 mostra Samus de frente, toca o som do original e não recarrega mais energia nem munição. O jogo salvo guarda os valores do momento. Jogos salvos antigos continuam válidos. A nave ainda recarrega.
+
+**Melhorado** — A ROM perdeu imagens repetidas das salas. Mesmo com as salas novas, sobram 118.460 bytes.
+
+A suíte local e as dezesseis sessões do BlastEm passaram, sem quadros perdidos. Uma delas faz o trajeto de ida e volta: elevador, Morph Ball, blocos, mísseis. Ainda falta a música de Brinstar: a de Crateria continua tocando. [Detalhes](docs/HISTORICO.md#27122026--elevador-e-primeiras-salas-de-brinstar), [antes e depois](docs/capturas/2026-12-27-elevador-antes-e-depois.png), [salas novas](docs/capturas/2026-12-27-brinstar.png) e [ADR 0012](docs/adr/0012-save-com-energia-e-duas-regioes.md).
+
 ## 2026-12-27 22:21:51 −03:00 (America/Sao_Paulo) — Teste de som, giro no ritmo certo e inimigo constante nas rampas
 
 **Adicionado** — Opção TESTE DE SOM no título. Toca as quatro músicas e os 37 efeitos que estão na ROM.

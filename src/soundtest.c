@@ -40,6 +40,8 @@ static const Effect effects[] = {
     {"INIMIGO DERROTADO", enemy_death_sfx, sizeof(enemy_death_sfx)},
     {"MERGULHO DO INIMIGO", skree_dive_sfx, sizeof(skree_dive_sfx)},
     {"INIMIGO CAVANDO", skree_burrow_sfx, sizeof(skree_burrow_sfx)},
+    {"ELEVADOR", elevator_sfx, sizeof(elevator_sfx)},
+    {"JOGO SALVO", save_sfx, sizeof(save_sfx)},
     {"MORDIDA", maw_bite_sfx, sizeof(maw_bite_sfx)},
     {"INIMIGO EMERGINDO", alcoon_rise_sfx, sizeof(alcoon_rise_sfx)},
     {"CUSPE DE FOGO", alcoon_spit_sfx, sizeof(alcoon_spit_sfx)},

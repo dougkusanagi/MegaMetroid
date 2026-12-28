@@ -4,6 +4,31 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 27/12/2026 — Elevador e primeiras salas de Brinstar
+
+**Elevador (fecha a primeira parte do B53).** A ROM original define 1,5 px por tick, os pés 2 px dentro da plataforma, Samus
+no centro dela e de frente (poses `00` e `9B`). A plataforma alterna dois desenhos a cada 2 ticks, feitos com os tiles `6C` a
+`6E` do conjunto comum. O trajeto na Brinstar 1 tem 682 px e leva 455 ticks. Durante a viagem, a física, as armas e a
+entrada ficam paradas; a câmera segue o poço da plataforma, e a sala troca quando Samus sai da imagem. O som é o `0x0B` da
+biblioteca 3, em laço de 0,38 s. O fim do laço no original usa o `0x25`, que só o interrompe; aqui o canal para.
+O teste mostrou que **↓** preso agachava Samus por baixo da pose de frente; agora ela só sai da pose com um novo botão.
+
+**Salas.** `9E9F`, `9F11` e `A107`, extraídas como as de Crateria (ADR 0005), com o fundo do tileset 6. Os rostos de pedra
+(`EA7F`) e o olho (`E6BF`) são desenhados no cenário, assim como os seis da `9A44`. Limites: no original o olho segue Samus e
+emite um feixe depois da Morph Ball, e os rostos viram para ela. Nada disso existe no porte. A `9F64`, atrás da porta
+vermelha da Brinstar 2, está no grafo, mas ainda não é uma sala jogável.
+
+**Mapas e save.** Ver ADR 0012. A folha do HUD tem 40 contornos (eram 32).
+
+**Música.** O original troca para a faixa 7 do conjunto 6 na `9E9F`: um ambiente esparso que se repete a cada 66,56 s, ou
+442 KB em meia taxa. A folga da ROM é de 118.460 bytes, então a faixa não entrou (B56).
+
+**ROM e testes.** As imagens repetidas das salas saíram (152.464 → 206.860 bytes livres, antes das salas novas). As
+verificações em Python rodam em até seis processos (24 s → 12 s) e o smoke começa pelos grupos mais longos. O grupo novo do
+smoke desce de elevador, pega a Morph Ball num pulo, atravessa as quatro camadas de blocos, passa de bola sob a parede, pega
+os mísseis e volta. Entre os trechos ele reposiciona Samus. O percurso contínuo desde a nave não foi testado.
+Capturas: `docs/capturas/2026-12-27-{brinstar,elevador-antes-e-depois}.png`.
+
 ## 27/12/2026 — Teste de som, giro, rampas e item de míssil
 
 Quatro pontos do playtest de 27/12.

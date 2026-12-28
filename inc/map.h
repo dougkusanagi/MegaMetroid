@@ -19,6 +19,9 @@
 #include "map_crateria_16.h"
 #include "map_crateria_17.h"
 #include "map_crateria_18.h"
+#include "map_brinstar_1.h"
+#include "map_brinstar_2.h"
+#include "map_brinstar_3.h"
 
 #define ROOM_CRATERIA_1 0
 #define ROOM_CRATERIA_2 1
@@ -38,6 +41,9 @@
 #define ROOM_CRATERIA_16 15
 #define ROOM_CRATERIA_17 16
 #define ROOM_CRATERIA_18 17
-#define ROOM_COUNT 18
+#define ROOM_BRINSTAR_1 18
+#define ROOM_BRINSTAR_2 19
+#define ROOM_BRINSTAR_3 20
+#define ROOM_COUNT 21
 
 const room_def *room_get(u16 index);

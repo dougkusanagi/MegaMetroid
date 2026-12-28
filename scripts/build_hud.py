@@ -10,7 +10,7 @@ OUT = ROOT / 'res/images/hud'
 PALETTE = ROOT / 'res/images/maps/landing_site/foreground.png'
 # Reserved PAL0 colors; terrain pixels retain their hardware colors.
 BLACK, BLUE, WHITE, GREY_LIGHT, GREY = 1, 2, 3, 13, 8
-TILE_COUNT = 106
+TILE_COUNT = 122
 
 # Source index -> HUD index, per sheet. Index 0 is the bar's black background.
 DIGIT_MAP = {0: BLACK, 1: BLUE, 2: WHITE}
@@ -72,7 +72,7 @@ def build_tiles():
     # The sheet starts a pixel before the cell: on screen its dots are on the first column.
     tiles.append(remap(empty, (1, 0, 9, 8), {0: BLACK, 1: WHITE, 2: BLACK, 3: BLACK}))
     first_room = len(tiles)
-    shapes = json.loads((ROOT / 'rooms/crateria-map.json').read_text())['shapes']
+    shapes = json.loads((ROOT / 'rooms/area-maps.json').read_text())['shapes']
     for pixels in shapes:
         cell = Image.new('P', (8, 8))
         cell.putdata([(BLACK, 4, WHITE, WHITE)[int(c)] for c in pixels])

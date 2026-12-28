@@ -1,7 +1,8 @@
 #include "core/save.h"
 
 /* 0 "MMSV", 4 version, 5 station, 6 sequence, 8 collected, 12 abilities, 14 energy, 16 missiles,
-   18 supers, 20 explored cells, then the abilities turned off (from version 2 on) and the checksum. Numbers have the high byte first. */
+   18 supers, 20 explored cells of Crateria, then the abilities turned off (from version 2 on), energy, missiles,
+   supers and the explored cells of Brinstar (from version 3 on) and the checksum. Numbers have the high byte first. */
 static void put(unsigned char *at, unsigned long value, int size)
 {
     while (size--) { at[size] = (unsigned char)(value & 0xFF); value >>= 8; }
@@ -38,15 +39,21 @@ void mm_save_pack(const MmSave *s, unsigned sequence, unsigned char *out)
     put(out + 14, (unsigned long)s->energy_max, 2);
     put(out + 16, (unsigned long)s->missiles_max, 2);
     put(out + 18, (unsigned long)s->supers_max, 2);
-    for (i = 0; i < MM_MAP_BYTES; ++i) out[20 + i] = s->explored[i];
-    put(out + 20 + MM_MAP_BYTES, s->progress.unequipped, 2);
+    for (i = 0; i < MM_MAP_BYTES; ++i) out[20 + i] = s->explored[MM_MAP_CRATERIA][i];
+    out += 20 + MM_MAP_BYTES;
+    put(out, s->progress.unequipped, 2);
+    put(out + 2, (unsigned long)s->energy, 2);
+    put(out + 4, (unsigned long)s->missiles, 2);
+    put(out + 6, (unsigned long)s->supers, 2);
+    for (i = 0; i < MM_SAVE_BRINSTAR_BYTES; ++i) out[8 + i] = s->explored[MM_MAP_BRINSTAR][i];
+    out -= 20 + MM_MAP_BYTES;
     put(out + MM_SAVE_BYTES - 2, checksum(out, MM_SAVE_BYTES - 2), 2);
 }
 
 int mm_save_unpack(const unsigned char *in, MmSave *s, unsigned *sequence)
 {
-    int i, size = 20 + MM_MAP_BYTES + (in[4] == 1 ? 0 : 2); /* Up to the checksum. */
-    if (in[0] != 'M' || in[1] != 'M' || in[2] != 'S' || in[3] != 'V' || (in[4] != 1 && in[4] != MM_SAVE_VERSION) ||
+    int i, size = in[4] == 1 ? 20 + MM_MAP_BYTES : in[4] == 2 ? 22 + MM_MAP_BYTES : MM_SAVE_BYTES - 2; /* Up to the checksum. */
+    if (in[0] != 'M' || in[1] != 'M' || in[2] != 'S' || in[3] != 'V' || !in[4] || in[4] > MM_SAVE_VERSION ||
         in[5] >= MM_STATION_COUNT || get(in + size, 2) != checksum(in, size)) return 0;
     s->station = in[5];
     *sequence = (unsigned)get(in + 6, 2);
@@ -56,7 +63,14 @@ int mm_save_unpack(const unsigned char *in, MmSave *s, unsigned *sequence)
     s->energy_max = (int)get(in + 14, 2);
     s->missiles_max = (int)get(in + 16, 2);
     s->supers_max = (int)get(in + 18, 2);
-    for (i = 0; i < MM_MAP_BYTES; ++i) s->explored[i] = in[20 + i];
+    s->energy = s->energy_max; s->missiles = s->missiles_max; s->supers = s->supers_max;
+    for (i = 0; i < MM_MAP_BYTES; ++i) { s->explored[MM_MAP_CRATERIA][i] = in[20 + i]; s->explored[MM_MAP_BRINSTAR][i] = 0; }
+    if (in[4] < 3) return 1;
+    in += 20 + MM_MAP_BYTES;
+    s->energy = (int)get(in + 2, 2);
+    s->missiles = (int)get(in + 4, 2);
+    s->supers = (int)get(in + 6, 2);
+    for (i = 0; i < MM_SAVE_BRINSTAR_BYTES; ++i) s->explored[MM_MAP_BRINSTAR][i] = in[8 + i];
     return 1;
 }
 

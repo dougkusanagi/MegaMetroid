@@ -2,7 +2,7 @@
 #pragma once
 #include "core/worldmap.h"
 
-#define WORLD_NODE_COUNT 34
+#define WORLD_NODE_COUNT 38
 #define WORLD_NODE_91F8 0
 #define WORLD_NODE_92B3 1
 #define WORLD_NODE_92FD 2
@@ -37,6 +37,10 @@
 #define WORLD_NODE_9A90 31
 #define WORLD_NODE_A5ED 32
 #define WORLD_NODE_A66A 33
+#define WORLD_NODE_9E9F 34
+#define WORLD_NODE_9F11 35
+#define WORLD_NODE_9F64 36
+#define WORLD_NODE_A107 37
 
 extern const MmWorldNode world_nodes[WORLD_NODE_COUNT];
-extern const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS];
+extern const unsigned char world_map_walls[MM_MAP_AREAS][MM_MAP_ROWS][MM_MAP_COLUMNS];

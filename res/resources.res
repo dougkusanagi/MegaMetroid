@@ -77,6 +77,7 @@ SPRITE drop_sprite "images/objects/drops.png" 2 2 NONE 0 NONE
 SPRITE explosion_sprite "images/objects/explosion.png" 4 4 NONE 0 NONE
 SPRITE super_explosion_sprite "images/objects/super_explosion.png" 6 6 NONE 0 NONE
 SPRITE smoke_sprite "images/objects/smoke.png" 1 1 NONE 0 NONE
+SPRITE elevator_sprite "images/objects/elevator.png" 4 1 NONE 0 NONE
 # Water: diving in or out, steps on its shore, and the air Samus lets out.
 SPRITE splash_sprite "images/objects/splash.png" 4 6 NONE 0 NONE
 SPRITE step_splash_sprite "images/objects/step_splash.png" 1 1 NONE 0 NONE
@@ -113,6 +114,8 @@ WAV				bubble_1_sfx			"sound/original/bubble_1.wav"								XGM2
 WAV				bubble_2_sfx			"sound/original/bubble_2.wav"								XGM2
 WAV				spin_water_sfx			"sound/original/spin_water.wav"							XGM2
 WAV				low_energy_sfx			"sound/original/low_energy.wav"								XGM2
+WAV				elevator_sfx			"sound/original/elevator.wav"								XGM2
+WAV				save_sfx				"sound/original/save.wav"									XGM2
 WAV				death_music				"sound/original/death_music.wav"							XGM2 6650
 WAV				item_fanfare			"sound/original/item_fanfare.wav"							XGM2 6650
 WAV				bomb_sfx				"sound/Sound-Effects/explosion_cut.wav"						XGM2

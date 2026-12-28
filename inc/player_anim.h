@@ -95,6 +95,8 @@ enum {
     PLAYER_ANIM_SPACE_JUMP_L, /* pose 1C */
     PLAYER_ANIM_SCREW_ATTACK_R, /* pose 81 */
     PLAYER_ANIM_SCREW_ATTACK_L, /* pose 82 */
+    PLAYER_ANIM_FRONT_R, /* pose 00 */
+    PLAYER_ANIM_FRONT_L, /* pose 9B */
     PLAYER_ANIM_COUNT
 };
 
@@ -190,6 +192,8 @@ static const signed char player_muzzle[PLAYER_ANIM_COUNT][2] = {
     {14, 11}, /* 1C */
     {25, 11}, /* 81 */
     {14, 11}, /* 82 */
+    {30, 9}, /* 00 */
+    {7, 9}, /* 9B */
 };
 
 #endif /* MM_PLAYER_ANIM_H */

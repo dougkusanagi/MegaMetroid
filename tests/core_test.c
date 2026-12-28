@@ -306,10 +306,10 @@ static void doors(void) {
 static void world_map(void) {
     int order[WORLD_NODE_COUNT], i, n;
     const MmWorldNode *site = &world_nodes[WORLD_NODE_91F8];
-    assert(WORLD_NODE_COUNT == 34 && mm_world_consistent(world_nodes, WORLD_NODE_COUNT));
-    /* Walking from the Landing Site through Crateria doors alone reaches 29 rooms, no repeats. */
+    assert(WORLD_NODE_COUNT == 38 && mm_world_consistent(world_nodes, WORLD_NODE_COUNT));
+    /* Walking from the Landing Site through Crateria and down the first elevator reaches 33 rooms, no repeats. */
     n = mm_world_reach(world_nodes, WORLD_NODE_COUNT, WORLD_NODE_91F8, order, WORLD_NODE_COUNT);
-    assert(n == 29 && order[0] == WORLD_NODE_91F8);
+    assert(n == 33 && order[0] == WORLD_NODE_91F8);
     for (i = 0; i < n; ++i) { int j; for (j = 0; j < i; ++j) assert(order[j] != order[i]); }
     /* The other five (Forgotten Highway) hang off the Wrecked Ship and Maridia. */
     assert(mm_world_reach(world_nodes, WORLD_NODE_COUNT, WORLD_NODE_94FD, order, WORLD_NODE_COUNT) == 5);
@@ -333,20 +333,23 @@ static void world_map(void) {
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 10) == WORLD_NODE_96BA);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 11) == WORLD_NODE_93D5);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 17) == WORLD_NODE_97B5);
-    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 18) == MM_NO_NODE);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 18) == WORLD_NODE_9E9F);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 19) == WORLD_NODE_9F11);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 20) == WORLD_NODE_A107);
+    assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, 21) == MM_NO_NODE);
     assert(mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, -1) == MM_NO_NODE);
     /* Exits to other regions have a destination region and no room. */
     assert(world_nodes[WORLD_NODE_962A].doors[1].to == MM_NO_NODE && world_nodes[WORLD_NODE_962A].doors[1].leaves_area == MM_AREA_BRINSTAR);
     {   /* A graph whose door is not answered, or answered on the same wall, is refused. */
         MmWorldDoor a[1] = {{MM_WALL_RIGHT, 1, 1, 1, 0, MM_AREA_HERE}}, b[1] = {{MM_WALL_RIGHT, 1, 1, 0, 0, MM_AREA_HERE}};
-        MmWorldNode two[2] = {{1, 1, 1, 0, 0, MM_NO_NODE, 1, a}, {2, 1, 1, 0, 0, MM_NO_NODE, 1, b}};
+        MmWorldNode two[2] = {{1, 0, 1, 1, 0, 0, MM_NO_NODE, 1, a}, {2, 0, 1, 1, 0, 0, MM_NO_NODE, 1, b}};
         assert(!mm_world_consistent(two, 2));
         b[0].wall = MM_WALL_LEFT;
         assert(mm_world_consistent(two, 2));
         b[0].peer = 1;
         assert(!mm_world_consistent(two, 2));
     }
-    puts("PASS world map: 34 rooms, 29 walkable from the Landing Site, doors answered both ways");
+    puts("PASS world map: 38 rooms, 33 walkable from the Landing Site, doors answered both ways");
 }
 
 /* Etapa 6.6: the cap blocks until the door has opened, and each colour takes its own shot. */
@@ -1923,7 +1926,7 @@ static void diagonal_controls(void)
 static void minimap(void) {
     static unsigned char walls[MM_MAP_ROWS][MM_MAP_COLUMNS];
     unsigned char explored[MM_MAP_BYTES] = {0}, cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
-    MmWorldNode node = {0, 2, 1, 62, 0, 0, 0, 0};
+    MmWorldNode node = {0, 0, 2, 1, 62, 0, 0, 0, 0};
     int c, r, x, y;
     memset(walls, MM_MAP_NONE, sizeof walls);
     walls[0][62] = 13; walls[0][63] = 14;
@@ -1992,7 +1995,7 @@ static void hud_cells(void) {
     assert(MM_HUD_TANK_COLUMN + MM_HUD_MAX_TANKS <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_ENERGY_DIGITS_COLUMN + 2 <= MM_HUD_MISSILE_COLUMN &&
            MM_HUD_MISSILE_COUNT_COLUMN + 3 <= MM_HUD_SUPER_COLUMN &&
-           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 106);
+           MM_HUD_SUPER_COUNT_COLUMN + 2 <= MM_HUD_COLUMNS && MM_HUD_TILE_COUNT == 122);
     /* A frame may skip the rebuild only when no field that feeds the cells differs. */
     {
         MmHudState a = {99, 199, 5, 10, 2, 5, MM_WEAPON_BEAM}, b = a;
@@ -2948,7 +2951,10 @@ static void saves(void)
     int i;
     save.progress.collected = 0x80000001UL; save.progress.abilities = 0x0FF8; save.progress.unequipped = 0x0110;
     save.energy_max = 1499; save.missiles_max = 230; save.supers_max = 50; save.station = MM_STATION_SHIP;
-    for (i = 0; i < MM_MAP_BYTES; ++i) save.explored[i] = (unsigned char)(i * 7);
+    save.energy = 1203; save.missiles = 7; save.supers = 1;
+    for (i = 0; i < MM_MAP_BYTES; ++i) save.explored[MM_MAP_CRATERIA][i] = (unsigned char)(i * 7);
+    for (i = 0; i < 22 * MM_MAP_COLUMNS / 8; ++i) save.explored[MM_MAP_BRINSTAR][i] = (unsigned char)(i * 5 + 1);
+    assert(MM_SAVE_BYTES <= 512); /* SAVE_COPY_SPACING */
     save.progress.abilities |= MM_CRATERIA_MAP;
     mm_save_pack(&save, 0xFFFF, bytes);
     assert(mm_save_unpack(bytes, &back, &sequence) && (back.progress.abilities & MM_CRATERIA_MAP));
@@ -2957,6 +2963,7 @@ static void saves(void)
     assert(mm_save_unpack(bytes, &back, &sequence) && sequence == 0xFFFF);
     assert(back.progress.collected == save.progress.collected && back.progress.abilities == save.progress.abilities && back.progress.unequipped == 0x0110);
     assert(back.energy_max == 1499 && back.missiles_max == 230 && back.supers_max == 50 && back.station == MM_STATION_SHIP);
+    assert(back.energy == 1203 && back.missiles == 7 && back.supers == 1);
     assert(!memcmp(back.explored, save.explored, sizeof save.explored));
     /* Any changed byte, an empty memory or an erased one is not a save, and leaves the target alone. */
     back.energy_max = 7;
@@ -2965,15 +2972,23 @@ static void saves(void)
         assert(!mm_save_unpack(bytes, &back, &sequence));
         bytes[i] ^= 0x10;
     }
-    { /* A save of version 1, as the older ROMs wrote it: no word for what is turned off, and the sums before it. */
+    { /* Saves of versions 1 and 2, as the older ROMs wrote them: the first had no word for what is turned off, and
+         neither had the energy, the ammo or the map of Brinstar. */
         static unsigned char old[MM_SAVE_BYTES];
-        unsigned char a = 0x5A, b = 0xA5;
-        memcpy(old, bytes, 20 + MM_MAP_BYTES);
-        old[4] = 1;
-        for (i = 0; i < 20 + MM_MAP_BYTES; ++i) { a = (unsigned char)(a + old[i]); b = (unsigned char)(b + a); }
-        old[i] = a; old[i + 1] = b;
-        assert(mm_save_unpack(old, &back, &sequence) && back.energy_max == 1499 && back.progress.abilities == 0x0FF8 && !back.progress.unequipped);
-        old[4] = 3;
+        int version;
+        for (version = 1; version <= 2; ++version) {
+            unsigned char a = 0x5A, b = 0xA5;
+            int size = 18 + 2 * version + MM_MAP_BYTES;
+            memcpy(old, bytes, size);
+            old[4] = (unsigned char)version;
+            for (i = 0; i < size; ++i) { a = (unsigned char)(a + old[i]); b = (unsigned char)(b + a); }
+            old[i] = a; old[i + 1] = b;
+            back.energy = back.missiles = -1; back.explored[MM_MAP_BRINSTAR][0] = 1;
+            assert(mm_save_unpack(old, &back, &sequence) && back.energy_max == 1499 && back.progress.abilities == 0x0FF8);
+            assert(back.progress.unequipped == (version == 1 ? 0 : 0x0110) && back.energy == 1499 && back.missiles == 230 && back.supers == 50);
+            assert(!memcmp(back.explored[MM_MAP_CRATERIA], save.explored[MM_MAP_CRATERIA], MM_MAP_BYTES) && !back.explored[MM_MAP_BRINSTAR][0]);
+        }
+        old[4] = MM_SAVE_VERSION;
         assert(!mm_save_unpack(old, &back, &sequence));
         back.energy_max = 7;
     }

@@ -9,17 +9,21 @@ enum { MM_STATION_SHIP, MM_STATION_CRATERIA, MM_STATION_COUNT };
 
 typedef struct {
     MmProgress progress;
-    int energy_max, missiles_max, supers_max; /* Saving refills, so the capacities are all there is to keep. */
+    int energy, missiles, supers; /* What she had: saving does not refill. */
+    int energy_max, missiles_max, supers_max;
     int station; /* MM_STATION_* */
-    unsigned char explored[MM_MAP_BYTES];
+    unsigned char explored[MM_MAP_AREAS][MM_MAP_BYTES];
 } MmSave;
 
 /* Every bytes argument holds MM_SAVE_BYTES.
    Two copies are kept and the older one is written, so losing power half way leaves the other intact. */
 #define MM_SAVE_COPIES 2
-/* Version 2 added what is turned off (docs/adr/0009); a version 1 save is still read, with everything on. */
-#define MM_SAVE_VERSION 2
-#define MM_SAVE_BYTES (24 + MM_MAP_BYTES)
+/* Version 2 added what is turned off (docs/adr/0009); a version 1 save is still read, with everything on.
+   Version 3 added energy and ammo, which the older ones give back full, and the map of Brinstar (docs/adr/0012). */
+#define MM_SAVE_VERSION 3
+/* Brinstar takes the first 22 rows of its map: with these, a copy fits in the 512 bytes the older versions gave it. */
+#define MM_SAVE_BRINSTAR_BYTES (24 * MM_MAP_COLUMNS / 8)
+#define MM_SAVE_BYTES (30 + MM_MAP_BYTES + MM_SAVE_BRINSTAR_BYTES)
 
 void mm_save_pack(const MmSave *save, unsigned sequence, unsigned char *bytes);
 /* Returns 0, leaving save alone, when the bytes are not a whole save of a known version. */

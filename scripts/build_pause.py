@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHEET = ROOT / 'res/images/pause/pause_tiles.png'
 TILES, PALETTES = (0xB6, 0x8000, 0x4000), (0xB6, 0xF000, 0x200)
 MAP_SCREEN, EQUIPMENT_SCREEN = (0xB6, 0xE000), (0xB6, 0xE800)
+AREA_MAPS = {'Crateria': 0x9000, 'Brinstar': 0x8000}
 OUTLINES, OUTLINE_BYTES = (0x82, 0xD521), 0x110  # Power Suit, with the boots, Varia, Varia with the boots.
 COLUMNS, FIRST_ROW, ROWS = 32, 4, 24  # The status bar stays above.
 OUTLINE_AT, OUTLINE_SIZE = (11, 7), (8, 17)
@@ -92,14 +93,19 @@ def words(values):
     return ',\n'.join('    ' + ', '.join(str(int(v)) for v in values[i:i + 24]) for i in range(0, len(values), 24))
 
 
-def crateria_map(rom):
-    # B5:9000 is two 32x32 pages. The first row is padding above the room coordinates.
-    start = rom.at(0xB5, 0x9000)
+def area_maps(rom):
+    """The drawings of the cells and, for each region, which one goes in each cell. The regions share the drawings."""
+    shapes = []
+    return {'shapes': shapes, **{name: area_map(rom, start, shapes) for name, start in AREA_MAPS.items()}}
+
+
+def area_map(rom, address, shapes):
+    # Two 32x32 pages. The first row is padding above the room coordinates.
+    start = rom.at(0xB5, address)
     pages = np.frombuffer(rom.data[start:start + 4096], '<u2').reshape(2, 32, 32)
     words = np.hstack(pages)
     assert np.all((words[0] & 1023) == 31)
     art = tiles(rom.data[rom.at(*TILES[:2]):][:TILES[2]])
-    shapes = []
     grid = []
     for row in np.roll(words, -1, axis=0):
         cells = []
@@ -113,7 +119,7 @@ def crateria_map(rom):
                 shapes.append(pixels)
             cells.append(shapes.index(pixels))
         grid.append(cells)
-    return dict(shapes=shapes, grid=grid)
+    return grid
 
 
 def main():
@@ -123,10 +129,9 @@ def main():
     args = parser.parse_args()
     rom = Rom(load_rom(args.rom))
     sheet, names, (area, equipment, outlines), palette = build(rom)
-    data = crateria_map(rom)
-    with (ROOT / 'rooms/crateria-map.json').open('w', encoding='utf8', newline='\n') as f:
-        f.write('{"shapes": [\n' + ',\n'.join(map(json.dumps, data['shapes'])) +
-                '],\n"grid": [\n' + ',\n'.join(map(json.dumps, data['grid'])) + ']}\n')
+    data = area_maps(rom)
+    with (ROOT / 'rooms/area-maps.json').open('w', encoding='utf8', newline='\n') as f:
+        f.write('{' + ',\n'.join(f'"{key}": [\n' + ',\n'.join(map(json.dumps, rows)) + ']' for key, rows in data.items()) + '}\n')
     SHEET.parent.mkdir(parents=True, exist_ok=True)
     image = Image.fromarray(np.concatenate(sheet, 1), 'P')
     image.putpalette(palette.tobytes())

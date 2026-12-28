@@ -44,6 +44,9 @@ SAVE = {2: (64, 32, 0), 4: (32, 32, 0), 5: (32, 0, 0), 15: (224, 224, 0)}
 SAVE_COLORS = {(56, 32, 0): 2, (48, 24, 0): 4, (40, 16, 0): 5, (32, 8, 0): 5, (16, 8, 0): 1, (8, 0, 0): 1, (0, 0, 0): 1}
 ELEVATOR = {2: (96, 0, 96), 4: (64, 0, 64), 5: (64, 0, 32), 6: (32, 0, 32), 15: (224, 224, 0)}
 ELEVATOR_COLORS = {(120, 0, 104): 2, (88, 0, 72): 4, (64, 0, 48): 5, (32, 0, 16): 6, (0, 0, 0): 1}
+# 9E9F, 9F11 and A107: the far blue rock of Brinstar.
+BLUE_CAVE = {2: (0, 32, 64), 4: (0, 0, 32), 5: (32, 32, 96), 15: (224, 224, 0)}
+BLUE_CAVE_COLORS = {(48, 48, 96): 5, (16, 24, 72): 2, (8, 8, 40): 4, (0, 0, 16): 1, (0, 0, 0): 1}
 CLIMB_COLORS = {(0, 0, 0): 1, (0, 0, 8): 1, (0, 0, 24): 2, (8, 8, 40): 4, (32, 16, 48): 8, (48, 0, 88): 8,
                 (64, 16, 136): 7, (144, 0, 0): 6, (200, 0, 0): 5}
 # 95FF: the cave and, below the surface, the four sums of its two darkest colors and the two of the water.
@@ -92,6 +95,8 @@ BACKGROUNDS = {
     'bg-93AA.png': ('original-bg-B8B4.png', PIPES, CAVE_COLORS),
     'bg-98E2.png': ('original-bg-B920.png', FLYWAY, FLYWAY_COLORS),
     'bg-948C.png': ('original-bg-B8B4.png', HIVE, CAVE_COLORS),
+    'bg-9E9F.png': ('original-bg-BAF4.png', BLUE_CAVE, BLUE_CAVE_COLORS),
+    'bg-9F11.png': ('original-bg-BABE.png', BLUE_CAVE, BLUE_CAVE_COLORS),
     'bg-96BA.png': ('original-bg-B905.png', CLIMB, CLIMB_COLORS),
 }
 

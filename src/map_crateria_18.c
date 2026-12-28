@@ -49,6 +49,8 @@ static const RoomDoorDef crateria_18_doors[] = {
     {{0, 96}, ROOM_CRATERIA_17, {704, 112}, ROOM_DOOR_BLUE, ROOM_DOOR_FACING_RIGHT, 0}
 };
 
+static const RoomElevator crateria_18_elevator = {128, 160, 318, ROOM_BRINSTAR_1};
+
 const room_def room_crateria_18 = {
     .tileset_fg = &crateria_18_fg_tileset,
     .tileset_bg = &crateria_18_bg_tileset,
@@ -73,4 +75,5 @@ const room_def room_crateria_18 = {
     .block_count = 0,
     .spikes = NULL,
     .spike_count = 0,
+    .elevator = &crateria_18_elevator,
 };

@@ -73,8 +73,14 @@ enum {
     MM_SOUND_ENERGY = 16, MM_SOUND_AMMO = 32, MM_SOUND_ITEM = 64,
     MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024,
     MM_SOUND_WATER_IN = 2048, MM_SOUND_WATER_OUT = 4096, MM_SOUND_BUBBLES = 8192,
-    MM_SOUND_ENEMIES = 16384 /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
+    MM_SOUND_ENEMIES = 16384, /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
+    MM_SOUND_SAVE = 1 << 21
 };
+
+/* Samus on the platform of an elevator: on her way out of the room, or in. */
+enum { MM_RIDE_NONE, MM_RIDE_LEAVING, MM_RIDE_ARRIVING };
+#define MM_RIDE_SPEED (3 * MM_UNIT / 2) /* A tick, as in the original. */
+#define MM_FROM_ELEVATOR (-2) /* For game_change_room: she comes in on the platform. */
 
 typedef struct {
     const room_def *room;
@@ -84,6 +90,10 @@ typedef struct {
     MmCamera camera;
     bool shaft_open;
     bool statue_scroll;
+    u16 ride; /* MM_RIDE_*. */
+    int platform_y; /* Of the feet of whoever stands on the platform, in MM_UNIT. */
+    bool front; /* Samus faces the player, after a ride or at a save station, until the next button. */
+    Sprite *platform_sprite; /* NULL in a room without an elevator. */
     MmInputState input;
     Map *foreground, *background; /* background is NULL in a room with a sky or water. */
     s16 sky_row; /* First row of the sky, or of the water, in the plane; -1 before drawing the background. */
@@ -122,7 +132,8 @@ typedef struct {
     Sprite *fireball_sprites[MM_FIREBALL_MAX]; /* NULL while the slot is free. */
     u8 hud_cells[MM_HUD_ICON_ROWS][MM_HUD_COLUMNS]; /* Status bar tiles on the window, redrawn when they change. */
     MmHudState hud_state; /* The state hud_cells was built from; a frame with the same state skips the rebuild. */
-    u8 explored[MM_MAP_BYTES]; /* Map cells Samus has been to; lasts until a new game. */
+    u8 explored[MM_MAP_AREAS][MM_MAP_BYTES]; /* Map cells Samus has been to; lasts until a new game. */
+    u16 area; /* MM_MAP_*: the region she is in. */
     const MmWorldNode *map_node; /* The room on the region map; NULL if it is not there. */
     int map_column, map_row; /* Cell on the mini-map's centre. */
     bool map_blink;
@@ -166,6 +177,7 @@ bool game_room_fits_vram(const room_def *room);
    facing. Doors start shut, except the one paired with from_door (a door index of the room
    being left, or -1): walking into a room leaves the door behind Samus open. Returns FALSE,
    with the old room already released, only if the new maps do not fit. */
+bool game_map_revealed(const Game *game); /* The station of the region has shown its map. */
 bool game_change_room(Game *game, u16 room_index, Vect2D_s16 spawn, int from_door);
 extern const char *const game_item_names[MM_ITEM_COUNT];
 /* For a screen that covers the room with the window: silences the effects, and later gives back the first tiles

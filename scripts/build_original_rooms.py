@@ -70,6 +70,20 @@ FUNGUS_PAL = {5: (4, 3, 3), 6: (3, 2, 2), 7: (1, 1, 1), 9: (2, 1, 2), 10: (1, 1,
 FUNGUS_SHARED = {(96, 40, 0): 6, (184, 200, 184): 12}
 # 975C: the brick of 96BA; the pedestal of the item takes its browns.
 OLD_BRAIN_SHARED = {**CLIMB_SHARED, (96, 40, 0): 7, (184, 200, 184): 13, (128, 128, 120): 5}
+# The blue rock of Brinstar, seven tones with the black, over the greys of the elevator and of the statue; the frames of
+# the doors lean on the lilacs of the status bar. One gold for the two of the pedestal of the Morph Ball.
+BLUE_PAL = {5: (4, 5, 6), 6: (2, 3, 6), 7: (1, 2, 4), 9: (1, 1, 3), 10: (0, 1, 2), 11: (0, 0, 1), 12: (2, 2, 2),
+            14: (1, 1, 1), 15: (6, 4, 0)}
+BLUE_SHARED = {(248, 176, 0): 15, (184, 112, 0): 15, (96, 40, 0): 14, (152, 152, 176): 13, (104, 104, 128): 8,
+               (216, 168, 184): 13, (152, 104, 120): 8, (112, 72, 80): 12, (192, 192, 192): 13,
+               # The faces and the eye on the rock.
+               (112, 160, 240): 5, (88, 128, 200): 6, (0, 64, 144): 7}
+# A107: the seven tones of the statue; only its door has the blue.
+STATUE_PAL = {5: (4, 4, 5), 6: (3, 3, 4), 7: (2, 2, 2), 9: (1, 1, 1), 10: (6, 5, 5), 11: (4, 3, 3), 12: (3, 2, 2),
+              14: (4, 5, 6), 15: (2, 3, 6)}
+STATUE_SHARED = {(24, 64, 152): 2}
+# The same faces, in the tones of 9A44.
+FACE_SHARED = {(144, 168, 224): 10, (56, 112, 224): 11, (24, 64, 152): 7, (32, 40, 96): 7, (112, 160, 240): 10, (88, 128, 200): 11}
 ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_5': ('95D4', CRATERIA_PAL, {**CRATERIA_SHARED, (160, 160, 160): 13, (112, 112, 112): 8}),
          'crateria_6': ('98E2', FLYWAY_PAL, FLYWAY_SHARED),
@@ -80,12 +94,12 @@ ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_9': ('9994', STATION_PAL, STATION_SHARED),
          'crateria_10': ('965B', GAUNTLET_PAL, GAUNTLET_SHARED),
          'crateria_11': ('96BA', CLIMB_PAL, CLIMB_SHARED),
-         'crateria_12': ('93D5', SAVE_PAL, SAVE_SHARED), 'crateria_13': ('9A44', STEEL_PAL, STEEL_SHARED),
+         'crateria_12': ('93D5', SAVE_PAL, SAVE_SHARED), 'crateria_13': ('9A44', STEEL_PAL, {**STEEL_SHARED, **FACE_SHARED}),
          'crateria_14': ('9879', STEEL_PAL, STEEL_SHARED), 'crateria_15': ('9804', STEEL_PAL, STEEL_SHARED),
          'crateria_16': ('990D', FUNGUS_PAL, FUNGUS_SHARED), 'crateria_17': ('975C', CLIMB_PAL, OLD_BRAIN_SHARED),
-         'crateria_18': ('97B5', STEEL_PAL, STEEL_SHARED)}
-# The platform of the elevator (x, y, width), a sprite in the original (enemy D73F). It does not move yet: Brinstar is not built.
-PLATFORM = 112, 160, 32
+         'crateria_18': ('97B5', STEEL_PAL, STEEL_SHARED),
+         'brinstar_1': ('9E9F', BLUE_PAL, BLUE_SHARED), 'brinstar_2': ('9F11', BLUE_PAL, BLUE_SHARED),
+         'brinstar_3': ('A107', STATUE_PAL, STATUE_SHARED)}
 
 
 DARKEST = (0, 0, 0), (0, 8, 8), (8, 32, 24)  # The black of the rock and the teal of its dots.
@@ -129,9 +143,6 @@ def build(name):
         assert len({converted[c] for c in [(168, 120, 184), (112, 64, 120),
                                            (80, 40, 80), (24, 8, 40)]}) == 4, f'{node}: purple gradient'
     pixels[clear] = 0
-    if node == '97B5':
-        x, y, w = PLATFORM
-        pixels[y, x + 2:x + w - 2], pixels[y + 1:y + 3, x + 2:x + w - 2] = 3, 13
     image = Image.fromarray(pixels, 'P')
     image.putpalette([v for i in range(16) for v in palette.get(i, (0, 0, 0))] + [0] * 720)
     rows, cols = solid.shape[0] // TILE, solid.shape[1] // TILE
@@ -139,8 +150,10 @@ def build(name):
     values = np.where(filled > 0.6, SOLID, OPEN)
     add_ramps(values)
     ceilings.apply(values, node)
-    if node == '97B5':
-        values[y // TILE, x // TILE:(x + w) // TILE] = SOLID
+    for layer in doc['layers']:  # An elevator at rest is a floor over its shaft. The game draws the platform.
+        if layer['name'] == 'elevator':
+            x, y, w = (round(layer['objects'][0][key]) // TILE for key in ('x', 'y', 'width'))
+            values[y, x:x + w] = SOLID
     return image, values
 
 

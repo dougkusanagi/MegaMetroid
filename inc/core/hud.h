@@ -19,6 +19,8 @@
 #define MM_HUD_MAP_COLUMN 26
 #define MM_HUD_MAP_ROW 1
 
+#define MM_HUD_MAP_SHAPES 40 /* Drawings of a map cell, shared by the regions (rooms/area-maps.json). */
+
 /* Energy of a new game: no tanks, 99 units. */
 #define MM_START_ENERGY 99
 #define MM_ENERGY_PER_TANK 100
@@ -36,10 +38,10 @@ enum {
     MM_HUD_SUPER_ON = MM_HUD_SUPER_OFF + 4,
     MM_HUD_MAP_EMPTY = MM_HUD_SUPER_ON + 4,
     MM_HUD_MAP_ROOM, /* Plus the original map cell index. */
-    MM_HUD_MAP_HERE = MM_HUD_MAP_ROOM + 32, /* Rewritten by the game with the cell Samus is in, in other colors. */
+    MM_HUD_MAP_HERE = MM_HUD_MAP_ROOM + MM_HUD_MAP_SHAPES, /* Rewritten by the game with the cell Samus is in, in other colors. */
     MM_HUD_MAP_TOP, MM_HUD_MAP_CORNER, MM_HUD_MAP_SIDE, /* The dots that close the grid above and on the right. */
     MM_HUD_MAP_REVEALED,
-    MM_HUD_TILE_COUNT = MM_HUD_MAP_REVEALED + 32
+    MM_HUD_TILE_COUNT = MM_HUD_MAP_REVEALED + MM_HUD_MAP_SHAPES
 };
 
 typedef struct {

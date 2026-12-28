@@ -14,6 +14,7 @@
    the body on the hitbox centre (x + 20) and the feet on its bottom row (y + 47). */
 #define SAMUS_DRAW_X 12
 #define SAMUS_DRAW_Y 11
+#define SAMUS_FEET 48 /* Of a standing Samus, from her top. */
 
 /* Both definitions reserve four tiles, so switching to an impact never reallocates VRAM. */
 static SpriteDefinition beam_definition, ice_definition;
@@ -38,10 +39,8 @@ static bool occlusion_holes; /* Whether any of them is broken: a room may have d
 
 /* Window text while Samus is at an open door whose room is not built yet. */
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
-/* The same for whoever stands on the platform of the elevator to Brinstar (PLATFORM in build_original_rooms.py). */
-#define ELEVATOR_TEXT "ELEVADOR EM CONSTRUCAO"
 
-/* The ship and the save station save and refill whoever stands there and presses down. The original boards it instead. */
+/* The ship and the save station save for whoever stands there and presses down; the ship refills her too. The original boards it instead. */
 #define SAVED_TEXT "JOGO SALVO"
 #define NOT_SAVED_TEXT "NAO FOI POSSIVEL SALVAR"
 typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
@@ -162,6 +161,7 @@ static u16 player_row(const MmBody *p)
 static u16 samus_row(const Game *g)
 {
     u16 row = player_row(&g->player), side = row & 1;
+    if (g->front) return mm_has(&g->progress, MM_ITEM_VARIA) ? PLAYER_ANIM_FRONT_L : PLAYER_ANIM_FRONT_R;
     if (g->player.stun && !g->player.ball) return PLAYER_ANIM_KNOCKBACK_R + (g->player.facing_left ? 1 : 0);
     switch (row - side) {
     case PLAYER_ANIM_STAND_R:
@@ -333,8 +333,14 @@ static void light_cell(const Game *g, u8 cell)
 
 /* The mini-map: the explored screens around Samus, with hers blinking. Redrawn when she changes screen. */
 #define MAP_BLINK_BIT 8
+bool game_map_revealed(const Game *g)
+{
+    return g->area == MM_MAP_CRATERIA && (g->progress.abilities & MM_CRATERIA_MAP);
+}
+
 static void draw_map(Game *g, bool all)
 {
+    const unsigned char (*walls)[MM_MAP_COLUMNS] = world_map_walls[g->area];
     u8 cells[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
     int column, row;
     u16 x, y;
@@ -343,11 +349,11 @@ static void draw_map(Game *g, bool all)
     if (MM_DEBUG_OVERLAY || !g->map_node) return;
     mm_map_cell(g->map_node, mm_pixel(g->player.x) + 20, mm_pixel(g->player.y) + 28, &column, &row);
     if (!all && column == g->map_column && row == g->map_row && blink == g->map_blink) return;
-    here = MM_HUD_MAP_ROOM + (world_map_walls[row][column] == MM_MAP_NONE ? MM_MAP_INTERIOR : world_map_walls[row][column]);
+    here = MM_HUD_MAP_ROOM + (walls[row][column] == MM_MAP_NONE ? MM_MAP_INTERIOR : walls[row][column]);
     if (all || column != g->map_column || row != g->map_row) {
         light_cell(g, here);
-        mm_map_explore(g->explored, column, row);
-        mm_minimap(world_map_walls, g->explored, g->progress.abilities & MM_CRATERIA_MAP, column, row, cells);
+        mm_map_explore(g->explored[g->area], column, row);
+        mm_minimap(walls, g->explored[g->area], game_map_revealed(g), column, row, cells);
         for (y = 0; y < MM_MINIMAP_ROWS; ++y)
             for (x = 0; x < MM_MINIMAP_COLUMNS; ++x)
                 if (all || cells[y][x] != g->hud_cells[MM_HUD_MAP_ROW + y][MM_HUD_MAP_COLUMN + x])
@@ -583,6 +589,20 @@ static Sprite *passing_sprite(Sprite **slot, const SpriteDefinition *definition,
         if (*slot) { SPR_setDepth(*slot, depth); SPR_setAutoAnimation(*slot, FALSE); }
     }
     return *slot;
+}
+
+/* Her feet sink 2 px into it. Two drawings take turns, on the way and at rest. */
+#define PLATFORM_HALF 16
+#define PLATFORM_FRAME_BIT 2
+static void render_platform(Game *g)
+{
+    s16 x, y;
+    if (!g->platform_sprite) return;
+    x = g->room->elevator->x - PLATFORM_HALF; y = mm_pixel(g->platform_y) - 2;
+    if (!on_screen(g, x, y)) { hide(g->platform_sprite); return; }
+    SPR_setVisibility(g->platform_sprite, AUTO_FAST);
+    SPR_setFrame(g->platform_sprite, (g->frame & PLATFORM_FRAME_BIT) != 0);
+    SPR_setPosition(g->platform_sprite, x - g->camera.x, y - g->camera.y);
 }
 
 static void render_drops(Game *g)
@@ -971,6 +991,13 @@ static void render(Game *g)
             bounds.right = 512;
         }
     }
+    if (g->ride) { /* The picture follows the shaft; the floor below is the one of the platform at rest. */
+        const RoomElevator *way = g->room->elevator;
+        bounds = mm_camera_bounds(way->x, way->y - SAMUS_FEET + 28, world_bounds, g->room->camera_zones, g->room->camera_zone_count);
+        bounds.top = 0;
+        bounds.left = way->x & ~(VIEW_WIDTH - 1);
+        bounds.right = bounds.left + VIEW_WIDTH;
+    }
     g->camera = mm_camera(x + 20, y + 28, VIEW_WIDTH, VIEW_HEIGHT, bounds);
     if (g->sky_row >= 0) g->camera = mm_camera_ease(base, g->camera); /* Not on the first drawing of a room. */
     base = g->camera;
@@ -1154,6 +1181,7 @@ static void render(Game *g)
         }
         SPR_setPosition(sprite, x, y);
     }
+    render_platform(g);
     render_drops(g);
     render_effects(g);
     for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
@@ -1176,8 +1204,6 @@ static void render(Game *g)
                 mm_door_touched(body, door->position.x, door->position.y, door->facing))
                 prompt = DOOR_NOT_BUILT_TEXT;
         }
-        if (!prompt && g->room_index == ROOM_CRATERIA_18 && g->player.grounded && body.bottom == 160 &&
-            body.left < 144 && body.right > 112) prompt = ELEVATOR_TEXT;
         if (g->door_prompt_ticks && !--g->door_prompt_ticks) draw_message(g, NULL);
         if (prompt != g->door_prompt) {
             draw_message(g, prompt);
@@ -1282,8 +1308,12 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->room_index = room_index;
     g->shaft_open = FALSE;
     g->statue_scroll = FALSE;
+    g->ride = MM_RIDE_NONE;
+    g->front = FALSE;
+    g->platform_y = room->elevator ? room->elevator->y * MM_UNIT : 0;
     node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, room_index);
     g->map_node = node == MM_NO_NODE ? NULL : &world_nodes[node];
+    if (g->map_node) g->area = g->map_node->area;
     g->map_column = g->map_row = -1; /* Forces the mini-map to be drawn. */
     g->animation = g->drawn_animation = 0xFFFF;
     g->spin_turned = FALSE;
@@ -1398,7 +1428,7 @@ static const u8 *map_block(const Map *map, u16 column, u16 row, u16 cell)
 {
     u16 place = map->blockRowOffsets[row & map->hMask] + (column & map->wMask);
     u16 block = map_wide_blocks ? ((const u16 *)map->blockIndexes)[place] : ((const u8 *)map->blockIndexes)[place];
-    return (const u8 *)map->blocks + (((u32)block << 6) + cell << map_wide_cells);
+    return (const u8 *)map->blocks + ((((u32)block << 6) + cell) << map_wide_cells);
 }
 
 static void load_map_row(Map *map, u16 *row_1, u16 *row_2, u16 x, u16 y, u16 count)
@@ -1545,6 +1575,8 @@ static void release_room_sprites(Game *g)
         if (g->door_sprites[i]) SPR_releaseSprite(g->door_sprites[i]);
         g->door_sprites[i] = NULL;
     }
+    if (g->platform_sprite) SPR_releaseSprite(g->platform_sprite);
+    g->platform_sprite = NULL;
     for (i = 0; i < MM_ENEMY_MAX; ++i) {
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
@@ -1610,6 +1642,15 @@ static bool create_room_sprites(Game *g)
         }
         g->item_sprites[i] = sprite;
     }
+    g->platform_sprite = NULL;
+    if (g->room->elevator) {
+        g->platform_sprite = SPR_addSprite(&elevator_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        if (!g->platform_sprite) complete = FALSE;
+        else {
+            SPR_setAutoAnimation(g->platform_sprite, FALSE);
+            SPR_setDepth(g->platform_sprite, SPR_MAX_DEPTH);
+        }
+    }
     for (i = 0; i < MM_ENEMY_MAX; ++i) g->enemy_sprites[i] = NULL;
     for (i = 0; i < MM_FIREBALL_MAX; ++i) g->fireball_sprites[i] = NULL;
     memset(g->maw_sprites, 0, sizeof g->maw_sprites);
@@ -1633,7 +1674,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     bool doors_ready, maps_ready;
     const room_def *room = room_get(room_index);
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
-    g->input.previous = 0; g->pal_phase = 0; g->frame = 0; g->over = FALSE;
+    g->input.previous = 0; g->area = MM_MAP_CRATERIA; g->pal_phase = 0; g->frame = 0; g->over = FALSE;
     g->door_prompt = NULL; g->door_prompt_ticks = 0;
     g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
     g->item_message = NULL; g->item_message_ticks = 0;
@@ -1651,9 +1692,9 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     if (save) {
         g->progress = save->progress;
         memcpy(g->explored, save->explored, sizeof g->explored);
-        g->health.energy = g->health.energy_max = save->energy_max;
-        g->weapon.missiles = g->weapon.missiles_max = save->missiles_max;
-        g->weapon.supers = g->weapon.supers_max = save->supers_max;
+        g->health.energy_max = save->energy_max; g->health.energy = save->energy;
+        g->weapon.missiles_max = save->missiles_max; g->weapon.missiles = save->missiles;
+        g->weapon.supers_max = save->supers_max; g->weapon.supers = save->supers;
         x = stations[save->station].x - 20; y = stations[save->station].y;
     }
     enter_room(g, room, room_index, x, y, -1);
@@ -1823,6 +1864,52 @@ static int arrival_door(u16 from_room, int from_door, u16 to_room)
     return -1;
 }
 
+/* Samus still, on the platform. */
+static void stand_on_platform(Game *g)
+{
+    bool facing_left = g->player.facing_left;
+    mm_samus_init(&g->player, g->room->elevator->x - 20, mm_pixel(g->platform_y) - SAMUS_FEET);
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    g->player.grounded = 1;
+    g->player.facing_left = facing_left;
+    g->front = TRUE;
+}
+
+/* Down or up, towards where the platform goes, by whoever stands on it. */
+static bool ride_starts(const Game *g, const MmInput *input)
+{
+    const RoomElevator *way = g->room->elevator;
+    int away;
+    if (!way || !(way->away > way->y ? input->down_pressed : input->up_pressed)) return FALSE;
+    if (!g->player.grounded || g->player.ball || g->player.crouching || g->player.stun || g->health.dead) return FALSE;
+    away = mm_pixel(g->player.x) + 20 - way->x;
+    return away >= -PLATFORM_HALF && away <= PLATFORM_HALF && mm_pixel(g->player.y) + g->player.hitbox.bottom == way->y;
+}
+
+/* A tick on the platform: nothing else moves, as these rooms have no enemies. */
+static void tick_ride(Game *g)
+{
+    int goal = (g->ride == MM_RIDE_LEAVING ? g->room->elevator->away : g->room->elevator->y) * MM_UNIT;
+    int left = goal - g->platform_y;
+    if (left > MM_RIDE_SPEED) left = MM_RIDE_SPEED;
+    if (left < -MM_RIDE_SPEED) left = -MM_RIDE_SPEED;
+    g->platform_y += left;
+    stand_on_platform(g);
+    if (g->ride == MM_RIDE_ARRIVING && g->platform_y == goal) {
+        g->ride = MM_RIDE_NONE;
+        XGM2_stopPCM(SOUND_PCM_CH3);
+    } else if (!(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH3_MSK)) /* The pause stops it too. */
+        XGM2_playPCMEx(elevator_sfx, sizeof(elevator_sfx), SOUND_PCM_CH3, 13, FALSE, TRUE);
+}
+
+/* The room changes once she is off the picture. */
+static bool ride_leaves(const Game *g)
+{
+    int feet = mm_pixel(g->platform_y);
+    return g->ride == MM_RIDE_LEAVING && (feet == g->room->elevator->away || feet - SAMUS_FEET > g->camera.y + VIEW_HEIGHT ||
+                                          feet < g->camera.y + MM_HUD_ROWS * 8);
+}
+
 bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
 {
     const room_def *room = room_get(room_index);
@@ -1860,6 +1947,11 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
         g->player.hitbox = mm_samus_boxes[MM_BOX_BALL];
         g->player.pose = MM_POSE_BALL;
         g->player.state = MM_STATE_BALL;
+    }
+    if (from_door == MM_FROM_ELEVATOR && room->elevator) {
+        g->ride = MM_RIDE_ARRIVING;
+        g->platform_y = room->elevator->away * MM_UNIT;
+        stand_on_platform(g);
     }
     /* Ammo and the selected weapon cross the door: PAL3 must fade in with the same sheet. */
     g->shot_colors = shot_colors(g);
@@ -2101,10 +2193,15 @@ static void shot_enemies(Game *g)
 static void save_game(Game *g, int station)
 {
     static MmSave save; /* Too large for the stack. */
-    g->health.energy = g->health.energy_max;
-    g->weapon.missiles = g->weapon.missiles_max;
-    g->weapon.supers = g->weapon.supers_max;
+    if (station == MM_STATION_SHIP) { /* The capsules only save, as in the original. */
+        g->health.energy = g->health.energy_max;
+        g->weapon.missiles = g->weapon.missiles_max;
+        g->weapon.supers = g->weapon.supers_max;
+    }
     save.progress = g->progress;
+    save.energy = g->health.energy;
+    save.missiles = g->weapon.missiles;
+    save.supers = g->weapon.supers;
     save.energy_max = g->health.energy_max;
     save.missiles_max = g->weapon.missiles_max;
     save.supers_max = g->weapon.supers_max;
@@ -2112,7 +2209,8 @@ static void save_game(Game *g, int station)
     memcpy(save.explored, g->explored, sizeof save.explored);
     g->item_message = savefile_write(&save) ? SAVED_TEXT : NOT_SAVED_TEXT;
     g->item_message_ticks = ITEM_MESSAGE_TICKS;
-    g->sounds |= MM_SOUND_ENERGY;
+    g->sounds |= station == MM_STATION_SHIP ? MM_SOUND_ENERGY : MM_SOUND_SAVE;
+    g->front = station > MM_STATION_SHIP;
 }
 
 /* Samus touching an item takes it: its sprite goes, its name shows and its effect is immediate. */
@@ -2168,7 +2266,7 @@ static void play_spin(const Game *g)
 static void sound_alarm(Game *g, MmPose pose_before)
 {
     MmPose pose = g->player.pose;
-    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_HURT) || g->player.spin_jumping ||
+    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_HURT | MM_SOUND_SAVE) || g->player.spin_jumping ||
         (pose != pose_before && (pose == MM_POSE_LAND || pose == MM_POSE_SPIN_LAND || pose_before == MM_POSE_SPIN))) g->alarm = FALSE;
     else if (g->health.energy > MM_ALARM_ENERGY || g->health.dead) {
         if (g->alarm) XGM2_stopPCM(SOUND_PCM_CH2);
@@ -2252,11 +2350,13 @@ static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
         XGM2_playPCMEx(energy_sfx, sizeof(energy_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_AMMO)
         XGM2_playPCMEx(ammo_sfx, sizeof(ammo_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
+    if (g->sounds & MM_SOUND_SAVE)
+        XGM2_playPCMEx(save_sfx, sizeof(save_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     if (g->sounds & MM_SOUND_HURT)
         XGM2_playPCMEx(hurt_sfx, sizeof(hurt_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
     /* A pickup in the middle of a spin silences its loop; it returns once the pickup has played. The
        driver takes a moment to report a new sample, so the channel is polled only now and then. */
-    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_ITEM | MM_SOUND_HURT)) g->spin_silenced = TRUE;
+    if (g->sounds & (MM_SOUND_ENERGY | MM_SOUND_AMMO | MM_SOUND_ITEM | MM_SOUND_HURT | MM_SOUND_SAVE)) g->spin_silenced = TRUE;
     else if (!g->player.spin_jumping || g->player.jumped) g->spin_silenced = FALSE;
     else if (g->spin_silenced && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH2_MSK)) {
         if (!g->player.submerged) play_spin(g);
@@ -2281,6 +2381,13 @@ void game_music(Game *g)
     g->music_looping = TRUE;
 }
 
+static void load_next_room(Game *g, u16 room, Vect2D_s16 spawn, int from_door)
+{
+    if (game_change_room(g, room, spawn, from_door)) return;
+    VDP_drawText("Unable to load room", 1, 1);
+    while (1) SYS_doVBlankProcess();
+}
+
 void game_update(Game *g, MmInput input)
 {
     u16 steps = 1, row, i;
@@ -2297,8 +2404,25 @@ void game_update(Game *g, MmInput input)
         int selected_before = g->weapon.selected, station;
         ++g->frame;
         g->sounds = 0;
-        station = input.down_pressed && !g->player.crouching ? station_near(g) : -1;
         if (g->item_message_ticks && !--g->item_message_ticks) g->item_message = NULL;
+        if (ride_starts(g, &input)) {
+            g->ride = MM_RIDE_LEAVING;
+            mm_weapon_clear_shots(&g->weapon);
+            mm_bombs_init(&g->bombs);
+        }
+        if (g->ride) {
+            mm_health_tick(&g->health);
+            sync_solids(g); /* The door she came through still shuts. */
+            tick_effects(g);
+            tick_ride(g);
+            input.down_pressed = input.up_pressed = 0;
+            continue;
+        }
+        if (input.axis || input.aim_diagonal || input.jump_pressed || input.shoot_pressed || input.up_pressed ||
+            input.down_pressed || g->health.stun) g->front = FALSE;
+        station = input.down_pressed && !g->player.crouching ? station_near(g) : -1;
+        if (station > MM_STATION_SHIP) input.down_pressed = input.aim_y = 0; /* She stands in the capsule. */
+        if (g->front) input.aim_y = 0; /* Still held from the way down, or from saving: it is not a crouch. */
         if (g->shake) --g->shake;
         mm_health_tick(&g->health);
         sync_solids(g);
@@ -2384,14 +2508,16 @@ void game_update(Game *g, MmInput input)
     }
     game_music(g);
     if (g->health.dead) { g->over = TRUE; return; }
-    {
+    if (ride_leaves(g)) {
+        const RoomElevator *way = room_get(g->room->elevator->target_room)->elevator;
+        load_next_room(g, g->room->elevator->target_room, (Vect2D_s16){way->x - 20, way->away - SAMUS_FEET}, MM_FROM_ELEVATOR);
+        return;
+    }
+    if (!g->ride) {
         int door = door_touched(g);
         if (door >= 0) {
             const RoomDoorDef *def = &g->room->doors[door];
-            if (!game_change_room(g, def->target_room, def->target_spawn, door)) {
-                VDP_drawText("Unable to load room", 1, 1);
-                while (1) SYS_doVBlankProcess();
-            }
+            load_next_room(g, def->target_room, def->target_spawn, door);
             return;
         }
     }

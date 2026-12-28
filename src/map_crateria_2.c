@@ -96,4 +96,5 @@ const room_def room_crateria_2 = {
     .block_count = 0,
     .spikes = crateria_2_spikes,
     .spike_count = sizeof(crateria_2_spikes) / sizeof(crateria_2_spikes[0]),
+    .elevator = NULL,
 };

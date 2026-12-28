@@ -93,12 +93,14 @@ from hud_palette import HUD_COLORS, reserve
 from build_hud import build_tiles
 hud = Image.open(root / 'res/images/hud/hud_tiles.png')
 font = Image.open(root / 'res/images/hud/hud_font.png')
-assert hud.size == (106 * 8, 8)
+assert hud.size == (122 * 8, 8)
 import json
-chart = json.loads((root / 'rooms/crateria-map.json').read_text())
+chart = json.loads((root / 'rooms/area-maps.json').read_text())
 assert chart['shapes'][4] == '1' * 64
-assert chart['grid'][4][27] == 19 and chart['grid'][0][23] == 255
-assert chart['shapes'][chart['grid'][7][23]] == '22222222' + '21111112' * 2 + '21122112' * 2 + '21111112' * 2 + '22222222'
+assert chart['Crateria'][4][27] == 19 and chart['Crateria'][0][23] == 255
+assert chart['shapes'][chart['Crateria'][7][23]] == '22222222' + '21111112' * 2 + '21122112' * 2 + '21111112' * 2 + '22222222'
+# The corridor of the Morph Ball: the first room of Brinstar takes eight cells of the third row of its place.
+assert chart['Brinstar'][10][20:30] == [2, 6, 13, 34, 6, 25, 37, 11, 13, 22] and len(chart['shapes']) == 40
 assert np.array_equal(np.array(hud), np.array(build_tiles())), 'HUD source glyphs changed'
 for room in ('landing_site/foreground.png', 'crateria/fg-93AA.png'):
     image = Image.open(root / 'res/images/maps' / room)

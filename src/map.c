@@ -3,6 +3,6 @@
 
 const room_def *room_get(u16 index)
 {
-    static const room_def * const rooms[ROOM_COUNT] = {&room_crateria_1, &room_crateria_2, &room_crateria_3, &room_crateria_4, &room_crateria_5, &room_crateria_6, &room_crateria_7, &room_crateria_8, &room_crateria_9, &room_crateria_10, &room_crateria_11, &room_crateria_12, &room_crateria_13, &room_crateria_14, &room_crateria_15, &room_crateria_16, &room_crateria_17, &room_crateria_18};
+    static const room_def * const rooms[ROOM_COUNT] = {&room_crateria_1, &room_crateria_2, &room_crateria_3, &room_crateria_4, &room_crateria_5, &room_crateria_6, &room_crateria_7, &room_crateria_8, &room_crateria_9, &room_crateria_10, &room_crateria_11, &room_crateria_12, &room_crateria_13, &room_crateria_14, &room_crateria_15, &room_crateria_16, &room_crateria_17, &room_crateria_18, &room_brinstar_1, &room_brinstar_2, &room_brinstar_3};
     return index < ROOM_COUNT ? rooms[index] : NULL;
 }

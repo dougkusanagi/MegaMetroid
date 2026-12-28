@@ -74,4 +74,5 @@ const room_def room_crateria_5 = {
     .block_count = 0,
     .spikes = NULL,
     .spike_count = 0,
+    .elevator = NULL,
 };

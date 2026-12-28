@@ -35,6 +35,13 @@ typedef struct {
     u16 link; /* Index of this door in the room's node of rooms/world.json. */
 } RoomDoorDef;
 
+/* A platform that carries Samus out of the room, and that brings her in. */
+typedef struct {
+    s16 x, y; /* Its centre and where her feet are, at rest. */
+    s16 away; /* Where her feet are at the other end of its way in the room, off the picture. */
+    u16 target_room; /* The one at the other end, with its own platform. */
+} RoomElevator;
+
 typedef struct room_def {
     const TileSet *tileset_fg, *tileset_bg;
     const MapDefinition *map_fg, *map_bg; /* map_bg is 256x256 and goes at 3/4 of the camera; NULL with a sky. */
@@ -56,4 +63,5 @@ typedef struct room_def {
     u16 block_count;
     const MmRect *spikes; /* Solid, and they hurt to the touch. */
     u16 spike_count;
+    const RoomElevator *elevator; /* NULL in nearly all of them. */
 } room_def;

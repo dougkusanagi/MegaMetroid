@@ -32,11 +32,13 @@ SOUNDS = {
     'bubble_2': (2, 0x11, 1, 13300, 0.5),
     'spin_water': (1, 0x2F, 1, 13300, 0.7),
     'low_energy': (3, 2, 4, 13300, 0.4),
+    'elevator': (3, 0x0B, 4, 13300, 0.4),
+    'save': (1, 0x2E, 4, 13300, 0.8),
     'item_fanfare': (0, 2, 7, 6650, 0.9),
     'death_music': (0, 5, 5.3, 6650, 0.9),
 }
 # Name: turns of the repeated part to keep, shortest period to look for (samples at RATE).
-LOOPS = {'low_energy': (4, 1600)}
+LOOPS = {'low_energy': (4, 1600), 'elevator': (4, 1600)}
 # Tracks that are not among the common ones: their music set, for the table at $8F:E7E1.
 MUSIC_SETS = {'death_music': 0x39}
 

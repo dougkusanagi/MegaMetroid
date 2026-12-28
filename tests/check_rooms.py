@@ -16,8 +16,13 @@ import export_rooms as ex  # noqa: E402
 assert ex.main(['--check']) == 0  # also run by hand: python scripts/export_rooms.py --check
 
 rooms = ex.load_all()
-assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 19)]
-assert [r['node'] for r in rooms[11:]] == ['93D5', '9A44', '9879', '9804', '990D', '975C', '97B5']
+assert [r['id'] for r in rooms] == [f'crateria_{i}' for i in range(1, 19)] + [f'brinstar_{i}' for i in range(1, 4)]
+assert [r['node'] for r in rooms[11:]] == ['93D5', '9A44', '9879', '9804', '990D', '975C', '97B5', '9E9F', '9F11', 'A107']
+assert [(r['id'], r['elevator']) for r in rooms if r['elevator']] == [
+    ('crateria_18', {'x': 128, 'y': 160, 'away': 318, 'link': 1, 'target': 'brinstar_1'}),
+    ('brinstar_1', {'x': 1408, 'y': 704, 'away': 22, 'link': 2, 'target': 'crateria_18'})]
+assert rooms[18]['items'] == [('morph_ball', 15, 1104, 656)] and rooms[20]['items'] == [('missile_tank', 16, 64, 112)]
+assert len(rooms[18]['blocks']) == 3 and len(rooms[19]['blocks']) == 20 and not any(r['enemies'] for r in rooms[17:])
 assert [e[0] for e in rooms[13]['enemies']] == [7] * 12 and sorted(e[0] for e in rooms[15]['enemies']) == [1] * 6 + [5] * 3
 assert rooms[9]['node'] == '965B' and len(rooms[9]['spikes']) == 9 and len(rooms[9]['blocks']) == 14
 assert rooms[9]['items'] == [('energy_tank', 11, 1328, 128)]

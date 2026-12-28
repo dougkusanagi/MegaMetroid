@@ -20,6 +20,9 @@ to be edited by hand in src/map_<id>.c:
   object layer "blocks"     (optional) rectangles over solid tiles that a weapon destroys; property
                             kind (BLOCK_KINDS). The map art draws them; broken, they are air
   object layer "spikes"     (optional) rectangles of solid tiles that hurt Samus when she touches them
+  object layer "elevator"   (optional) a rectangle, the platform at rest (its top is where Samus stands); properties link,
+                            the door of the node it goes through, and away, where its top is at the other end of its way
+                            in this room, off the picture. The room at the other end has one too
   map properties            fg_image, bg_image (relative to res/images),
                             scrolling_sky (optional, 1: the background is as tall as the room
                             or taller, follows the camera and drifts in bands),
@@ -60,6 +63,7 @@ FACING_WALL = {'right': 'left', 'left': 'right', 'down': 'top', 'up': 'bottom'}
 # Through a ceiling she drops out of the cap; through a floor she stands on it, and it shuts under her.
 ARRIVAL_OFFSET = {'left': (24, 16), 'right': (-32, 16), 'top': (12, 10), 'bottom': (12, -48)}
 BLOCK = 16
+PLATFORM_WIDTH = 32
 # Footprint of a door (mm_door_rect in src/core/door.c): depth across the opening, length along the wall.
 DOOR_DEPTH, DOOR_LENGTH = 32, 64
 # MM_ROOM_MAX_DOORS in inc/game.h: the Game tables keep one lock, cap and solid per door.
@@ -109,11 +113,12 @@ def int_prop(p, name, room, lo=None, hi=None, default=None):
 
 
 def map_walls():
-    data = json.loads((ROOT / 'rooms/crateria-map.json').read_text())
-    grid = data['grid']
-    assert len(grid) == 32 and all(len(row) == 64 for row in grid)
-    assert all(i == 255 or 0 <= i < len(data['shapes']) for row in grid for i in row)
-    return [list(map(str, row)) for row in grid]
+    data = json.loads((ROOT / 'rooms/area-maps.json').read_text())
+    for area in world_graph.MAP_ENUM:
+        grid = data[area]
+        assert len(grid) == 32 and all(len(row) == 64 for row in grid)
+        assert all(i == 255 or 0 <= i < len(data['shapes']) for row in grid for i in row)
+        yield area, [list(map(str, row)) for row in grid]
 
 
 def load_room(path, root=ROOT, world=None):
@@ -207,9 +212,23 @@ def load_room(path, root=ROOT, world=None):
     if node:
         linked = sorted(d['link'] for d in doors if d['link'] is not None)
         need(len(set(linked)) == len(linked), rid, 'two doors share one link')
-        # An elevator to another area is no door: nothing opens or closes.
-        missing = [i for i, d in enumerate(node['doors']) if i not in linked and not (d['to'] is None and not d['close'])]
+        # An elevator is no door: nothing opens or closes.
+        lifts = [i for i, d in enumerate(node['doors']) if not d['close'] and d['wall'] in ('top', 'bottom')]
+        missing = [i for i, d in enumerate(node['doors']) if i not in linked and i not in lifts]
         need(not missing, rid, f'doors {missing} of {node["id"]} have no door in the map')
+
+    elevator = None
+    for obj in layers.get('elevator', {}).get('objects', []):
+        q = props(obj)
+        need(elevator is None and node is not None, rid, 'one elevator at most, in a room with world_node')
+        link = int_prop(q, 'link', rid, lo=0, hi=len(node['doors']) - 1)
+        need(link in lifts, rid, f'door {link} of {node["id"]} is not an elevator')
+        x, y, w = round(obj['x']), round(obj['y']), round(obj['width'])
+        need(w == PLATFORM_WIDTH and x % TILE == 0 and y % TILE == 0, rid, 'the platform is 32 px wide, on the 8 px grid')
+        need({values[y // TILE * cols + c] for c in range(x // TILE, (x + w) // TILE)} == {0}, rid, 'the platform at rest must be solid')
+        away = int_prop(q, 'away', rid, lo=0, hi=height_px + 256)
+        need(away > y if node['doors'][link]['wall'] == 'bottom' else away < y, rid, 'the elevator goes the other way')
+        elevator = dict(x=x + w // 2, y=y, away=away, link=link)
 
     enemies = []
     for obj in layers['enemies']['objects']:
@@ -256,7 +275,7 @@ def load_room(path, root=ROOT, world=None):
         spikes.append((x, y, x + w, y + h))
     need(len(spikes) <= MAX_SPIKES, rid, f'{len(spikes)} spikes; a room holds at most {MAX_SPIKES}')
 
-    return dict(blocks=blocks, spikes=spikes, items=items, id=rid, node=p.get('world_node'), cols=cols, rows=rows, width=width_px, height=height_px, values=values, images=images,
+    return dict(elevator=elevator, blocks=blocks, spikes=spikes, items=items, id=rid, node=p.get('world_node'), cols=cols, rows=rows, width=width_px, height=height_px, values=values, images=images,
                 scroll=scroll, water=water, spawn=spawn, zones=zones, doors=doors, enemies=enemies)
 
 
@@ -283,6 +302,20 @@ def resolve_routes(rooms, world):
             d['target'], d['tx'], d['ty'] = built['id'], arrival['x'] + dx, arrival['y'] + dy
 
 
+def resolve_elevators(rooms, world):
+    """The room at the other end of each elevator, which must have the platform that arrives; '' if it is not built."""
+    nodes = world_graph.nodes_by_id(world)
+    by_node = {r['node']: r for r in rooms if r['node']}
+    for r in rooms:
+        lift = r['elevator']
+        if lift:
+            far = nodes[r['node']]['doors'][lift['link']]
+            built = by_node.get(far['to'])
+            need(not built or built['elevator'] and built['elevator']['link'] == far['peer'], r['id'],
+                 f'the elevator leads to {far["to"]}, which has none')
+            lift['target'] = built['id'] if built else ''
+
+
 def load_all(root=ROOT):
     order = json.loads((root / 'rooms/index.json').read_text(encoding='utf-8'))
     need(isinstance(order, list) and order and len(set(order)) == len(order), 'index.json',
@@ -298,6 +331,7 @@ def load_all(root=ROOT):
     flags = [item[1] for r in rooms for item in r['items']]
     need(len(set(flags)) == len(flags), 'items', 'two items share one flag')
     resolve_routes(rooms, world)
+    resolve_elevators(rooms, world)
     return rooms
 
 
@@ -346,6 +380,11 @@ def render_c(r):
         out.append(f'static const MmRect {rid}_spikes[] = {{')
         out += [',\n'.join('    {%d, %d, %d, %d}' % s for s in r['spikes']), '};', '']
 
+    if r['elevator']:
+        lift = r['elevator']
+        target = f'ROOM_{lift["target"].upper()}' if lift['target'] else 'ROOM_NO_CONNECTION'
+        out += [f'static const RoomElevator {rid}_elevator = {{{lift["x"]}, {lift["y"]}, {lift["away"]}, {target}}};', '']
+
     def ref(items, name, count_name, table):
         if items:
             return [f'    .{name} = {table},', f'    .{count_name} = sizeof({table}) / sizeof({table}[0]),']
@@ -365,6 +404,7 @@ def render_c(r):
     out += ref(r['items'], 'items', 'item_count', f'{rid}_items')
     out += ref(r['blocks'], 'blocks', 'block_count', f'{rid}_blocks')
     out += ref(r['spikes'], 'spikes', 'spike_count', f'{rid}_spikes')
+    out.append(f'    .elevator = {"&" + rid + "_elevator" if r["elevator"] else "NULL"},')
     out += ['};', '']
     return '\n'.join(out)
 
@@ -416,7 +456,7 @@ def render_world_header(world):
                       f'#define WORLD_NODE_COUNT {len(world["nodes"])}'] +
                      [f'#define WORLD_NODE_{n["id"]} {i}' for i, n in enumerate(world['nodes'])] +
                      ['', 'extern const MmWorldNode world_nodes[WORLD_NODE_COUNT];',
-                      'extern const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS];', ''])
+                      'extern const unsigned char world_map_walls[MM_MAP_AREAS][MM_MAP_ROWS][MM_MAP_COLUMNS];', ''])
 
 
 def render_world_source(world, rooms):
@@ -432,15 +472,17 @@ def render_world_source(world, rooms):
             peer = d['peer'] if d['to'] else 0
             out.append('    {%s, %d, %d, %s, %d, %s},' % (world_graph.WALL_ENUM[d['wall']], at[0], at[1], to, peer, leaves))
         out += ['};', '']
-    out += ['/* Original Crateria cell indices, shared by the HUD and pause map. */',
-            'const unsigned char world_map_walls[MM_MAP_ROWS][MM_MAP_COLUMNS] = {']
-    out += ['    {' + ', '.join(row) + '},' for row in map_walls()]
+    out += ['/* The map cells of each region, as in the original, shared by the HUD and the pause map. */',
+            'const unsigned char world_map_walls[MM_MAP_AREAS][MM_MAP_ROWS][MM_MAP_COLUMNS] = {']
+    for area, grid in map_walls():
+        out.append(f'    [{world_graph.MAP_ENUM[area]}] = {{')
+        out += ['    {' + ', '.join(row) + '},' for row in grid] + ['    },']
     out += ['};', '']
     out.append('const MmWorldNode world_nodes[WORLD_NODE_COUNT] = {')
     for n in world['nodes']:
         room = built.get(n['id'], 'MM_NO_NODE')
-        out.append('    {0x%s, %d, %d, %d, %d, %s, %d, doors_%s},' % (
-            n['id'], n['screens'][0], n['screens'][1], n['map'][0], n['map'][1], room, len(n['doors']), n['id']))
+        out.append('    {0x%s, %s, %d, %d, %d, %d, %s, %d, doors_%s},' % (
+            n['id'], world_graph.MAP_ENUM[n['area']], n['screens'][0], n['screens'][1], n['map'][0], n['map'][1], room, len(n['doors']), n['id']))
     out += ['};', '']
     return '\n'.join(out)
 

@@ -1,9 +1,9 @@
-"""Extract the Crateria room graph of Super Metroid into rooms/world.json (etapa 6.5).
+"""Extract the room graph of Crateria and of the first rooms of Brinstar of Super Metroid into rooms/world.json (etapa 6.5).
 
 Reads only the room headers (bank $8F) and door tables (bank $83) of the original ROM:
 size in screens, position on the area map and, per door, where it leads. No ROM bytes,
 art or collision are stored. Walks the doors from the Landing Site through every area, so
-a Crateria room that is only reachable from another region is still found.
+a room that is only reachable from another region is still found.
 
 Door facts, from the original data model: a door entry belongs to the room Samus leaves
 and describes the *arrival* (the door cap in the destination room). So the position of a
@@ -27,6 +27,9 @@ DEFAULT_ROM = Path('D:/roms/snes/Super Metroid (Japan, USA) (En,Ja).zip')
 AREAS = ['Crateria', 'Brinstar', 'Norfair', 'Wrecked Ship', 'Maridia', 'Tourian', 'Ceres', 'Debug']
 START = 0x91F8
 CRATERIA = 0
+# The rooms of other regions that are in the graph: the ones around the first elevator. A door to any other room is a way
+# out. Not all of Brinstar, as it has passages of a single way.
+OTHER_ROOMS = {0x9E9F, 0x9F11, 0x9F64, 0xA107}
 NAMES = {0x91F8: 'Landing Site'}  # Only names that are certain; the others stay identified by address.
 # Travel direction of a door entry (low two bits): the wall of the leaving room the door is on.
 WALLS = ['right', 'left', 'bottom', 'top']
@@ -55,6 +58,10 @@ def load_rom(path):
     need(len(data) % 0x8000 == 0, f'{path}: size {len(data)} is not a multiple of 32 KB (copier header?)')
     need(len(data) >= 0x300000, f'{path}: too small for Super Metroid')
     return data
+
+
+def included(room):
+    return room['area'] == CRATERIA or room['addr'] in OTHER_ROOMS
 
 
 def pc(bank, addr):
@@ -118,12 +125,12 @@ def pair_doors(rooms):
         for d in a['doors']:
             d['peer'] = None
     for a in rooms.values():
-        if a['area'] != CRATERIA:
+        if not included(a):
             continue
         groups = {}
         for i, d in enumerate(a['doors']):
             b = rooms[d['dest']]
-            if b['area'] == CRATERIA:
+            if included(b):
                 groups.setdefault((d['dest'], d['travel']), []).append(i)
         for (dest, travel), mine in groups.items():
             back = [j for j, e in enumerate(rooms[dest]['doors'])
@@ -140,7 +147,7 @@ def pair_doors(rooms):
 def build(rom):
     rooms = walk(rom)
     pair_doors(rooms)
-    nodes = sorted((r for r in rooms.values() if r['area'] == CRATERIA), key=lambda r: r['addr'])
+    nodes = sorted((r for r in rooms.values() if included(r)), key=lambda r: (r['area'], r['addr']))
     need(nodes and nodes[0]['addr'] == START, 'the Landing Site must be the first node')
     out = []
     for r in nodes:
@@ -148,7 +155,7 @@ def build(rom):
         for d in r['doors']:
             dest = rooms[d['dest']]
             entry = dict(wall=d['travel'], close=d['close'], flags=d['flags'])
-            if dest['area'] == CRATERIA:
+            if included(dest):
                 peer = dest['doors'][d['peer']]
                 entry.update(at=peer['cap'], to=f'{d["dest"]:04X}', peer=d['peer'], arrive=d['cap'],
                              arrive_screen=d['screen'])
@@ -156,20 +163,20 @@ def build(rom):
                 entry.update(at=None, to=None, peer=None, arrive=d['cap'], arrive_screen=d['screen'],
                              leaves=dict(area=AREAS[dest['area']], room=f'{d["dest"]:04X}'))
             doors.append(entry)
-        node = dict(id=f'{r["addr"]:04X}', screens=r['screens'], map=r['map'], doors=doors)
+        node = dict(id=f'{r["addr"]:04X}', area=AREAS[r['area']], screens=r['screens'], map=r['map'], doors=doors)
         if r['addr'] in NAMES:
             node['name'] = NAMES[r['addr']]
         out.append(node)
     return dict(
         source='Super Metroid (Japan, USA) room headers (bank $8F) and door tables (bank $83), '
                'decoded by scripts/extract_world.py. Layout facts only; no ROM data, art or collision.',
-        area='Crateria', block=16, screen_blocks=16, nodes=out)
+        areas=['Crateria', 'Brinstar'], block=16, screen_blocks=16, nodes=out)
 
 
 def dump(doc):
     """One door per line: compact, and a changed door shows up as a one-line diff."""
     lines = ['{']
-    for key in ('source', 'area', 'block', 'screen_blocks'):
+    for key in ('source', 'areas', 'block', 'screen_blocks'):
         lines.append(f' {json.dumps(key)}: {json.dumps(doc[key])},')
     lines.append(' "nodes": [')
     nodes = []
@@ -205,7 +212,7 @@ def main(argv=None):
     if current != text:
         with open(target, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
-    print(f'extract_world: {len(json.loads(text)["nodes"])} Crateria rooms -> {target.relative_to(args.root)}')
+    print(f'extract_world: {len(json.loads(text)["nodes"])} rooms -> {target.relative_to(args.root)}')
     return 0
 
 

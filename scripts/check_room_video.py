@@ -93,7 +93,8 @@ def main():
     headers=(OUT/'scene-headers.bin').read_bytes()
     data=(OUT/'scene-vram.bin').read_bytes()
     caves=['shaft','moat','splash','bubbles','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue','west-maw','climb','climb-alcove','climb-floor',
-           'save-room','bombway','flyway','bomb-torizo','terminator','old-brain','elevator','save-station','old-brain-pit']
+           'save-room','bombway','flyway','bomb-torizo','terminator','old-brain','elevator','save-station','old-brain-pit',
+           'shaft-ride','blue-brinstar','morph-ball','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top']
     count=len(NAMES)+len(caves)
     assert len(headers)==count*152 and len(data)==count*65536,'Missing VDP readback'
     fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')

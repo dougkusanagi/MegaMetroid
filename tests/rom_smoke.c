@@ -44,7 +44,7 @@ enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
     MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096,
-    MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384
+    MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384, MM_SMOKE_BRINSTAR = 32768
 };
 volatile u16 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -106,10 +106,10 @@ static int spawn_valid(const room_def *room, Vect2D_s16 pos)
 static int world_map_valid(void)
 {
     u16 i;
-    if (WORLD_NODE_COUNT != 34 || !mm_world_consistent(world_nodes, WORLD_NODE_COUNT)) return 0;
+    if (WORLD_NODE_COUNT != 38 || !mm_world_consistent(world_nodes, WORLD_NODE_COUNT)) return 0;
     for (i = 0; i < ROOM_COUNT; ++i) {
         const room_def *room = room_get(i);
-        int node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, i), door, connected = 0, expected = 0;
+        int node = mm_world_node_of_room(world_nodes, WORLD_NODE_COUNT, i), door, connected = room->elevator ? 1 : 0, expected = 0;
         if (node < 0 || world_nodes[node].door_count < room->door_count) return 0; /* Fewer: an elevator is no door. */
         for (door = 0; door < room->door_count; ++door) connected += room->doors[door].target_room != ROOM_NO_CONNECTION;
         for (door = 0; door < world_nodes[node].door_count; ++door) {
@@ -118,7 +118,7 @@ static int world_map_valid(void)
         }
         if (connected != expected) return 0;
     }
-    return mm_world_reach(world_nodes, WORLD_NODE_COUNT, WORLD_NODE_91F8, (int[WORLD_NODE_COUNT]){0}, WORLD_NODE_COUNT) == 29;
+    return mm_world_reach(world_nodes, WORLD_NODE_COUNT, WORLD_NODE_91F8, (int[WORLD_NODE_COUNT]){0}, WORLD_NODE_COUNT) == 33;
 }
 
 static int room_catalog_valid(void)
@@ -354,8 +354,9 @@ static int frame_profile(Game *g, int first, int end)
    an enemy or anywhere else. It finds the frames that scenarios chosen by hand do not. Always the same for a build. */
 #define RANDOM_FRAMES 720
 #define RANDOM_MISSED 3 /* Single frames that may be late in a group, about one in a minute of play. */
-volatile u16 mm_smoke_random[3][4]; /* Of each group: frames, frames running out, frames missed, most of them in a row. */
+volatile u16 mm_smoke_random[4][4]; /* Of each group: frames, frames running out, frames missed, most of them in a row. */
 volatile u32 mm_smoke_routes; /* A bit for each route that failed, the round trip or the save. */
+volatile u32 mm_smoke_brinstar; /* What failed in brinstar(). */
 volatile u16 mm_smoke_climb; /* What failed in climb(). */
 static u16 random_seed;
 
@@ -574,6 +575,7 @@ static int jump_through(Game *g, int door, int aim)
 }
 
 static void video_dump(Game *g, int scene);
+#define ITEM_NAME_WAIT 32 /* Its name goes away. */
 
 /* 92FD and 96BA, joined by a floor door and a ceiling door; then the bomb wall of the first alcove of 96BA and
    its lowest screen. */
@@ -648,17 +650,162 @@ static u32 routes(Game *g)
     }
     if (!game_change_room(g, ROOM_CRATERIA_12, (Vect2D_s16){76, 120}, -1)) return failed | 1UL << 31;
     idle(g, 20);
-    game_update(g, (MmInput){.down_pressed = 1});
+    g->health.energy = 50;
+    game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
+    /* It saves what she has, and does not refill her as the ship does. */
     if (!savefile_read(&save) || save.station != MM_STATION_CRATERIA) failed |= 1UL << 24;
+    if (save.energy != 50 || g->health.energy != 50) failed |= 1UL << 27;
+    if (!(g->sounds & MM_SOUND_SAVE)) failed |= 1UL << 28;
+    game_update(g, (MmInput){.aim_y = 1}); /* Still held. */
+    if (g->player.crouching || g->animation != PLAYER_ANIM_FRONT_R) failed |= 1UL << 29;
+    g->health.energy = g->health.energy_max;
     idle(g, 2);
     video_dump(g, 33);
     if (!game_change_room(g, ROOM_CRATERIA_18, (Vect2D_s16){108, 104}, -1)) return failed | 1UL << 31;
     idle(g, 20);
-    if (!g->player.grounded || mm_pixel(g->player.y) != 112 || !g->door_prompt) failed |= 1UL << 25;
+    if (!g->player.grounded || mm_pixel(g->player.y) != 112 || !g->platform_sprite) failed |= 1UL << 25;
     if (!game_change_room(g, ROOM_CRATERIA_17, (Vect2D_s16){40, 368}, -1)) return failed | 1UL << 31;
     idle(g, 30);
     if (g->camera.y <= 32 || g->camera.x) failed |= 1UL << 26;
     video_dump(g, 34);
+    return failed;
+}
+
+/* A ride on the elevator, to the end of its way in the next room; the scenes are the middle and the end of it. */
+#define RIDE_LATE 2 /* Frames that may be late: the first ones of a room. */
+static int ride(Game *g, bool down, u16 to, int scene)
+{
+    const RoomElevator *way = g->room->elevator;
+    int frame, failed = 0, last;
+    u32 start;
+    u16 shown = 0;
+    /* The other way does nothing. */
+    game_update(g, (MmInput){.down_pressed = !down, .up_pressed = down, .aim_y = down ? -1 : 1});
+    SYS_doVBlankProcess();
+    if (g->ride || !g->platform_sprite) failed |= 1;
+    g->player.crouching = 0;
+    place(g, way->x - 20 + 7, way->y - 48); /* Off the middle: the platform takes her to it. */
+    idle(g, 5);
+    game_update(g, (MmInput){.down_pressed = down, .up_pressed = !down});
+    SYS_doVBlankProcess();
+    if (g->ride != MM_RIDE_LEAVING || mm_pixel(g->player.x) != way->x - 20 || g->animation != PLAYER_ANIM_FRONT_R) failed |= 2;
+    for (frame = 0; frame < 500 && g->room_index != to; ++frame) {
+        game_update(g, (MmInput){.axis = 1, .jump_pressed = 1, .shoot_pressed = 1, .shoot_held = 1}); /* None of it counts. */
+        SYS_doVBlankProcess();
+    }
+    if (g->room_index != to || g->ride != MM_RIDE_ARRIVING || !g->room->elevator) return failed | 4;
+    way = g->room->elevator;
+    last = g->platform_y;
+    start = vtimer;
+    for (frame = 0; frame < 600 && g->ride; ++frame) {
+        game_update(g, (MmInput){.aim_y = down ? 1 : -1}); /* The button may stay held. */
+        SYS_doVBlankProcess();
+        if (g->ride && (g->platform_y - last != (down ? MM_RIDE_SPEED : -MM_RIDE_SPEED))) failed |= 8;
+        last = g->platform_y;
+        shown |= 1 << g->platform_sprite->frameInd;
+        if (frame == (down ? 200 : 40)) { video_dump(g, scene); start = vtimer - frame - 1; }
+    }
+    if (vtimer - start > (u32)frame + RIDE_LATE) failed |= 16;
+    if (g->ride || !g->player.grounded || mm_pixel(g->player.y) != way->y - 48 || shown != 3) failed |= 32;
+    if (frame != ((way->away > way->y ? way->away - way->y : way->y - way->away) * 2 + 2) / 3) failed |= 64;
+    if (!room_loaded(g) || g->area != (down ? MM_MAP_BRINSTAR : MM_MAP_CRATERIA)) failed |= 128;
+    for (frame = 0; frame < 20; ++frame) { game_update(g, (MmInput){.aim_y = down ? 1 : -1}); SYS_doVBlankProcess(); }
+    if (!g->player.grounded || g->player.crouching || g->animation != PLAYER_ANIM_FRONT_R) failed |= 256;
+    if (down && (g->camera.x != 1280 || g->camera.y != 512)) failed |= 256;
+    video_dump(g, scene + 1);
+    game_update(g, (MmInput){.axis = 1});
+    SYS_doVBlankProcess();
+    if (g->animation == PLAYER_ANIM_FRONT_R || !g->player.vx) failed |= 512;
+    return failed;
+}
+
+/* Down to Brinstar, the Morph Ball, the first missiles and back up. */
+static u32 brinstar(Game *g)
+{
+    u32 failed;
+    u16 free_memory;
+    int i;
+    if (!game_change_room(g, ROOM_CRATERIA_18, (Vect2D_s16){108, 112}, -1)) return 1UL << 31;
+    idle(g, 20);
+    free_memory = MEM_getFree();
+    failed = ride(g, TRUE, ROOM_BRINSTAR_1, 35);
+    if (g->room_index != ROOM_BRINSTAR_1) return failed | 1UL << 31;
+    place(g, 1140, 656);
+    idle(g, 30);
+    video_dump(g, 37);
+    if (mm_has(&g->progress, MM_ITEM_MORPH_BALL) || !g->item_sprites[0]) failed |= 1UL << 11;
+    for (i = 0; i < 120 && !mm_has(&g->progress, MM_ITEM_MORPH_BALL); ++i) { /* A jump onto its pedestal. */
+        game_update(g, (MmInput){.axis = mm_pixel(g->player.x) > 1084 ? -1 : 0, .jump_pressed = i == 1, .jump_held = i < 20});
+        SYS_doVBlankProcess();
+    }
+    if (!mm_has(&g->progress, MM_ITEM_MORPH_BALL) || g->item_sprites[0]) failed |= 1UL << 12;
+    idle(g, ITEM_NAME_WAIT);
+    /* The right end of the corridor and the room past it. */
+    place(g, 1950, 624);
+    idle(g, 30);
+    g->player.facing_left = FALSE;
+    if (shoot_door(g, 1) < 0) failed |= 1UL << 13;
+    idle(g, MM_DOOR_OPEN_TICKS);
+    if (walk_through(g, 1) < 0 || g->room_index != ROOM_BRINSTAR_2 || !room_loaded(g)) return failed | 1UL << 14;
+    idle(g, 30);
+    video_dump(g, 38);
+    /* Down through the four layers of blocks, over their two columns in the middle: she shoots the one under her in small jumps. */
+    place(g, 108, 78);
+    for (i = 0; i < 1500 && mm_pixel(g->player.y) < 288; ++i) {
+        s16 x = mm_pixel(g->player.x);
+        const MmBlock *blocks = g->room->blocks;
+        u16 n;
+        s8 axis = 0;
+        for (n = 0; n < g->room->block_count; ++n) /* The nearest one that is left under her feet. */
+            if (!g->broken_blocks[n] && blocks[n].box.top == mm_pixel(g->player.y) + 48 && (blocks[n].box.left == 112 || blocks[n].box.left == 128)) {
+                if (g->player.grounded) axis = blocks[n].box.left + 8 > x + 24 ? 1 : blocks[n].box.left + 8 < x + 16 ? -1 : 0;
+                break;
+            }
+        game_update(g, (MmInput){.axis = axis, .aim_y = !axis, .shoot_pressed = !axis && !(i & 7), .shoot_held = !axis && !(i & 7), .jump_pressed = !axis && i % 60 == 0,
+                                 .jump_held = !axis && i % 60 < 12});
+        SYS_doVBlankProcess();
+    }
+    if (mm_pixel(g->player.y) < 288) failed |= 1UL << 15;
+    /* Down the hole on the right, and as a ball under the wall. */
+    for (i = 0; i < 120 && mm_pixel(g->player.y) < 368; ++i) { game_update(g, (MmInput){.axis = mm_pixel(g->player.x) < 124 ? 1 : 0}); SYS_doVBlankProcess(); }
+    idle(g, 20);
+    video_dump(g, 39);
+    for (i = 0; i < 2; ++i) {
+        game_update(g, (MmInput){.down_pressed = 1, .aim_y = 1});
+        SYS_doVBlankProcess();
+        idle(g, 5);
+    }
+    for (i = 0; i < 120 && mm_pixel(g->player.x) > 40; ++i) { game_update(g, (MmInput){.axis = -1}); SYS_doVBlankProcess(); }
+    if (!g->player.ball || mm_pixel(g->player.x) > 40 || mm_pixel(g->player.y) != 368) failed |= 1UL << 10;
+    for (i = 0; i < 2; ++i) {
+        game_update(g, (MmInput){.up_pressed = 1, .aim_y = -1});
+        SYS_doVBlankProcess();
+        idle(g, 12);
+    }
+    if (shoot_door(g, 2) < 0) failed |= 1UL << 16;
+    idle(g, MM_DOOR_OPEN_TICKS);
+    if (walk_through(g, -1) < 0 || g->room_index != ROOM_BRINSTAR_3 || !room_loaded(g)) return failed | 1UL << 17;
+    idle(g, 30);
+    video_dump(g, 40);
+    place(g, 56, 96);
+    game_update(g, (MmInput){0});
+    if (g->weapon.missiles != 5 || g->weapon.missiles_max != 5) failed |= 1UL << 18;
+    idle(g, ITEM_NAME_WAIT);
+    if (!game_change_room(g, ROOM_BRINSTAR_1, (Vect2D_s16){1388, 656}, -1)) return failed | 1UL << 31;
+    idle(g, 20);
+    if (g->item_sprites[0]) failed |= 1UL << 19; /* The Morph Ball does not come back. */
+    {
+        static Pause pause;
+        pause_open(&pause, g);
+        SYS_doVBlankProcess();
+        video_dump(g, 43);
+        pause_close(&pause, g);
+    }
+    failed |= (u32)ride(g, FALSE, ROOM_CRATERIA_18, 41) << 20;
+    if (g->room_index == ROOM_CRATERIA_18) {
+        idle(g, 2);
+        if (MEM_getFree() != free_memory) failed |= 1UL << 30;
+    }
     return failed;
 }
 
@@ -1293,7 +1440,7 @@ static u16 window_cell(u16 x, u16 y)
    the room in 15 and the walls in 12. */
 static int hud_tiles_intact(const Game *g)
 {
-    u16 i, ok = 1, here = g->map_node ? MM_HUD_MAP_ROOM + world_map_walls[g->map_row][g->map_column] : MM_HUD_MAP_ROOM;
+    u16 i, ok = 1, here = g->map_node ? MM_HUD_MAP_ROOM + world_map_walls[g->area][g->map_row][g->map_column] : MM_HUD_MAP_ROOM;
     SYS_disableInts();
     VDP_setAutoInc(2);
     *(vu32 *)VDP_CTRL_PORT = VDP_READ_VRAM_ADDR((u32)g->hud_tile * 32);
@@ -1327,8 +1474,8 @@ static int hud_on_screen(const Game *g)
     /* The mini-map holds every explored cell around Samus; hers blinks. */
     if (g->map_node) {
         u8 map[MM_MINIMAP_ROWS][MM_MINIMAP_COLUMNS];
-        mm_minimap(world_map_walls, g->explored, g->progress.abilities & MM_CRATERIA_MAP, g->map_column, g->map_row, map);
-        if (!mm_map_explored(g->explored, g->map_column, g->map_row)) return 0;
+        mm_minimap(world_map_walls[g->area], g->explored[g->area], game_map_revealed(g), g->map_column, g->map_row, map);
+        if (!mm_map_explored(g->explored[g->area], g->map_column, g->map_row)) return 0;
         for (y = 0; y < MM_MINIMAP_ROWS; ++y)
             for (x = 0; x < MM_MINIMAP_COLUMNS; ++x) {
                 u16 cell = window_cell(MM_HUD_MAP_COLUMN + x, MM_HUD_MAP_ROW + y) - TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile);
@@ -1796,8 +1943,8 @@ static int after_death(Game *g)
     int failed = 0, turn, frames;
     u16 free_memory = MEM_getFree();
     save.progress.collected = 1; save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA | MM_CRATERIA_MAP;
-    save.energy_max = 299; save.missiles_max = 15; save.supers_max = 5; save.station = MM_STATION_SHIP;
-    save.explored[0] = 0x80;
+    save.energy = save.energy_max = 299; save.missiles = save.missiles_max = 15; save.supers = save.supers_max = 5; save.station = MM_STATION_SHIP;
+    save.explored[MM_MAP_CRATERIA][0] = 0x80;
     for (turn = 0; turn < 2; ++turn) {
         if (turn) game_end(g);
         else if (dying(g)) failed = 1;
@@ -1822,13 +1969,13 @@ static int after_death(Game *g)
             if (g->over || g->room_index != ROOM_CRATERIA_1 || !g->player.grounded || mm_pixel(g->player.x) != 1133 || mm_pixel(g->player.y) != 1064 ||
                 g->health.energy != 299 || g->health.energy_max != 299 || g->weapon.missiles != 15 || g->weapon.supers != 5 ||
                 g->weapon.supers_max != 5 || !mm_has(&g->progress, MM_ITEM_VARIA) || g->progress.collected != 1 ||
-                !(g->progress.abilities & MM_CRATERIA_MAP) || g->explored[0] != 0x80 || !hud_on_screen(g) ||
+                !(g->progress.abilities & MM_CRATERIA_MAP) || g->explored[MM_MAP_CRATERIA][0] != 0x80 || !hud_on_screen(g) ||
                 smoke_color(32 + 6) != pal_samus_varia_suit.data[6]) failed = 1;
         }
     }
     if (!game_init(g, ROOM_CRATERIA_1)) return 1;
     if (g->progress.abilities & MM_CRATERIA_MAP) failed = 1;
-    if (g->health.energy != 99 || g->health.energy_max != 99 || g->weapon.missiles_max || g->progress.collected || g->explored[0] ||
+    if (g->health.energy != 99 || g->health.energy_max != 99 || g->weapon.missiles_max || g->progress.collected || g->explored[MM_MAP_CRATERIA][0] ||
         g->player.x != 1133 * MM_UNIT || g->enemies.count != g->room->enemy_spawn_count || MEM_getFree() != free_memory) failed = 1;
     return failed;
 }
@@ -2196,7 +2343,7 @@ static int map_follows(Game *g)
         blinks += g->hud_cells[MM_HUD_MAP_ROW + 1][MM_HUD_MAP_COLUMN + 2] == MM_HUD_MAP_HERE;
     }
     if (!hud_on_screen(g) || g->map_column != 22 || g->map_row != 2 || blinks != 16) failed = 1;
-    if (g->hud_cells[MM_HUD_MAP_ROW + 1][MM_HUD_MAP_COLUMN + 3] != MM_HUD_MAP_ROOM + world_map_walls[2][23]) failed = 1;
+    if (g->hud_cells[MM_HUD_MAP_ROW + 1][MM_HUD_MAP_COLUMN + 3] != MM_HUD_MAP_ROOM + world_map_walls[MM_MAP_CRATERIA][2][23]) failed = 1;
     return failed;
 }
 
@@ -2278,7 +2425,7 @@ static int saving(Game *g)
         save.progress.collected != before.collected || save.progress.abilities != (before.abilities | MM_CRATERIA_MAP)) failed = 1;
     g->progress = before;
     g->map_column = -1;
-    for (i = 0; i < MM_MAP_BYTES; ++i) if (save.explored[i] != g->explored[i]) failed = 1;
+    for (i = 0; i < MM_MAP_BYTES; ++i) if (save.explored[MM_MAP_CRATERIA][i] != g->explored[MM_MAP_CRATERIA][i]) failed = 1;
     g->player.crouching = 0;
     save.energy_max = 299;
     if (!savefile_write(&save) || !savefile_read(&save) || save.energy_max != 299) failed = 1;
@@ -2715,7 +2862,7 @@ int main(bool hardReset)
     if (part(MM_SMOKE_PROFILE_F) && frame_profile(&g, 24, MM_PROFILE_SCENARIOS)) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_RANDOM_A) && random_play(&g, 0, 5, mm_smoke_random[0])) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_RANDOM_B) && random_play(&g, 5, 11, mm_smoke_random[1])) mm_smoke_world_failure |= 16384;
-    if (part(MM_SMOKE_RANDOM_C) && random_play(&g, 11, ROOM_COUNT, mm_smoke_random[2])) mm_smoke_world_failure |= 16384;
+    if (part(MM_SMOKE_RANDOM_C) && random_play(&g, 11, 18, mm_smoke_random[2])) mm_smoke_world_failure |= 16384;
 
     if (part(MM_SMOKE_ROOMS)) failed |= room_transitions(&g) << 17; /* Bits 17-30: which room/door check failed. */
     if (part(MM_SMOKE_VIDEO)) {
@@ -2865,6 +3012,13 @@ int main(bool hardReset)
         mm_smoke_climb = climb(&g);
         mm_smoke_routes = routes(&g);
         if (mm_smoke_climb || mm_smoke_routes) mm_smoke_world_failure |= 4096;
+    }
+    if (part(MM_SMOKE_BRINSTAR)) {
+        if (random_play(&g, 18, ROOM_COUNT, mm_smoke_random[3])) mm_smoke_world_failure |= 16384;
+        game_close(&g);
+        if (!game_init(&g, ROOM_CRATERIA_1)) mm_smoke_world_failure |= 4096;
+        mm_smoke_brinstar = brinstar(&g);
+        if (mm_smoke_brinstar) mm_smoke_world_failure |= 4096;
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;

@@ -63,7 +63,7 @@ python scripts/smoke_test.py
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
-tudo em uma sessão, assim como `--visible` e `--realtime`. `--part N` roda um só grupo. O script abre no máximo
+tudo em uma sessão, assim como `--visible` e `--realtime`. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64 e 32768 juntos. O script abre no máximo
 metade dos processadores lógicos, até seis emuladores por vez, com prioridade abaixo do normal. Uma verificação nova entra no grupo a que
 pertence e não pode depender do estado deixado por outro grupo.
 
@@ -266,7 +266,7 @@ quadros do SGDK; DMA é a maior fila em bytes; MISSED conta VInts além de um po
 frame. A fase faz 40 quadros de aquecimento e mede 110 quadros por salto.
 
 Além disso, o smoke imprime `PROFILE_<n>_LEFT_MIN/TIGHT/MISSED/DMA` para 24 cenários de 300 quadros
-(parado, andando, pulos, giros atirando, nas dezoito salas; lista em `profile_scenarios`, `tests/rom_smoke.c`).
+(parado, andando, pulos, giros atirando, nas salas de Crateria; lista em `profile_scenarios`, `tests/rom_smoke.c`).
 `LEFT_MIN` é a menor folga, em linhas de varredura de 224, entre o fim da lógica e o próximo VBlank
 (lida do contador V do VDP); `TIGHT` conta quadros com menos de 16 linhas; `MISSED` conta VInts perdidos.
 Os grupos `RANDOM_<n>_FRAMES/TIGHT/MISSED/WORST` jogam ao acaso em todas as salas e toleram até três quadros isolados.

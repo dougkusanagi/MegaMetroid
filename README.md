@@ -32,15 +32,15 @@ quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`
 
 A porta leste superior do Landing Site leva à Crateria 2. A leste inferior leva ao túnel da Crateria e, dele, a uma sala
 com um bloco que quebra com tiro e um poço abaixo. A porta leste da Crateria 6 leva à estação do mapa na Crateria 9. Caminhe até encostar no terminal para revelar o mapa de Crateria. Salve na nave para manter o mapa ao continuar. A porta oeste da Crateria 3 leva à Crateria 10, com um tanque de energia, espinhos e paredes destrutíveis. Junto à porta oeste dessa sala, uma Yapping Maw ataca pelo teto e um Zebbo sai do piso e voa na direção de Samus. Depois de derrotado, ele pode voltar sem sair da sala. A câmera libera o corredor quando Samus entra no túnel sob a estátua. A porta no piso da Crateria 4 leva à Crateria 11, um poço de nove telas de altura com passagens fechadas por paredes que a bomba quebra. Para abri-la, pule, segure **↓** e atire.
-No fundo do poço, a porta leste leva à Crateria 17, a antiga sala da Mother Brain, e dela à Crateria 18, com o elevador de Brinstar ainda parado.
+No fundo do poço, a porta leste leva à Crateria 17, a antiga sala da Mother Brain, e dela à Crateria 18, com o elevador de Brinstar. Fique na plataforma e aperte **↓** para descer; embaixo, **↑** volta. A Brinstar 1 tem a Morph Ball; a Brinstar 2, blocos que quebram com tiro; e a Brinstar 3, os primeiros mísseis.
 As outras portas da Crateria 4 levam à estação de salvar (Crateria 12, **↓** na cápsula), ao túnel da bola (13), ao corredor dos Mellows (14) e à ladeira dos Zoomers (16). A porta vermelha da 14 pede mísseis e leva às bombas (15).
-As salas 12, 14 e 16 exigem a Morph Ball ou bombas, que ainda não aparecem numa partida nova. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
+As salas 12, 14 e 16 exigem a Morph Ball ou bombas. A cápsula da sala 12 salva sem recarregar energia nem munição. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
 mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o aviso.
 
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima
 da energia e contadores abaixo dos ícones. A seleção usa realce rosa/branco.
 Ocupa 32 px no topo; avisos em português aparecem abaixo por 120 quadros.
-O minimapa e a pausa usam a grade de Crateria extraída da ROM do SNES. O rosa indica telas visitadas e o azul indica as reveladas pelo terminal. A posição de Samus pisca. O mapa inclui salas ainda sem acesso no porte.
+O minimapa e a pausa usam as grades de Crateria e de Brinstar extraídas da ROM do SNES. O rosa indica telas visitadas e o azul indica as reveladas pelo terminal. A posição de Samus pisca. O mapa inclui salas ainda sem acesso no porte.
 
 Nas portas horizontais, as faixas de terreno acima e abaixo da moldura cobrem
 a Samus durante entrada e saída do túnel, mantendo a abertura central visível.

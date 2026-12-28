@@ -100,8 +100,9 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
-         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32))}
-LONGEST = [64, 8192, 4, 2048, 4096, 1024]  # They start first, so that none is left running alone at the end.
+         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('RANDOM_3_',)}
+SCENE_PARTS = [64, 32768]  # The ones that read the video memory back, in the order of their scenes.
+LONGEST = [64, 32768, 8192, 4, 2048, 4096, 1024]  # They start first, so that none is left running alone at the end.
 PORT = 1234
 
 
@@ -134,7 +135,7 @@ def main():
     visibility = parser.add_mutually_exclusive_group()
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
-    parser.add_argument('--part', type=int, choices=list(PARTS), help='Run a single group of checks')
+    parser.add_argument('--part', type=int, nargs='+', choices=list(PARTS), help='Run only these groups of checks')
     parser.add_argument('--sequential', action='store_true', help='One emulator runs every group of checks in order')
     parser.add_argument('--realtime', action='store_true', help='Run at 60 fps with audio instead of unthrottled')
     args = parser.parse_args()
@@ -149,7 +150,7 @@ def main():
             symbols[parts[2]] = parts[0]
     # Older smoke ROMs, the room variants, a visible window and realtime runs keep a single session.
     parallel = 'mm_smoke_part' in symbols and args.hidden and not args.realtime and not args.sequential
-    parts = [args.part] if parallel and args.part else LONGEST + [p for p in PARTS if p not in LONGEST] if parallel else [0]
+    parts = args.part if parallel and args.part else LONGEST + [p for p in PARTS if p not in LONGEST] if parallel else [0]
     installed = Path(args.blastem).resolve()
     jobs = [(part, PORT + i, emulator_for(installed, PORT + i, root)) for i, part in enumerate(parts)]
     # On Windows -D serves GDB on localhost. Never attach to an unrelated emulator.
@@ -178,6 +179,11 @@ def main():
         for line in output.splitlines():
             if line.startswith(prefixes) or line.startswith('GROUP_'): print(line)
     if args.capture_scenes:
+        for name in ('vram', 'headers'):
+            pieces = [root / f'tests/out/scene-{name}-{part}.bin' for part in ([0] if parts == [0] else SCENE_PARTS)]
+            if not all(piece.is_file() for piece in pieces): raise SystemExit('The scenes need the groups ' + ' and '.join(map(str, SCENE_PARTS)))
+            (root / f'tests/out/scene-{name}.bin').write_bytes(b''.join(p.read_bytes() for p in pieces))
+            for piece in pieces: piece.unlink()
         subprocess.run([sys.executable, str(root/'scripts/check_room_video.py')], cwd=root, check=True)
 
 
@@ -247,9 +253,11 @@ def run_part(args, root, symbols, part, port, blastem):
             commands += ['-ex', f'printf "CLIMB_FAILURE=0x%x\\n", *(unsigned short*)0x{int(symbols["mm_smoke_climb"], 16) & 0xFFFFFF:x}']
         if 'mm_smoke_routes' in symbols:
             commands += ['-ex', f'printf "ROUTES_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_routes"], 16) & 0xFFFFFF:x}']
+        if 'mm_smoke_brinstar' in symbols:
+            commands += ['-ex', f'printf "BRINSTAR_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_brinstar"], 16) & 0xFFFFFF:x}']
         if 'mm_smoke_random' in symbols:
             played = int(symbols['mm_smoke_random'], 16) & 0xFFFFFF
-            for group in range(3):
+            for group in range(4):
                 for index, label in enumerate(('FRAMES', 'TIGHT', 'MISSED', 'WORST')):
                     commands += ['-ex', f'printf "RANDOM_{group}_{label}=%d\\n", *(unsigned short*)0x{played+(group*4+index)*2:x}']
         if 'mm_smoke_memory' in symbols:
@@ -261,27 +269,27 @@ def run_part(args, root, symbols, part, port, blastem):
             sprites = int(symbols['mm_smoke_sprites'], 16) & 0xFFFFFF
             for index, label in enumerate(('SPRITES_FRAME_MAX', 'SPRITES_LINE_MAX', 'SPRITES_VRAM_FREE_MIN')):
                 commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{sprites+index*2:x}']
-        if args.capture_scenes and (not part or part == 64):
+        if args.capture_scenes and (not part or part in SCENE_PARTS):
             # Install capture commands before continuing to the final breakpoint.
             video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF
             header = int(symbols['mm_smoke_video_header'], 16) & 0xFFFFFF
             chunk = int(symbols['mm_smoke_video_chunk'], 16) & 0xFFFFFF
             ready = int(symbols['mm_smoke_video_ready'], 16) & 0xFFFFFF
-            for name in ('scene-vram.bin', 'scene-headers.bin'):
-                (root / 'tests/out' / name).unlink(missing_ok=True)
-            script = root / 'tests/out/scene-capture.gdb'
+            for name in ('vram', 'headers'):
+                (root / f'tests/out/scene-{name}-{part}.bin').unlink(missing_ok=True)
+            script = root / f'tests/out/scene-capture-{part}.gdb'
             script.write_text(f'''break *0x{ready:x}
 commands
 silent
 if *(unsigned short*)0x{chunk:x} == 0
-append binary memory scene-headers.bin 0x{header:x} 0x{header+152:x}
+append binary memory scene-headers-{part}.bin 0x{header:x} 0x{header+152:x}
 end
-append binary memory scene-vram.bin 0x{video:x} 0x{video+8192:x}
+append binary memory scene-vram-{part}.bin 0x{video:x} 0x{video+8192:x}
 continue
 end
 ''')
             index = len(commands) - 1 - commands[::-1].index('continue') - 1
-            commands[index:index] = ['-ex', 'source scene-capture.gdb']
+            commands[index:index] = ['-ex', f'source scene-capture-{part}.gdb']
         commands += ['-ex', 'disconnect']
         try:
             completed = subprocess.run(commands, capture_output=True, text=True, timeout=args.timeout,

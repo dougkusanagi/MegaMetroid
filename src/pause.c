@@ -68,9 +68,9 @@ static void put_screen(const u16 *cells)
 
 static u16 map_tile(const Game *g, u16 column, u16 row)
 {
-    u8 walls = world_map_walls[row][column];
-    int visited = mm_map_explored(g->explored, column, row);
-    if (walls == MM_MAP_NONE || (!visited && !(g->progress.abilities & MM_CRATERIA_MAP)))
+    u8 walls = world_map_walls[g->area][row][column];
+    int visited = mm_map_explored(g->explored[g->area], column, row);
+    if (walls == MM_MAP_NONE || (!visited && !game_map_revealed(g)))
         return TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, TILE_USER_INDEX + PAUSE_EMPTY);
     return TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + (visited ? MM_HUD_MAP_ROOM : MM_HUD_MAP_REVEALED) + walls);
 }
@@ -144,7 +144,7 @@ static void draw_screen(Pause *p, const Game *g)
     SYS_disableInts();
     if (p->screen == PAUSE_MAP) {
         put_screen(pause_map_screen);
-        put_text("CRATERIA", PAL0, 12, NAME_ROW);
+        put_text(g->area == MM_MAP_BRINSTAR ? "BRINSTAR" : "CRATERIA", PAL0, 12, NAME_ROW);
         put_button(" B ", "SAMUS", 1);
         put_button(" START ", "SAIR", EXIT_COLUMN);
         draw_map_cells(p, g);
@@ -195,8 +195,8 @@ void pause_open(Pause *p, Game *g)
     p->first_column = MM_MAP_COLUMNS; p->first_row = MM_MAP_ROWS;
     p->last_column = p->last_row = -1;
     for (row = 0; row < MM_MAP_ROWS; ++row) for (column = 0; column < MM_MAP_COLUMNS; ++column) {
-        if (world_map_walls[row][column] == MM_MAP_NONE ||
-            (!(g->progress.abilities & MM_CRATERIA_MAP) && !mm_map_explored(g->explored, column, row))) continue;
+        if (world_map_walls[g->area][row][column] == MM_MAP_NONE ||
+            (!game_map_revealed(g) && !mm_map_explored(g->explored[g->area], column, row))) continue;
         if (column < p->first_column) p->first_column = column;
         if (column > p->last_column) p->last_column = column;
         if (row < p->first_row) p->first_row = row;

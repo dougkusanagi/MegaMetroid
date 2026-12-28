@@ -11,13 +11,15 @@ import world_graph as wg  # noqa: E402
 world = wg.load()
 nodes = wg.validate(world)
 
-# Crateria as extracted: 34 rooms, 29 of them connected to the Landing Site by Crateria doors alone;
+# Crateria as extracted, 34 rooms, and the first four of Brinstar. The elevator joins those to the 29 rooms of Crateria
+# connected to the Landing Site by Crateria doors alone;
 # the other five (Forgotten Highway) are reached from the Wrecked Ship and Maridia.
-assert len(world['nodes']) == 34
+assert [n['area'] for n in world['nodes']] == ['Crateria'] * 34 + ['Brinstar'] * 4
 walk = wg.reachable(world)
-assert len(walk) == 29 and walk[0] == '91F8'
+assert len(walk) == 33 and walk[0] == '91F8'
 assert sorted(set(nodes) - set(walk)) == ['94CC', '94FD', '9552', '957D', '95A8']
-assert sum(1 for n in world['nodes'] for d in n['doors'] if d['to'] is None) == 12  # exits to other regions
+assert sum(1 for n in world['nodes'] for d in n['doors'] if d['to'] is None) == 13  # exits out of the graph
+assert (nodes['97B5']['doors'][1]['to'], nodes['9E9F']['doors'][2]['to']) == ('9E9F', '97B5')  # The elevator.
 
 # The Landing Site has the four doors the port draws, in the places the port draws them.
 site = nodes['91F8']
@@ -47,4 +49,4 @@ rejects(lambda w: w['nodes'][0]['doors'][0].update(peer=0), 'peer is not mutual'
 rejects(lambda w: w['nodes'][0]['doors'][0].update(wall='right'), 'opposite wall')
 rejects(lambda w: w['nodes'][0]['doors'][0].update(at=[500, 1]), 'does not match')
 rejects(lambda w: w['nodes'].append(copy.deepcopy(w['nodes'][1])), 'duplicate')
-print('PASS world graph: 34 rooms, 29 connected to the Landing Site')
+print('PASS world graph: 38 rooms, 33 connected to the Landing Site')

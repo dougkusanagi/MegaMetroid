@@ -37,7 +37,7 @@ GROUNDED = {'STAND', 'WALK', 'LAND', 'SPIN_LAND', 'CROUCH_DOWN', 'CROUCH', 'STAN
             'MORPH', 'BALL', 'UNMORPH', 'AIM_UP', 'WALK_SHOOT', 'WALK_AIM_UP', 'WALK_AIM_DOWN',
             'CROUCH_AIM_UP', 'TURN', 'AIM_DIAG_UP', 'AIM_DIAG_DOWN',
              'CROUCH_AIM_DIAG_UP', 'CROUCH_AIM_DIAG_DOWN', 'LAND_SHOOT', 'MOONWALK',
-             'MOONWALK_AIM_UP', 'MOONWALK_AIM_DOWN', 'LOW_HEALTH', 'CROUCH_LOW_HEALTH'}
+             'MOONWALK_AIM_UP', 'MOONWALK_AIM_DOWN', 'LOW_HEALTH', 'CROUCH_LOW_HEALTH', 'FRONT'}
 # Actions aligned frame by frame instead of as a whole. The extracted ball frames drift up and down by
 # a pixel from the sheet grid; a rolling ball must not bounce.
 ALIGN_EACH_FRAME = {'BALL'}
@@ -100,6 +100,8 @@ ANIMATIONS = [
     ('KNOCKBACK', '53', '54'),
     ('SPACE_JUMP', '1B', '1C'),
     ('SCREW_ATTACK', '81', '82'),
+    # Facing the player, on an elevator. No left and right here: the left row wears the Varia Suit.
+    ('FRONT', '00', '9B'),
 ]
 
 

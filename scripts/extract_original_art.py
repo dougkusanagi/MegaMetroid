@@ -60,11 +60,20 @@ SHEETS.update({
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
-ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B, 0x96BA, 0x93D5, 0x9A44, 0x9879, 0x9804, 0x990D, 0x975C, 0x97B5]
+ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B, 0x96BA, 0x93D5, 0x9A44, 0x9879, 0x9804, 0x990D, 0x975C, 0x97B5,
+         0x9E9F, 0x9F11, 0xA107]
+# Enemies that only stand on the wall until Samus has the Morph Ball: part of the art here. Header, drawing (its
+# spritemap) and centre. EA7F: stone faces. E6BF: the eye that finds her, on its base.
+FACE = 0xEA7F, 0xE92C
+STAMPS = {0x9A44: [(*FACE, x, y) for x in (0x80, 0x100, 0x180) for y in (0x48, 0xB8)],
+          0x9F11: [(*FACE, x, y) for x, y in ((0x48, 0x88), (0xB8, 0x88), (0xE8, 0x116), (0xE8, 0x166), (0x18, 0x116))],
+          0x9E9F: [(*FACE, x, y) for x, y in ((0x548, 0x240), (0x5B8, 0x240), (0x488, 0x2B8), (0x428, 0x2B8))] +
+                  [(0xE6BF, 0x92B1, 0x400, 0x248), (0xE6BF, 0x9241, 0x408, 0x248)]}
 # Rooms whose sloped ceilings are read, with the address of the state the port shows: the one of a new game.
 CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF, 0x948C: 0x9499,
             0x95FF: 0x960C, 0x9994: 0x99A1, 0x965B: 0x9668, 0x96BA: 0x96D1,
-            0x93D5: 0x93E2, 0x9A44: 0x9A56, 0x9879: 0x9890, 0x9804: 0x981B, 0x990D: 0x991A, 0x975C: 0x976D, 0x97B5: 0x97C6}
+            0x93D5: 0x93E2, 0x9A44: 0x9A56, 0x9879: 0x9890, 0x9804: 0x981B, 0x990D: 0x991A, 0x975C: 0x976D, 0x97B5: 0x97C6,
+            0x9E9F: 0x9EB1, 0x9F11: 0x9F23, 0xA107: 0xA114}
 SKY = 'original-sky-91F8.png', 0xAD9C, 5  # Tile maps of the scrolling sky of the Landing Site, a screen each.
 # Rain of the Landing Site: tile map in bank 8A, instruction list of its five animated tiles in bank 87, and
 # the first of them. The port draws it with 32x32 sprites of a single color, entry 13 of PAL0 (the HUD's grey).
@@ -74,7 +83,8 @@ RAIN_CLUSTERS = 4
 # Background: address of its library entry and the tile set of the rooms that use it (state + 3); its tiles come from there.
 BACKGROUNDS = {'original-bg-B899.png': (0xB899, 0), 'original-bg-B8B4.png': (0xB8B4, 0), 'original-bg-B920.png': (0xB920, 2),
                'original-bg-B905.png': (0xB905, 3), 'original-bg-B905-2.png': (0xB905, 2), 'original-bg-B8CF.png': (0xB8CF, 2),
-               'original-bg-B8EA.png': (0xB8EA, 2), 'original-bg-B956.png': (0xB956, 2)}
+               'original-bg-B8EA.png': (0xB8EA, 2), 'original-bg-B956.png': (0xB956, 2),
+               'original-bg-BAF4.png': (0xBAF4, 6), 'original-bg-BABE.png': (0xBABE, 6)}
 # Rooms that draw their background as a second layer of blocks.
 LAYERED = [0x9994, 0x93D5, 0x97B5]
 # Water of the Moat: a layer added to the picture, whose tile map in bank 8A starts with a row of the status bar. The
@@ -106,6 +116,9 @@ EFFECT_SHEETS = {
         [(ring(t, 8), ROOM_SLOTS) for t in (0x44, 0x45, 0x46)] + [([(0x42, -4, -4, 0)], ORB_SLOTS)],
         [([(0x59, -3, -9, 0), (0x5A, -3, -1, 0)], slots) for slots in (ROOM_SLOTS, FLASH_SLOTS)],
         [([(0x69, -4, -8, 0), (0x6A, -4, 0, 0)], slots) for slots in (SAMUS_SLOTS, FLASH_SLOTS)]]),
+    # The platform of an elevator: its lights change every 2 ticks.
+    'elevator': ((32, 8), [[([(0x6C, -14, -4, 0), (0x6C, 6, -4, 0), (0x6C, 0, -4, 0), (0x6C, -8, -4, 1)], SAMUS_SLOTS),
+                            ([(0x6E, 0, -4, 0), (0x6D, 8, -4, 0), (0x6E, -8, -4, 1), (0x6D, -16, -4, 1)], SAMUS_SLOTS)]], (16, 4)),
 }
 # The water around Samus: drawings of her own set, by number, in cells of (width, height) with their origin at (x, y).
 WATER_SLOTS = [0] * 11 + [14, 8, 4, 0, 0]  # PAL1: door highlight and two grays
@@ -170,31 +183,39 @@ def flip(tile, attribute):
     return tile[::-1] if attribute & 0x8000 else tile
 
 
-def enemy_sheet(rom, header, centre, cell, lists):
+def enemy_art(rom, header):
+    """The tiles of an enemy and its 16 colors."""
     size = rom.word(0xA0, header) & 0x7FFF
     art = rom.at(*rom.pointer(0xA0, header + 54))
-    art = tiles(rom.data[art:art + size])
     start = rom.at(rom.data[rom.at(0xA0, header) + 12], rom.word(0xA0, header + 2))
+    return tiles(rom.data[art:art + size]), colors(rom.data[start:start + 32])
+
+
+def spritemap(rom, art, bank, address):
+    """The pieces of a drawing, the one on top last: pixels and corner from the centre."""
+    parts = [address + 2 + 5 * k for k in range(rom.word(bank, address))]
+    for part in reversed(parts):  # the first one is drawn on top
+        x, y, attribute = rom.word(bank, part), rom.data[rom.at(bank, part + 2)], rom.word(bank, part + 3)
+        number = (attribute & 0x1FF) - 0x100
+        block = np.block([[art[number], art[number + 1]], [art[number + 16], art[number + 17]]]) if x >> 15 else art[number]
+        yield flip(block, attribute), ((x & 0x1FF) ^ 0x100) - 0x100, (y ^ 0x80) - 0x80
+
+
+def enemy_sheet(rom, header, centre, cell, lists):
+    art, shades = enemy_art(rom, header)
     maps = [(source, address) for source, address, count in lists if not count]
     maps += [(source, rom.word(source, address + 4 * k + 2)) for source, address, count in lists for k in range(count)]
     sheet = np.zeros((cell[1], cell[0] * len(maps)), np.uint8)
     for index, (bank, address) in enumerate(maps):
         frame = sheet[:, index * cell[0]:(index + 1) * cell[0]]
-        parts = [address + 2 + 5 * k for k in range(rom.word(bank, address))]
-        for part in reversed(parts):  # the first one is drawn on top
-            x, y, attribute = rom.word(bank, part), rom.data[rom.at(bank, part + 2)], rom.word(bank, part + 3)
-            large = x >> 15
-            x = ((x & 0x1FF) ^ 0x100) - 0x100 + centre[0]
-            y = (y ^ 0x80) - 0x80 + centre[1]
-            number = (attribute & 0x1FF) - 0x100
-            block = np.block([[art[number], art[number + 1]], [art[number + 16], art[number + 17]]]) if large else art[number]
-            block = flip(block, attribute)
+        for block, x, y in spritemap(rom, art, bank, address):
+            x, y = x + centre[0], y + centre[1]
             # A tile may stick out of the cell, but nothing visible may be lost.
             for dy, dx in np.argwhere(block):
                 assert 0 <= y + dy < cell[1] and 0 <= x + dx < cell[0], f'{header:04X} frame {index} leaves its cell'
                 frame[y + dy, x + dx] = block[dy, dx]
     image = Image.fromarray(sheet, 'P')
-    image.putpalette(colors(rom.data[start:start + 32]).flatten().tolist() + [0] * 720)
+    image.putpalette(shades.flatten().tolist() + [0] * 720)
     return image
 
 
@@ -406,6 +427,15 @@ def room(rom, header, background=False):
             image[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = block
             door = kind == 13 or kind == 12 and number in range(0x40, 0x44)  # Its cap: the game draws it.
             solid[y * 16:y * 16 + 16, x * 16:x * 16 + 16] = solid_block(rom, 0 if door else kind, number)
+    first = {}  # Of the colors of each enemy.
+    for enemy, drawing, x, y in [] if background else STAMPS.get(header, []):
+        art, shades = enemy_art(rom, enemy)
+        if enemy not in first:
+            first[enemy] = len(palette)
+            palette = np.concatenate([palette, shades])
+        for block, dx, dy in spritemap(rom, art, 0xA8, drawing):
+            place = image[y + dy:y + dy + len(block), x + dx:x + dx + len(block)]
+            place[block > 0] = first[enemy] + block[block > 0]
     return compact(image, palette), Image.fromarray(solid)
 
 
