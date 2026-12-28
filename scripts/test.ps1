@@ -11,6 +11,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Asset validation failed.' }
     python scripts/build_item_sprite.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Item art validation failed.' }
+    python scripts/build_missile_drop.py --check
+    if ($LASTEXITCODE -ne 0) { throw 'Missile pickup art validation failed.' }
     python scripts/build_bomb_sprite.py --check
     if ($LASTEXITCODE -ne 0) { throw 'Bomb art validation failed.' }
     python scripts/build_title.py --check

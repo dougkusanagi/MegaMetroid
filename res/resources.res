@@ -72,7 +72,7 @@ SPRITE fireball_sprite "images/enemies/fireball.png" 1 1 NONE 0 NONE
 # order of a sprite.
 TILESET rain_tiles "images/maps/crateria/original-rain.png" NONE NONE COLUMN
 # Drops, explosions and smoke of the original (scripts/extract_original_art.py). A row of the drops per kind:
-# energy, big energy, missiles and supers; which palette each drawing uses is in render_drops().
+# energy, big energy, missiles (scripts/build_missile_drop.py) and supers; which palette each drawing uses is in render_drops().
 SPRITE drop_sprite "images/objects/drops.png" 2 2 NONE 0 NONE
 SPRITE explosion_sprite "images/objects/explosion.png" 4 4 NONE 0 NONE
 SPRITE super_explosion_sprite "images/objects/super_explosion.png" 6 6 NONE 0 NONE

@@ -425,6 +425,9 @@ if __name__ == '__main__':
             sheet.putpalette(palette(MOAT)[:48])
         else:
             sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
+        if name == 'drops':
+            from build_missile_drop import paint
+            sheet = paint(sheet) # The missiles are the port's own.
         sheet.save(EFFECTS / f'{name}.png', transparency=0)
     for header, state in CEILINGS.items():
         used = rom.word(0x8F, state + 22), rom.data[rom.at(0x8F, state) + 3]

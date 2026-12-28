@@ -589,7 +589,7 @@ static void render_drops(Game *g)
 {
     /* Row, drawings and ticks of each, per MM_DROP_*. The drawings on PAL0 are bits of room. */
     static const struct { u8 row, frames, ticks, room; } looks[MM_DROP_KIND_COUNT] = {
-        [MM_DROP_ENERGY] = {0, 4, 8, 15}, [MM_DROP_BIG_ENERGY] = {1, 4, 8, 15}, [MM_DROP_MISSILE] = {2, 2, 5, 1}, [MM_DROP_SUPER] = {3, 2, 5, 0}
+        [MM_DROP_ENERGY] = {0, 4, 8, 15}, [MM_DROP_BIG_ENERGY] = {1, 4, 8, 15}, [MM_DROP_MISSILE] = {2, 4, 6, 0}, [MM_DROP_SUPER] = {3, 2, 5, 0}
     };
     u16 i, frame;
     if (!g->drops_shown && !g->drops.live) return;

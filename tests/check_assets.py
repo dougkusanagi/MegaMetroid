@@ -58,12 +58,13 @@ assert np.array_equal((full // 32)[visible], (converted // 32)[visible]), 'Chang
 assert np.array_equal(np.array(missile) != 0, visible), 'Changed missile transparency'
 print('PASS missile sheet keeps PAL3 ship tones and unchanged hardware colors')
 
-# The energy drops and the first drawing of the missiles are on PAL0: they can only use what the status bar
+# The energy drops are on PAL0: they can only use what the status bar
 # keeps the same in every room.
 drops = np.array(Image.open(root / 'res/images/objects/drops.png'))
 assert drops.shape == (64, 64)
-for cell in (drops[:32], drops[32:48, :16]):
-    assert set(np.unique(cell)) <= {0, 1, 2, 3, 4, 8, 13}, 'A drop uses a color that changes with the room'
+assert set(np.unique(drops[:32])) <= {0, 1, 2, 3, 4, 8, 13}, 'A drop uses a color that changes with the room'
+# The missiles blink without changing shape or palette.
+assert all(np.array_equal(drops[32:48, :16] > 0, drops[32:48, x:x + 16] > 0) for x in (16, 32, 48)), 'The missile pickup changes shape'
 print('PASS drops keep to the shared entries of PAL0')
 
 # A door must not paint black outside its shape or leave a closed cap in the map.
