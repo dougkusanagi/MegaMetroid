@@ -54,7 +54,7 @@ Small project with the intention of porting Super Metroid for Mega Drive / Sega 
 
 Update: simple tile collision system implemented. 
 
-No título, **↑/↓** escolhem e **START**, **A** ou **C** confirmam. CONTINUAR só aparece quando há um jogo salvo; NOVO JOGO
+No título, **↑/↓** escolhem e **START**, **A** ou **C** confirmam. TESTE DE SOM toca as músicas e os efeitos do jogo: **←/→** escolhem, **A** ou **C** tocam, **B** para e **START** volta. CONTINUAR só aparece quando há um jogo salvo; NOVO JOGO
 não apaga o save, que só muda quando você salva de novo. Sem energia, o jogo acaba e oferece continuar do último save
 (ou recomeçar, se não houver) ou voltar ao título.
 

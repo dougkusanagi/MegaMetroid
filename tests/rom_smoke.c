@@ -3,6 +3,7 @@
 #include "game.h"
 #include "savefile.h"
 #include "title.h"
+#include "soundtest.h"
 #include "death.h"
 #include "pause.h"
 #include "pause_art.h"
@@ -1763,6 +1764,31 @@ static int dying(Game *g)
     return failed || SPR_isInitialized() || !plane_black();
 }
 
+/* The sound test: walks both lists around, plays and stops every music, and a long effect. */
+static int sound_test_fails(void)
+{
+    static SoundTest test;
+    int i, failed = 0;
+    sound_test_open(&test);
+    for (i = 0; i < SOUND_TEST_MUSICS; ++i) {
+        int wait;
+        if (sound_test_step(&test, BUTTON_A) || test.choice[0] != i) failed = 1;
+        for (wait = 0; wait < 10; ++wait) { SYS_doVBlankProcess(); sound_test_step(&test, 0); }
+        if (!XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
+        sound_test_step(&test, BUTTON_B);
+        for (wait = 0; wait < 10; ++wait) { SYS_doVBlankProcess(); sound_test_step(&test, 0); }
+        if (XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
+        sound_test_step(&test, BUTTON_RIGHT);
+    }
+    if (test.choice[0]) failed = 1; /* Back at the first. */
+    sound_test_step(&test, BUTTON_DOWN);
+    sound_test_step(&test, BUTTON_LEFT);
+    if (test.row != 1 || test.choice[1] != sound_test_effects - 1) failed = 1;
+    if (!sound_test_step(&test, BUTTON_START)) failed = 1;
+    screen_close();
+    return failed || !plane_black();
+}
+
 static int after_death(Game *g)
 {
     static MmSave save;
@@ -1785,9 +1811,10 @@ static int after_death(Game *g)
         for (frames = 1; !title_step(&menu); ++frames) SYS_doVBlankProcess();
         idle_title(&menu);
         if (frames != 79 || smoke_color(4) != title_colors[4] || !title_moved || !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
-        if (menu.count != turn + 1 || smoke_color(16 + 1) != title_lettering.palette->data[1] ||
-            menu_step(&menu, BUTTON_UP) != -1 || menu_step(&menu, BUTTON_A) != turn) failed = 1;
+        if (menu.count != turn + 2 || smoke_color(16 + 1) != title_lettering.palette->data[1] ||
+            menu_step(&menu, BUTTON_UP) != -1 || menu_step(&menu, BUTTON_A) != turn + 1) failed = 1;
         screen_close();
+        if (sound_test_fails()) failed = 1;
         if (!plane_black()) failed = 1;
         if (!turn) {
             if (!game_continue(g, &save)) return 1;

@@ -37,7 +37,7 @@ static void outline_font(void)
     }
 }
 
-static void put_text(const char *text, u16 row, u16 palette)
+void screen_text(const char *text, u16 row, u16 palette)
 {
     VDP_setTextPalette(palette);
     VDP_drawText(text, (TEXT_COLUMNS - strlen(text)) / 2, row);
@@ -47,7 +47,7 @@ static void draw_menu(const Menu *m)
 {
     u16 i;
     SYS_disableInts();
-    for (i = 0; i < m->count; ++i) put_text(m->text[i], m->row + i * 2, i == m->selected ? PAL3 : PAL2);
+    for (i = 0; i < m->count; ++i) screen_text(m->text[i], m->row + i * 2, i == m->selected ? PAL3 : PAL2);
     SYS_enableInts();
 }
 
@@ -62,7 +62,7 @@ void screen_clear(void)
     VDP_setVerticalScroll(BG_B, 0);
 }
 
-static void prepare(void)
+void screen_open(void)
 {
     PAL_setColors(0, palette_black, 64, CPU);
     SYS_disableInts();
@@ -91,7 +91,7 @@ static void draw_title_text(const Menu *m)
 {
     draw_menu(m);
     SYS_disableInts();
-    put_text("PROJETO DE FA, NAO OFICIAL", 27, PAL2);
+    screen_text("PROJETO DE FA, NAO OFICIAL", 27, PAL2);
     SYS_enableInts();
 }
 
@@ -134,8 +134,9 @@ static void skip_opening(const Menu *m)
 void title_open(Menu *m, bool can_continue)
 {
     u16 i;
-    *m = (Menu){{can_continue ? "CONTINUAR" : "NOVO JOGO", "NOVO JOGO"}, can_continue ? 2 : 1, 0, TITLE_MENU_ROW};
-    prepare();
+    *m = can_continue ? (Menu){{"CONTINUAR", "NOVO JOGO", "TESTE DE SOM"}, 3, 0, TITLE_MENU_ROW - 2} :
+                        (Menu){{"NOVO JOGO", "TESTE DE SOM"}, 2, 0, TITLE_MENU_ROW};
+    screen_open();
     SYS_disableInts();
     outline_font();
     VDP_loadTileSet(&title_scene, TILE_USER_INDEX, CPU);
@@ -151,10 +152,10 @@ void game_over_open(Menu *m, bool can_continue)
 {
     u16 colors[64];
     *m = (Menu){{can_continue ? "CONTINUAR DO ULTIMO SAVE" : "RECOMECAR DO INICIO", "VOLTAR AO TITULO"}, 2, 0, GAME_OVER_ROW + 5};
-    prepare();
+    screen_open();
     memset(colors, 0, sizeof colors);
     SYS_disableInts();
-    put_text("FIM DE JOGO", GAME_OVER_ROW, PAL2);
+    screen_text("FIM DE JOGO", GAME_OVER_ROW, PAL2);
     SYS_enableInts();
     colors[32 + 3] = TEXT_COLOR;
     colors[48 + 3] = SELECTED_COLOR;
@@ -169,7 +170,8 @@ int menu_step(Menu *m, u16 pressed)
         return m->selected;
     }
     if (m->count > 1 && (pressed & (BUTTON_UP | BUTTON_DOWN))) {
-        m->selected = !m->selected;
+        if (pressed & BUTTON_UP) m->selected = m->selected ? m->selected - 1 : m->count - 1;
+        else m->selected = m->selected + 1 < m->count ? m->selected + 1 : 0;
         XGM2_playPCMEx(select_sfx, sizeof(select_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         draw_menu(m);
     }
@@ -201,11 +203,11 @@ static int run(Menu *m, bool title)
     return choice;
 }
 
-bool title_screen(bool can_continue)
+TitleChoice title_screen(bool can_continue)
 {
     Menu menu;
     title_open(&menu, can_continue);
-    return run(&menu, TRUE) == 0 && can_continue;
+    return run(&menu, TRUE) + (can_continue ? 0 : 1); /* Without a save the menu has no first item. */
 }
 
 bool game_over_screen(bool can_continue)
