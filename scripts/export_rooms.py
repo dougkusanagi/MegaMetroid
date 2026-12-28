@@ -353,7 +353,6 @@ def render_c(r):
 
     out += [f'const room_def room_{rid} = {{',
             f'    .tileset_fg = &{rid}_fg_tileset,', f'    .tileset_bg = &{rid}_bg_tileset,',
-            f'    .image_fg = &{rid}_fg_image,', f'    .image_bg = &{rid}_bg_image,',
             f'    .map_fg = &{rid}_fg_map,', f'    .{"sky" if r["scroll"] else "map_bg"} = &{rid}_bg_map,',
             f'    .palette_fg = &{rid}_fg_palette,', f'    .palette_bg = &{rid}_bg_palette,',
             f'    .map_width = {r["width"]},', f'    .map_height = {r["height"]},',
@@ -382,11 +381,11 @@ def render_res(r):
     rid = r['id']
     fg, bg = r['images']['fg_image'], r['images']['bg_image']
     lines = [f'# {BANNER.format(src=rid + ".tmj")}']
-    for kind in ('IMAGE', 'PALETTE', 'TILESET'):
+    for kind in ('PALETTE', 'TILESET'):
         for layer, path in (('fg', fg), ('bg', bg)):
             # The foreground tileset is stored raw: VDP_loadTileSet then copies it from ROM and needs no
             # heap, where unpacking a big room (Crateria 4: 872 tiles, 27 KB) would not fit in the ~18 KB free.
-            tail = '' if kind == 'PALETTE' else '\tNONE' if kind == 'TILESET' and layer == 'fg' else '\tBEST'
+            tail = '' if kind == 'PALETTE' else '\tNONE' if layer == 'fg' else '\tBEST'
             lines.append(f'{kind}\t{rid}_{layer}_{kind.lower()}\t"images/{path}"{tail}')
         lines.append('')
     for layer, path in (('fg', fg), ('bg', bg)):

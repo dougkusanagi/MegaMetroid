@@ -3,8 +3,6 @@
 #ifndef _RES_CRATERIA_12_H_
 #define _RES_CRATERIA_12_H_
 
-extern const Image crateria_12_fg_image;
-extern const Image crateria_12_bg_image;
 extern const Palette crateria_12_fg_palette;
 extern const Palette crateria_12_bg_palette;
 extern const TileSet crateria_12_fg_tileset;
