@@ -4,6 +4,18 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 27/12/2026 — Teste de som, giro, rampas e item de míssil
+
+Quatro pontos do playtest de 27/12.
+
+**Giro.** O salto girando parecia lento, com suspeita de quadros perdidos. Oito cenários novos (corrida com salto girando em seis salas, e os giros com salto espacial e ataque giratório no Landing Site) não perderam nenhum quadro; o pior deixa cerca de 20 linhas livres. A causa era a animação: a folha usa 5 ticks por desenho, e `walk_spin.csv.gz` mede 4 no primeiro e depois 3 e 2 alternados (mais 3 cada um na água, já aplicados). A volta caiu de 40 para 20 ticks. `spin_pace` confere o ritmo na ROM. O primeiro desenho dos giros com melhorias também passou de 5 para 4, por analogia, sem medição.
+
+**Rampas.** Ao encostar numa subida, o Zoomer subia um pixel e avançava um pixel inteiro, em vez de completar o passo. Para a direita, a fração perdida compensava; para a esquerda, ele andava 1 px por tick, o dobro. Além disso, a redução para 3/4 da velocidade nas rampas nunca valia, porque o teste olhava um tile onde o corpo não encosta. Agora são 0,375 px por tick na horizontal nos oito casos (chão e teto, subida e descida, dois sentidos). O teste do núcleo falha sem a correção.
+
+**Item de míssil.** Os dois desenhos usavam a PAL0 e a PAL2, e a cor inteira pulava a cada 5 ticks. `scripts/build_missile_drop.py` desenha uma peça própria do porte, com quatro desenhos de mesma silhueta na PAL2. `extract_original_art.py` a preserva ao regerar a folha.
+
+**Teste de som.** `src/soundtest.c`, aberto pelo título. Música no canal 1 e efeitos no canal 2, para ouvir os dois juntos. A música de Crateria toca a abertura e entra no trecho que se repete, como no jogo.
+
 ## 27/12/2026 — Sete salas a partir da Crateria 4
 
 O playtest notou que as portas da Crateria 4 não levavam a lugar nenhum. A do piso já levava à Crateria 11; outras quatro não tinham sala. Entraram as quatro salas vizinhas (`93D5`, `9A44`, `9879`, `990D`), a sala das bombas (`9804`) e as duas depois do grande poço (`975C`, `97B5`). Tudo sai da ROM pelo mesmo caminho da Crateria 11, no estado de uma partida nova.

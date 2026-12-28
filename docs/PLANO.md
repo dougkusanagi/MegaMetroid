@@ -42,7 +42,7 @@ e reinício, drops, portas e HUD fiéis, sem quadros perdidos.
    cavernas, corrigidos no mesmo dia; as quatro Yapping Maws da Crateria 3 também entraram. Depois, ele apontou o
    céu repetido do Landing Site, corrigido com a nave, os blocos de bomba e as cores (ADR 0006); depois entrou a chuva (B25).
 
-Fora do marco: a arte do drop de míssil e as tabelas de drop do original seguem provisórias (a energia já usa a orbe roxa original animada).
+Fora do marco: as tabelas de drop do original seguem provisórias. O item de míssil usa um desenho próprio do porte.
 
 ## Etapas pendentes
 

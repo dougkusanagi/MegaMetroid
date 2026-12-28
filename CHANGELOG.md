@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-27 22:21:51 −03:00 (America/Sao_Paulo) — Teste de som, giro no ritmo certo e inimigo constante nas rampas
+
+**Adicionado** — Opção TESTE DE SOM no título. Toca as quatro músicas e os 37 efeitos que estão na ROM.
+
+**Corrigido** — O salto girando parecia lento: cada desenho durava 5 quadros. Agora dura 4 no primeiro e depois 3 e 2 alternados, como medido no original. Uma volta leva 20 quadros, em vez de 40.
+
+**Corrigido** — O Zoomer dobrava a velocidade ao subir uma rampa para a esquerda. Agora ele anda no mesmo ritmo nos dois sentidos, no chão e no teto, e não acelera na diagonal.
+
+**Corrigido** — O item de míssil trocava de paleta a cada 5 quadros e tinha a ponta cortada. O desenho novo, próprio do porte, usa uma só paleta e um brilho que desce pelo corpo.
+
+A suíte local e as quinze sessões do BlastEm passaram, sem quadros perdidos, com oito cenários novos de corrida com salto girando. [Detalhes](docs/HISTORICO.md#27122026--teste-de-som-giro-rampas-e-item-de-míssil), [item de míssil](docs/capturas/2026-12-27-item-de-missil.png) e [teste de som](docs/capturas/2026-12-27-teste-de-som.png).
+
 ## 2026-12-27 00:15:00 −03:00 (America/Sao_Paulo) — Sete salas novas e as portas da Crateria 4
 
 **Adicionado** — Sete salas de Crateria, com arte, fundo, colisão e itens lidos da ROM original. As sete portas da Crateria 4 agora têm destino, e o fundo da Crateria 11 leva até o elevador de Brinstar:
