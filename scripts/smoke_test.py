@@ -101,6 +101,7 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
          8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32))}
+LONGEST = [64, 8192, 4, 2048, 4096, 1024]  # They start first, so that none is left running alone at the end.
 PORT = 1234
 
 
@@ -148,7 +149,7 @@ def main():
             symbols[parts[2]] = parts[0]
     # Older smoke ROMs, the room variants, a visible window and realtime runs keep a single session.
     parallel = 'mm_smoke_part' in symbols and args.hidden and not args.realtime and not args.sequential
-    parts = [args.part] if parallel and args.part else list(PARTS) if parallel else [0]
+    parts = [args.part] if parallel and args.part else LONGEST + [p for p in PARTS if p not in LONGEST] if parallel else [0]
     installed = Path(args.blastem).resolve()
     jobs = [(part, PORT + i, emulator_for(installed, PORT + i, root)) for i, part in enumerate(parts)]
     # On Windows -D serves GDB on localhost. Never attach to an unrelated emulator.
@@ -164,7 +165,7 @@ def main():
     started = time.monotonic()
     # Leave half of the machine, and the first turn, to whoever is using it.
     with ThreadPoolExecutor(min(len(jobs), 6, max(1, (os.cpu_count() or 2) // 2))) as pool:
-        results = list(pool.map(lambda job: run_part(args, root, symbols, *job), jobs))
+        results = sorted(pool.map(lambda job: run_part(args, root, symbols, *job), jobs), key=lambda result: result[0])
     (root / 'tests/out/smoke-gdb.log').write_text(''.join(output for _, output, _ in results))
     errors = [error for _, _, error in results if error]
     if errors:

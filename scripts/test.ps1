@@ -3,32 +3,8 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     New-Item -ItemType Directory -Force tests/out | Out-Null
-    python tests/check_rom_size.py
-    if ($LASTEXITCODE -ne 0) { throw 'ROM size validation failed.' }
-    python scripts/sm_reference_cache.py check
-    if ($LASTEXITCODE -ne 0) { throw 'Saved reference validation failed.' }
-    python tests/check_assets.py
-    if ($LASTEXITCODE -ne 0) { throw 'Asset validation failed.' }
-    python scripts/build_item_sprite.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Item art validation failed.' }
-    python scripts/build_missile_drop.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Missile pickup art validation failed.' }
-    python scripts/build_bomb_sprite.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Bomb art validation failed.' }
-    python scripts/build_title.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Title art validation failed.' }
-    python scripts/build_cave_art.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Crateria background palette validation failed.' }
-    python scripts/build_crateria_west.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Crateria 3 and 4 art/collision validation failed.' }
-    python scripts/build_original_rooms.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Crateria 2 art/collision validation failed.' }
-    python scripts/ceilings.py --check
-    if ($LASTEXITCODE -ne 0) { throw 'Landing Site ceiling validation failed.' }
-    python tests/check_rooms.py
-    if ($LASTEXITCODE -ne 0) { throw 'Room exporter validation failed.' }
-    python tests/check_world.py
-    if ($LASTEXITCODE -ne 0) { throw 'World graph validation failed.' }
+    python scripts/run_checks.py
+    if ($LASTEXITCODE -ne 0) { throw 'Validation failed.' }
     if (!$Compiler) {
         $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
         $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
