@@ -166,6 +166,7 @@ typedef struct {
     u16 pal_phase;
     bool over; /* Samus died: the caller ends the game. */
     u32 frame; /* 60 Hz simulation ticks since game_init, same on NTSC and PAL. */
+    u32 seconds; /* Played before that, from the save. */
 } Game;
 
 bool game_init(Game *game, u16 room_index); /* A new game, at the room's entrance. */

@@ -101,9 +101,9 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
          8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('RANDOM_3_',),
-         65536: ('TORIZO_',)}
-SCENE_PARTS = [64, 32768, 65536]  # The ones that read the video memory back, in the order of their scenes.
-LONGEST = [64, 32768, 65536, 8192, 4, 2048, 4096, 1024]  # They start first, so that none is left running alone at the end.
+         65536: ('TORIZO_',), 131072: ('MENUS_',)}
+SCENE_PARTS = [64, 32768, 65536, 131072]  # The ones that read the video memory back, in the order of their scenes.
+LONGEST = [64, 32768, 65536, 131072, 8192, 4, 2048, 4096, 1024]  # They start first, so that none is left running alone at the end.
 PORT = 1234
 
 
@@ -260,6 +260,8 @@ def run_part(args, root, symbols, part, port, blastem):
             commands += ['-ex', f'printf "ROUTES_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_routes"], 16) & 0xFFFFFF:x}']
         if 'mm_smoke_brinstar' in symbols:
             commands += ['-ex', f'printf "BRINSTAR_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_brinstar"], 16) & 0xFFFFFF:x}']
+        if 'mm_smoke_menus' in symbols:
+            commands += ['-ex', f'printf "MENUS_FAILURE=%d\\n", *(unsigned short*)0x{int(symbols["mm_smoke_menus"], 16) & 0xFFFFFF:x}']
         if 'mm_smoke_torizo' in symbols:
             torizo = int(symbols['mm_smoke_torizo'], 16) & 0xFFFFFF
             for index, label in enumerate(('FAILURE', 'FRAMES', 'LEFT_MIN', 'TIGHT', 'MISSED', 'SPRITES', 'SPRITES_LINE', 'SEEN', 'DMA', 'CROWDED')):

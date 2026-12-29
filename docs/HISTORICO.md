@@ -4,6 +4,38 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 29/12/2026 — Título, menus e pausa no estilo do original
+
+O título abria um menu de texto sobre a cena, e as outras telas eram texto branco sobre preto. Fecha o B51.
+
+**Origem.** Os desenhos, a paleta e as posições vêm da ROM original (`$8E:8000`, `$8E:DC00`, `$8E:E400`, `$B6:8000`,
+`$B6:C000`), lidos por `scripts/build_menu.py` e `scripts/build_pause.py`. Os tempos do cursor, do capacete e dos colchetes do
+mapa foram medidos no Mesen: o míssil troca de desenho a cada 8 quadros; o capacete vira em 4 e 12 quadros, e o visor brilha a
+partir do 20º, em 5 passos de 8; os colchetes abrem 2, 1, 0 e 1 px, por 8, 4, 8 e 4 quadros.
+
+**Título e menus.** O título mostra só a cena, o letreiro e APERTE START piscando. Depois vem DADOS DA SAMUS, com três
+jogos ([ADR 0014](adr/0014-tres-jogos-salvos-com-tempo.md)). O teste de som e o fim de jogo usam a mesma moldura, o mesmo
+fundo e o mesmo cursor. A música do título continua na tela seguinte. Os textos têm acentos, desenhados pelo porte.
+
+**Pausa.** O equipamento ganhou a moldura e a grade de fundo, e as caixas voltaram às posições do original. O mapa tem os
+colchetes, que são sprites, e o ícone da nave. A lista de sprites da sala é guardada e volta ao sair.
+
+**Adaptações.**
+
+- Os nomes em português usam letras estreitas desenhadas para o porte. Os botões mostram **B**, **A** e START no lugar de L e R.
+- O botão TIRA/LIGA e a linha com o nome do item não existem no original. As diferenças restantes estão no B59.
+- O original oferece SAIR na escolha do jogo; o porte tem COPIAR, APAGAR, TESTE DE SOM e TÍTULO.
+
+**ROM.** Os menus levaram a ROM de teste além dos 2 MB. A colisão guarda agora cada linha repetida uma vez
+([ADR 0015](adr/0015-colisao-com-linhas-repetidas-uma-vez.md)): de 190.656 para 86.189 bytes. Sobram 151.740 bytes (eram
+64.688). A menor folga do quadro mais pesado foi de 6 para 7 linhas.
+
+**Testes.** O grupo novo do smoke (131072) grava, copia e apaga jogos, confere os três lugares e captura as oito telas. Os 18
+grupos passaram na mesma ROM de teste, em duas execuções: 16 na primeira; na segunda, os outros dois e os demais de captura.
+Com a CPU em 100% por outros programas, várias tentativas perderam a conexão com o depurador. O smoke ganhou `--jobs`, encerra
+o emulador mesmo quando ele demora e, numa exceção do 68000, para na hora e mostra a pilha. A gravação não foi testada num
+console. Capturas: `docs/capturas/2026-12-29-{titulo-e-menus-antes-e-depois,dados-da-samus,pausa-antes-e-depois}.png`.
+
 ## 28/12/2026 — Estátua Chozo e Bomb Torizo na Crateria 15
 
 Fecha o B54. A sala `9804` tem agora a estátua com as bombas na mão. Ao pegá-las, a porta tranca, a estátua se desfaz e o

@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-29 20:15:00 −03:00 (America/Sao_Paulo) — Título, menus e pausa como no original
+
+**Adicionado** — Tela DADOS DA SAMUS, com três jogos salvos. Cada um mostra a energia, os tanques e o tempo de jogo, e pode ser copiado ou apagado, com confirmação. Um save de uma versão anterior aparece em SAMUS A.
+
+**Melhorado** — O título mostra só a cena e APERTE START. O teste de som e o fim de jogo têm a moldura, o planeta Zebes, as letras e o cursor em forma de míssil do original. Os textos dessas telas têm acentos.
+
+**Melhorado** — Na pausa, as caixas, a moldura, a grade e os botões seguem o original. No mapa, colchetes marcam a posição de Samus, e um ícone mostra a nave.
+
+**Melhorado** — A colisão das salas ocupa menos da metade da ROM que ocupava. Sobram 151.740 bytes (eram 64.688).
+
+A suíte local e os dezoito grupos do BlastEm passaram. A gravação não foi testada num console. [Detalhes](docs/HISTORICO.md#29122026--título-menus-e-pausa-no-estilo-do-original), [título e menus](docs/capturas/2026-12-29-titulo-e-menus-antes-e-depois.png), [os três jogos](docs/capturas/2026-12-29-dados-da-samus.png), [pausa](docs/capturas/2026-12-29-pausa-antes-e-depois.png), [ADR 0014](docs/adr/0014-tres-jogos-salvos-com-tempo.md) e [ADR 0015](docs/adr/0015-colisao-com-linhas-repetidas-uma-vez.md).
+
 ## 2026-12-28 21:30:00 −03:00 (America/Sao_Paulo) — A luta com o Bomb Torizo
 
 **Adicionado** — As bombas da Crateria 15 estão na mão da estátua Chozo. Ao pegá-las, a porta tranca e fica cinza, a estátua se desfaz e o Bomb Torizo acorda. Ele anda, salta, cospe esferas, lança ondas e usa a garra. Com pouca vida, a barriga abre; depois, ele perde a cabeça. Ao morrer, solta prêmios e a porta destranca.

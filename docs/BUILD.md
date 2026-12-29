@@ -63,7 +63,7 @@ python scripts/smoke_test.py
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
-tudo em uma sessão, assim como `--visible` e `--realtime`. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64, 32768 e 65536 juntos. O script abre no máximo
+tudo em uma sessão, assim como `--visible` e `--realtime`. Com o computador ocupado, use `--jobs 2` e um `--timeout` maior: com a CPU em 100%, as sessões perdem a conexão com o depurador. Uma exceção do 68000 encerra o grupo na hora, com `STOPPED_AT` e a pilha. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64, 32768, 65536 e 131072 juntos. O script abre no máximo
 metade dos processadores lógicos, até seis emuladores por vez, com prioridade abaixo do normal. Uma verificação nova entra no grupo a que
 pertence e não pode depender do estado deixado por outro grupo.
 
@@ -120,7 +120,8 @@ python scripts/sm_reference_report.py
 
 - Padrões: Mesen 2.1.1 em `D:\emuladores\Mesen_2.1.1_Windows\Mesen.exe`, ROM em
   `D:\roms\snes\Super Metroid (Japan, USA) (En,Ja).zip` e save state do slot 1
-  (`Documentos\Mesen2\SaveStates\Super Metroid (Japan, USA) (En,Ja)_1.mss`). Troque com `-Mesen`, `-Rom` e `-State`.
+  (`Documentos\Mesen2\SaveStates\Super Metroid (Japan, USA) (En,Ja)_1.mss`; em 29/12/2026 esse arquivo não existia mais, e a referência dos
+  menus usou outro com `-State`). Troque com `-Mesen`, `-Rom` e `-State`.
 - O save state é a Samus em pé sobre a nave no Landing Site, com os controles padrão (X tiro, A pulo,
   B corrida). Os cenários dependem desse ponto de partida.
 - Sem esse save state, recrie-o a partir da ROM. O wrapper exige um `.mss` qualquer em `-State`, que o script não usa:
@@ -283,6 +284,8 @@ A tela de título vem de uma execução do original no Mesen (abertura inteira, 
 ```powershell
 python scripts/build_title.py --preview tests/out/titulo.png
 python scripts/build_title_music.py
+python scripts/build_menu.py          # menus fora do jogo; --check confere sem gravar
+python scripts/build_pause.py --preview tests/out/pausa.png
 ```
 
 O mesmo estado do chip de som serve para outros sons do original (também exige o `ffmpeg` com `libgme`):

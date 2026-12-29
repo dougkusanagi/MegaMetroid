@@ -96,7 +96,8 @@ def main():
            'save-room','bombway','flyway','bomb-torizo','terminator','old-brain','elevator','save-station','old-brain-pit',
            'shaft-ride','blue-brinstar','morph-ball','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top',
            'torizo-statue','torizo-crumbling','torizo-eye','torizo-awake','torizo-orbs','torizo-waves','torizo-claw',
-           'torizo-belly','torizo-headless','torizo-dying','torizo-prizes','torizo-gone']
+           'torizo-belly','torizo-headless','torizo-dying','torizo-prizes','torizo-gone',
+           'menu-title','menu-empty','menu-games','menu-copy','menu-sound','menu-over','menu-map','menu-equipment']
     count=len(NAMES)+len(caves)
     assert len(headers)==count*152 and len(data)==count*65536,'Missing VDP readback'
     fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')

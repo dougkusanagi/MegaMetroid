@@ -141,6 +141,10 @@ WAV				music_crateria_arrival_loop		"sound/music/music_crateria_arrival_loop_hal
 # background, built by scripts/build_hud.py. NONE keeps every tile in order (inc/core/hud.h).
 TILESET hud_tiles "images/hud/hud_tiles.png" NONE NONE
 TILESET hud_font "images/hud/hud_font.png" NONE NONE
+# Menus outside the game (scripts/build_menu.py): Zebes, the fonts and the sprites of the original.
+TILESET menu_font "images/menu/font.png" BEST NONE
+TILESET menu_backdrop "images/menu/backdrop.png" BEST NONE
+TILESET menu_sprites "images/menu/sprites.png" BEST NONE
 # Map and equipment screens (scripts/build_pause.py): frames and Samus's outline of the original.
 PALETTE pause_colors "images/pause/pause_tiles.png"
 TILESET pause_tiles "images/pause/pause_tiles.png" NONE NONE

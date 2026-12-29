@@ -1,5 +1,5 @@
 #include "game.h"
-#include "savefile.h"
+#include "filescreen.h"
 #include "title.h"
 #include "death.h"
 #include "soundtest.h"
@@ -9,16 +9,17 @@ int main(bool hardReset)
 {
     static Game game;
     static MmSave save;
-    bool saved, go_on, titled = FALSE;
+    bool go_on, titled = FALSE;
     (void)hardReset;
     while (1) {
-        saved = savefile_read(&save);
-        go_on = saved;
         if (!titled) {
-            TitleChoice choice;
-            while ((choice = title_screen(saved)) == TITLE_SOUND_TEST) sound_test_screen();
-            go_on = choice == TITLE_CONTINUE;
+            FileChoice choice = FILE_BACK;
+            do {
+                if (choice == FILE_BACK) title_screen();
+                else sound_test_screen();
+            } while ((choice = file_screen(&save)) != FILE_PLAY);
         }
+        go_on = savefile_read(&save); /* The game chosen; without a save, a new one. */
         if (!(go_on ? game_continue(&game, &save) : game_init(&game, ROOM_CRATERIA_1))) {
             VDP_drawText("NAO FOI POSSIVEL ABRIR A SALA", 1, 1);
             while (1) SYS_doVBlankProcess();

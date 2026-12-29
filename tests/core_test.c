@@ -2955,7 +2955,7 @@ static void saves(void)
     int i;
     save.progress.collected = 0x80000001UL; save.progress.abilities = 0x0FF8; save.progress.unequipped = 0x0110;
     save.energy_max = 1499; save.missiles_max = 230; save.supers_max = 50; save.station = MM_STATION_SHIP;
-    save.energy = 1203; save.missiles = 7; save.supers = 1;
+    save.energy = 1203; save.missiles = 7; save.supers = 1; save.seconds = 0x00012345UL;
     for (i = 0; i < MM_MAP_BYTES; ++i) save.explored[MM_MAP_CRATERIA][i] = (unsigned char)(i * 7);
     for (i = 0; i < 22 * MM_MAP_COLUMNS / 8; ++i) save.explored[MM_MAP_BRINSTAR][i] = (unsigned char)(i * 5 + 1);
     assert(MM_SAVE_BYTES <= 512); /* SAVE_COPY_SPACING */
@@ -2967,7 +2967,7 @@ static void saves(void)
     assert(mm_save_unpack(bytes, &back, &sequence) && sequence == 0xFFFF);
     assert(back.progress.collected == save.progress.collected && back.progress.abilities == save.progress.abilities && back.progress.unequipped == 0x0110);
     assert(back.energy_max == 1499 && back.missiles_max == 230 && back.supers_max == 50 && back.station == MM_STATION_SHIP);
-    assert(back.energy == 1203 && back.missiles == 7 && back.supers == 1);
+    assert(back.energy == 1203 && back.missiles == 7 && back.supers == 1 && back.seconds == 0x00012345UL);
     assert(!memcmp(back.explored, save.explored, sizeof save.explored));
     /* Any changed byte, an empty memory or an erased one is not a save, and leaves the target alone. */
     back.energy_max = 7;
@@ -2976,21 +2976,22 @@ static void saves(void)
         assert(!mm_save_unpack(bytes, &back, &sequence));
         bytes[i] ^= 0x10;
     }
-    { /* Saves of versions 1 and 2, as the older ROMs wrote them: the first had no word for what is turned off, and
-         neither had the energy, the ammo or the map of Brinstar. */
+    { /* Saves of versions 1 to 3, as the older ROMs wrote them: the first had no word for what is turned off, and
+         neither of those two had the energy, the ammo or the map of Brinstar. None had the time. */
         static unsigned char old[MM_SAVE_BYTES];
         int version;
-        for (version = 1; version <= 2; ++version) {
+        for (version = 1; version <= 3; ++version) {
             unsigned char a = 0x5A, b = 0xA5;
-            int size = 18 + 2 * version + MM_MAP_BYTES;
+            int size = version == 3 ? MM_SAVE_BYTES - 6 : 18 + 2 * version + MM_MAP_BYTES;
             memcpy(old, bytes, size);
             old[4] = (unsigned char)version;
             for (i = 0; i < size; ++i) { a = (unsigned char)(a + old[i]); b = (unsigned char)(b + a); }
             old[i] = a; old[i + 1] = b;
-            back.energy = back.missiles = -1; back.explored[MM_MAP_BRINSTAR][0] = 1;
+            back.energy = back.missiles = -1; back.explored[MM_MAP_BRINSTAR][0] = 9; back.seconds = 5;
             assert(mm_save_unpack(old, &back, &sequence) && back.energy_max == 1499 && back.progress.abilities == 0x0FF8);
-            assert(back.progress.unequipped == (version == 1 ? 0 : 0x0110) && back.energy == 1499 && back.missiles == 230 && back.supers == 50);
-            assert(!memcmp(back.explored[MM_MAP_CRATERIA], save.explored[MM_MAP_CRATERIA], MM_MAP_BYTES) && !back.explored[MM_MAP_BRINSTAR][0]);
+            assert(back.progress.unequipped == (version == 1 ? 0 : 0x0110) && back.energy == (version == 3 ? 1203 : 1499) &&
+                   back.missiles == (version == 3 ? 7 : 230) && back.supers == (version == 3 ? 1 : 50) && !back.seconds);
+            assert(!memcmp(back.explored[MM_MAP_CRATERIA], save.explored[MM_MAP_CRATERIA], MM_MAP_BYTES) && back.explored[MM_MAP_BRINSTAR][0] == (version == 3));
         }
         old[4] = MM_SAVE_VERSION;
         assert(!mm_save_unpack(old, &back, &sequence));

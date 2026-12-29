@@ -3,7 +3,7 @@
 /* The checks are as large as the game: small code leaves its ROM under the limit. */
 #pragma GCC optimize ("Os")
 #include "game.h"
-#include "savefile.h"
+#include "filescreen.h"
 #include "title.h"
 #include "soundtest.h"
 #include "death.h"
@@ -47,11 +47,12 @@ enum {
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
     MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096,
     MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384, MM_SMOKE_BRINSTAR = 32768,
-    MM_SMOKE_TORIZO = 65536
+    MM_SMOKE_TORIZO = 65536, MM_SMOKE_MENUS = 131072
 };
 volatile u32 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
 volatile u16 mm_smoke_hud_failure; /* Status bar checks (7.1); the main mask has no bit left. */
+volatile u16 mm_smoke_menus; /* What failed in the menus outside the game. */
 volatile u16 mm_smoke_enemy_failure; /* Enemy core and pool checks (5.1). */
 /* Chunked VDP readback stays within RAM. The GDB runner optionally saves these
    checkpoints to reconstruct video from the emulator's VRAM, CRAM and SAT. */
@@ -441,6 +442,7 @@ static int random_play(Game *g, int first, int end, volatile u16 *out)
 /* The made-up room of the tests that need one. Shared: with one each, the heap was too small to unpack a background. */
 static unsigned char test_tiles[64 * 32];
 static u16 plain_rows[32];
+static MmSave test_save; /* Shared too. */
 /* The rows of a made-up room: one after the other. */
 static const u16 *plain(u16 columns)
 {
@@ -638,7 +640,6 @@ static u32 routes(Game *g)
         {ROOM_CRATERIA_4, 0, ROOM_CRATERIA_16, -1, 40, 112}, {ROOM_CRATERIA_11, 3, ROOM_CRATERIA_17, 1, 440, 2160},
         {ROOM_CRATERIA_17, 1, ROOM_CRATERIA_18, 1, 700, 112}
     };
-    static MmSave save;
     u32 failed = 0;
     u16 i, n;
     for (i = 0; i < sizeof way / sizeof *way; ++i) {
@@ -668,8 +669,8 @@ static u32 routes(Game *g)
     g->health.energy = 50;
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
     /* It saves what she has, and does not refill her as the ship does. */
-    if (!savefile_read(&save) || save.station != MM_STATION_CRATERIA) failed |= 1UL << 24;
-    if (save.energy != 50 || g->health.energy != 50) failed |= 1UL << 27;
+    if (!savefile_read(&test_save) || test_save.station != MM_STATION_CRATERIA) failed |= 1UL << 24;
+    if (test_save.energy != 50 || g->health.energy != 50) failed |= 1UL << 27;
     if (!(g->sounds & MM_SOUND_SAVE)) failed |= 1UL << 28;
     game_update(g, (MmInput){.aim_y = 1}); /* Still held. */
     if (g->player.crouching || g->animation != PLAYER_ANIM_FRONT_R) failed |= 1UL << 29;
@@ -1843,7 +1844,7 @@ static int alcoon_attack(Game *g)
    walks right into a wall and turns around. */
 static int enemy_walker(Game *g)
 {
-    static unsigned char tiles[32 * 16];
+    unsigned char *tiles = test_tiles;
     MmWorld saved_world = g->world;
     MmBody saved_player = g->player;
     MmEnemy *e;
@@ -1888,14 +1889,14 @@ static bool plane_black(void)
 
 /* A second of the title: the map of each part of the scene is one of its drawings, and they change. */
 static bool title_moved;
-static void idle_title(const Menu *menu)
+static void idle_title(void)
 {
     int frame;
     u16 last = 0;
     title_moved = FALSE;
     for (frame = 0; frame < 60; ++frame) {
         u16 cell;
-        title_step(menu);
+        title_step();
         SYS_doVBlankProcess();
         cell = vram_word(VDP_getPlaneAddress(BG_B, title_parts[0].x + 1, title_parts[0].y + 4));
         if (frame && cell != last) title_moved = TRUE;
@@ -1945,39 +1946,41 @@ static int sound_test_fails(void)
     sound_test_step(&test, BUTTON_LEFT);
     if (test.row != 1 || test.choice[1] != sound_test_effects - 1) failed = 1;
     if (!sound_test_step(&test, BUTTON_START)) failed = 1;
-    screen_close();
+    screen_close(FALSE);
     return failed || !plane_black();
 }
 
 static int after_death(Game *g)
 {
-    static MmSave save;
     Menu menu;
     int failed = 0, turn, frames;
     u16 free_memory = MEM_getFree();
-    save.progress.collected = 1; save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA | MM_CRATERIA_MAP;
-    save.energy = save.energy_max = 299; save.missiles = save.missiles_max = 15; save.supers = save.supers_max = 5; save.station = MM_STATION_SHIP;
-    save.explored[MM_MAP_CRATERIA][0] = 0x80;
+    memset(&test_save, 0, sizeof test_save);
+    test_save.progress.collected = 1; test_save.progress.abilities = 1 << MM_ITEM_MORPH_BALL | 1 << MM_ITEM_VARIA | MM_CRATERIA_MAP;
+    test_save.energy = test_save.energy_max = 299; test_save.missiles = test_save.missiles_max = 15; test_save.supers = test_save.supers_max = 5; test_save.station = MM_STATION_SHIP;
+    test_save.explored[MM_MAP_CRATERIA][0] = 0x80;
     for (turn = 0; turn < 2; ++turn) {
         if (turn) game_end(g);
         else if (dying(g)) failed = 1;
         if (SPR_isInitialized() || !plane_black()) failed = 1;
         game_over_open(&menu, TRUE);
-        if (menu.count != 2 || smoke_color(48 + 3) != RGB24_TO_VDPCOLOR(0xFCD824) || menu_step(&menu, BUTTON_DOWN) != -1 ||
+        PAL_waitFadeCompletion();
+        SYS_doVBlankProcess(); /* The last colors reach the VDP. */
+        if (menu.count != 2 || smoke_color(3) != menu_colors[3] || menu_step(&menu, BUTTON_DOWN) != -1 ||
             menu_step(&menu, BUTTON_B) != -1 || menu_step(&menu, BUTTON_START) != 1) failed = 1;
-        screen_close();
-        title_open(&menu, turn);
+        screen_close(FALSE);
+        title_open();
         SYS_doVBlankProcess();
-        for (frames = 1; !title_step(&menu); ++frames) SYS_doVBlankProcess();
-        idle_title(&menu);
+        for (frames = 1; !title_step(); ++frames) SYS_doVBlankProcess();
+        idle_title();
         if (frames != 79 || smoke_color(4) != title_colors[4] || !title_moved || !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
-        if (menu.count != turn + 2 || smoke_color(16 + 1) != title_lettering.palette->data[1] ||
-            menu_step(&menu, BUTTON_UP) != -1 || menu_step(&menu, BUTTON_A) != turn + 1) failed = 1;
-        screen_close();
+        if (smoke_color(16 + 1) != title_lettering.palette->data[1]) failed = 1;
+        screen_close(TRUE);
+        if (!XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1; /* It goes on in the next screen. */
         if (sound_test_fails()) failed = 1;
         if (!plane_black()) failed = 1;
         if (!turn) {
-            if (!game_continue(g, &save)) return 1;
+            if (!game_continue(g, &test_save)) return 1;
             idle(g, 40);
             if (g->over || g->room_index != ROOM_CRATERIA_1 || !g->player.grounded || mm_pixel(g->player.x) != 1133 || mm_pixel(g->player.y) != 1064 ||
                 g->health.energy != 299 || g->health.energy_max != 299 || g->weapon.missiles != 15 || g->weapon.supers != 5 ||
@@ -2420,16 +2423,15 @@ static int pausing(Game *g)
 /* Etapa 7.4: down at the ship refills and saves; the other copy answers when the newest is damaged. */
 static int saving(Game *g)
 {
-    static MmSave save;
     MmProgress before = g->progress;
     int failed = 0;
     u16 i;
     for (i = 0; i < MM_SAVE_COPIES; ++i) put_save_byte(i * SAVE_COPY_SPACING, 0);
-    if (savefile_read(&save)) failed = 1;
+    if (savefile_read(&test_save)) failed = 1;
     if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){900, 1184}, -1)) return 1;
     idle(g, 20);
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1}); /* Away from the ship it only crouches. */
-    if (savefile_read(&save) || !g->player.crouching) failed = 1;
+    if (savefile_read(&test_save) || !g->player.crouching) failed = 1;
     if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
     idle(g, 20);
     if (!g->player.grounded || g->door_prompt || mm_pixel(g->player.y) != 1064) failed = 1;
@@ -2438,18 +2440,123 @@ static int saving(Game *g)
     g->progress.abilities |= MM_CRATERIA_MAP;
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
     if (g->health.energy != 199 || g->weapon.missiles != 10 || !g->item_message || !(g->sounds & MM_SOUND_ENERGY)) failed = 1;
-    if (!savefile_read(&save) || save.energy_max != 199 || save.missiles_max != 10 || save.station != MM_STATION_SHIP ||
-        save.progress.collected != before.collected || save.progress.abilities != (before.abilities | MM_CRATERIA_MAP)) failed = 1;
+    if (!savefile_read(&test_save) || test_save.energy_max != 199 || test_save.missiles_max != 10 || test_save.station != MM_STATION_SHIP ||
+        test_save.progress.collected != before.collected || test_save.progress.abilities != (before.abilities | MM_CRATERIA_MAP)) failed = 1;
     g->progress = before;
     g->map_column = -1;
-    for (i = 0; i < MM_MAP_BYTES; ++i) if (save.explored[MM_MAP_CRATERIA][i] != g->explored[MM_MAP_CRATERIA][i]) failed = 1;
+    for (i = 0; i < MM_MAP_BYTES; ++i) if (test_save.explored[MM_MAP_CRATERIA][i] != g->explored[MM_MAP_CRATERIA][i]) failed = 1;
     g->player.crouching = 0;
-    save.energy_max = 299;
-    if (!savefile_write(&save) || !savefile_read(&save) || save.energy_max != 299) failed = 1;
+    test_save.energy_max = 299;
+    if (!savefile_write(&test_save) || !savefile_read(&test_save) || test_save.energy_max != 299) failed = 1;
     put_save_byte(SAVE_COPY_SPACING + 30, 0x5A); /* An explored row far from Crateria's rooms. */
-    if (!savefile_read(&save) || save.energy_max != 199) failed = 1;
+    if (!savefile_read(&test_save) || test_save.energy_max != 199) failed = 1;
     mm_health_init(&g->health);
     idle(g, 20);
+    return failed;
+}
+
+/* The menus outside the game: the three games, with their copies and erasures, and the pictures of every screen. */
+static void file_press(FileScreen *s, u16 button)
+{
+    file_step(s, button);
+    SYS_doVBlankProcess();
+}
+
+static u16 menus(Game *g)
+{
+    static FileScreen s;
+    static SoundTest test;
+    static Pause pause;
+    Menu menu;
+    u16 failed = 0, i;
+    for (i = 0; i < SAVE_SLOTS * SAVE_SLOT_SPACING; i += SAVE_COPY_SPACING) put_save_byte(i, 0);
+    game_end(g);
+    title_open();
+    SYS_doVBlankProcess();
+    while (!title_step()) SYS_doVBlankProcess();
+    for (i = 0; i < 4; ++i) { title_step(); SYS_doVBlankProcess(); }
+    video_dump(g, 56);
+    screen_close(TRUE);
+    /* Nothing saved: no copies to make, and a place is a new game. */
+    savefile_select(0);
+    file_open(&s, &test_save);
+    PAL_waitFadeCompletion();
+    file_press(&s, 0);
+    video_dump(g, 57);
+    file_press(&s, BUTTON_UP);
+    if (s.selected != 6) failed |= 1;
+    file_press(&s, BUTTON_UP); file_press(&s, BUTTON_UP);
+    if (s.selected != 2) failed |= 1; /* Over the rows that are not there. */
+    file_press(&s, BUTTON_A);
+    for (i = 1; file_step(&s, 0) != FILE_PLAY && i < 100; ++i) SYS_doVBlankProcess();
+    if (i != 60 || savefile_selected() != 2) failed |= 2;
+    screen_close(TRUE);
+    /* The one the older ROMs wrote is the first, and each keeps its own. */
+    memset(&test_save, 0, sizeof test_save);
+    test_save.energy = 250; test_save.energy_max = 399; test_save.seconds = 3 * 3600UL + 25 * 60;
+    savefile_select(0);
+    if (!savefile_write(&test_save)) failed |= 4;
+    test_save.energy = 1499; test_save.energy_max = 1499; test_save.seconds = 400000UL;
+    savefile_select(1);
+    if (!savefile_write(&test_save)) failed |= 4;
+    savefile_select(0);
+    file_open(&s, &test_save);
+    PAL_waitFadeCompletion();
+    file_press(&s, 0);
+    video_dump(g, 58);
+    if (!s.games[0].used || !s.games[1].used || s.games[2].used || s.games[0].tanks != 3 || s.games[0].full_tanks != 2 ||
+        s.games[0].energy != 50 || s.games[1].tanks != 14) failed |= 8;
+    /* The first, over the second: the question starts at "no", and no does nothing. */
+    for (i = 0; i < 2; ++i) {
+        s.selected = 3;
+        file_press(&s, BUTTON_A); file_press(&s, BUTTON_A);
+        if (s.mode != FILE_COPY_TO || s.selected != 1) failed |= 16; /* Not onto itself. */
+        file_press(&s, BUTTON_A);
+        if (s.mode != FILE_COPY_SURE || s.selected != 5) failed |= 16;
+        if (!i) video_dump(g, 59);
+        if (i) file_press(&s, BUTTON_DOWN);
+        file_press(&s, BUTTON_A);
+        if (s.mode != FILE_PICK || s.failed || s.games[1].tanks != (i ? 3 : 14)) failed |= 32;
+    }
+    /* Erases the first: the copy stays. */
+    s.selected = 4;
+    file_press(&s, BUTTON_A); file_press(&s, BUTTON_A); file_press(&s, BUTTON_UP); file_press(&s, BUTTON_A);
+    if (s.games[0].used || !s.games[1].used || s.failed || s.mode != FILE_PICK || savefile_selected()) failed |= 64;
+    if (savefile_read(&test_save)) failed |= 64;
+    savefile_select(1);
+    if (!savefile_read(&test_save) || test_save.energy != 250 || test_save.seconds != 12300) failed |= 128;
+    savefile_erase();
+    savefile_select(0);
+    if (file_step(&s, BUTTON_B) != FILE_BACK) failed |= 256;
+    screen_close(FALSE);
+    sound_test_open(&test);
+    PAL_waitFadeCompletion();
+    for (i = 0; i < 6; ++i) sound_test_step(&test, BUTTON_RIGHT);
+    sound_test_step(&test, BUTTON_DOWN);
+    for (i = 0; i < 4; ++i) sound_test_step(&test, BUTTON_LEFT);
+    SYS_doVBlankProcess();
+    video_dump(g, 60);
+    screen_close(FALSE);
+    game_over_open(&menu, TRUE);
+    PAL_waitFadeCompletion();
+    menu_step(&menu, 0);
+    SYS_doVBlankProcess();
+    video_dump(g, 61);
+    screen_close(FALSE);
+    if (!game_init(g, ROOM_CRATERIA_1)) return failed | 512;
+    idle(g, 30);
+    g->progress.abilities = 0x0FFF & ~(1 << MM_ITEM_WAVE);
+    g->progress.unequipped = 1 << MM_ITEM_BOMBS;
+    for (i = 0; i < 12; ++i) mm_map_explore(g->explored[MM_MAP_CRATERIA], g->map_column + i % 6 - 3, g->map_row - i / 6);
+    pause_open(&pause, g);
+    pause_step(&pause, g, 0, 0);
+    SYS_doVBlankProcess();
+    video_dump(g, 62);
+    pause_step(&pause, g, 0, BUTTON_B);
+    SYS_doVBlankProcess();
+    video_dump(g, 63);
+    pause_close(&pause, g);
+    mm_progress_init(&g->progress);
     return failed;
 }
 
@@ -3165,6 +3272,10 @@ int main(bool hardReset)
         if (!game_init(&g, ROOM_CRATERIA_1)) mm_smoke_world_failure |= 4096;
         mm_smoke_torizo[0] = torizo_fight(&g);
         if (mm_smoke_torizo[0]) mm_smoke_world_failure |= 4096;
+    }
+    if (part(MM_SMOKE_MENUS)) {
+        mm_smoke_menus = menus(&g);
+        if (mm_smoke_menus) mm_smoke_world_failure |= 32768;
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;

@@ -27,7 +27,7 @@ deslizam, os relâmpagos e a chuva. Os passos levantam respingos no local de pou
 As portas azuis abrem com um tiro e só deixam passar depois de terminar a abertura; a porta
 de chegada fecha assim que Samus libera a passagem. Para voltar, atire de novo. A tampa usa os cinco quadros originais da
 abertura. O jogo começa em cima da nave. Na escotilha dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
-pela opção CONTINUAR do título. Há um só jogo salvo, na memória de bateria do cartucho. Há adaptação de cores às
+quando você escolhe o mesmo arquivo na tela DADOS DA SAMUS. Há três jogos salvos, na memória de bateria do cartucho. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 
 A porta leste superior do Landing Site leva à Crateria 2. A leste inferior leva ao túnel da Crateria e, dele, a uma sala
@@ -40,7 +40,7 @@ mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o a
 A barra de status tem fundo preto e glifos pequenos branco/azul, com tanques acima
 da energia e contadores abaixo dos ícones. A seleção usa realce rosa/branco.
 Ocupa 32 px no topo; avisos em português aparecem abaixo por 120 quadros.
-O minimapa e a pausa usam as grades de Crateria e de Brinstar extraídas da ROM do SNES. O rosa indica telas visitadas e o azul indica as reveladas pelo terminal. A posição de Samus pisca. O mapa inclui salas ainda sem acesso no porte.
+O minimapa e a pausa usam as grades de Crateria e de Brinstar extraídas da ROM do SNES. O rosa indica telas visitadas e o azul indica as reveladas pelo terminal. No minimapa, a posição de Samus pisca; na pausa, colchetes a marcam, e um ícone mostra a nave. O mapa inclui salas ainda sem acesso no porte.
 
 Nas portas horizontais, as faixas de terreno acima e abaixo da moldura cobrem
 a Samus durante entrada e saída do túnel, mantendo a abertura central visível.
@@ -54,9 +54,14 @@ Small project with the intention of porting Super Metroid for Mega Drive / Sega 
 
 Update: simple tile collision system implemented. 
 
-No título, **↑/↓** escolhem e **START**, **A** ou **C** confirmam. TESTE DE SOM toca as músicas e os efeitos do jogo: **←/→** escolhem, **A** ou **C** tocam, **B** para e **START** volta. CONTINUAR só aparece quando há um jogo salvo; NOVO JOGO
-não apaga o save, que só muda quando você salva de novo. Sem energia, o jogo acaba e oferece continuar do último save
-(ou recomeçar, se não houver) ou voltar ao título.
+No título, **START**, **A**, **B** ou **C** pulam a abertura e, depois, abrem a tela DADOS DA SAMUS. Nela há três jogos: SAMUS A, B e C,
+com a energia, os tanques e o tempo de cada um. **↑/↓** escolhem, **START**, **A** ou **C** confirmam e **B** volta. Um lugar
+sem dados começa um jogo novo; os outros continuam do último save. COPIAR JOGO e APAGAR JOGO pedem confirmação. Um save de
+uma versão anterior aparece em SAMUS A.
+
+TESTE DE SOM, na mesma tela, toca as músicas e os efeitos do jogo: **↑/↓** trocam de lista, **←/→** escolhem, **A** ou **C**
+tocam, **B** para e **START** volta. Sem energia, o jogo acaba e oferece continuar do último save (ou recomeçar, se não houver)
+ou voltar ao título.
 
 | Botão | No jogo |
 |---|---|
@@ -76,7 +81,7 @@ para correr, **C** para pular (soltar C na subida para a subida na hora, como no
 giratório, encostado numa parede e com o direcional apontando para longe dela, faz pulo de parede, e **A** para atirar. **MODE** (o SELECT do SNES; ou **X**) troca a arma: Power Beam,
 míssil e super míssil (os compartimentos vazios são pulados). No teclado
 do Fusion configurado nesta máquina: A = tecla A, B = tecla S, C = tecla D.
-Na pausa, o direcional move o mapa, **B** troca entre o mapa e o equipamento, **A** liga ou desliga o item escolhido e
+Na pausa, o direcional move o mapa, **B** troca entre o mapa e o equipamento, **A** põe ou tira o item escolhido e
 **START** volta ao jogo.
 
 No controle de 6 botões, a mira de L/R do SNES fica em Z (baixo) e Y (cima); X alterna a arma como o MODE e fica livre para

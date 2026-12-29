@@ -1,20 +1,18 @@
 #include "soundtest.h"
-#include "title.h"
+#include "menu.h"
 #include "resources.h"
 
-#define TITLE_ROW 3
-#define LIST_ROW 9 /* Each list takes a heading, the name of the sound and two blank rows. */
-#define LIST_ROWS 5
-#define HELP_ROW 21
-#define COLUMNS 32
-#define FADE_FRAMES 10
+#define LIST_ROW 7 /* Each list takes a heading in the big font and, below it, the name of the sound. */
+#define LIST_ROWS 7
+#define NAME_ROW 3
+#define HELP_ROW 22
 #define START_FRAMES 30 /* The driver takes a moment to report a new sample as playing. */
 
 typedef struct { const char *name; const u8 *body; u32 size; const u8 *opening; u32 opening_size; bool loops; } Music;
 typedef struct { const char *name; const u8 *data; u32 size; } Effect;
 
 static const Music musics[SOUND_TEST_MUSICS] = {
-    {"TITULO", music_title_loop, sizeof(music_title_loop), NULL, 0, TRUE},
+    {"TÍTULO", music_title_loop, sizeof(music_title_loop), NULL, 0, TRUE},
     {"CRATERIA", music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
      music_crateria_arrival_intro, sizeof(music_crateria_arrival_intro), TRUE},
     {"ITEM ENCONTRADO", item_fanfare, sizeof(item_fanfare), NULL, 0, FALSE},
@@ -27,12 +25,12 @@ static const Effect effects[] = {
     {"TIRO CARREGADO", charged_sfx, sizeof(charged_sfx)},
     {"GELO CARREGADO", ice_charged_sfx, sizeof(ice_charged_sfx)},
     {"CARGA", charge_sfx, sizeof(charge_sfx)},
-    {"MISSIL", missile_sfx, sizeof(missile_sfx)},
-    {"SUPERMISSIL", super_sfx, sizeof(super_sfx)},
+    {"MÍSSIL", missile_sfx, sizeof(missile_sfx)},
+    {"SUPERMÍSSIL", super_sfx, sizeof(super_sfx)},
     {"TROCA DE ARMA", select_sfx, sizeof(select_sfx)},
     {"GIRO", spin_sfx, sizeof(spin_sfx)},
     {"GIRO DE ATAQUE", screw_sfx, sizeof(screw_sfx)},
-    {"GIRO NA AGUA", spin_water_sfx, sizeof(spin_water_sfx)},
+    {"GIRO NA ÁGUA", spin_water_sfx, sizeof(spin_water_sfx)},
     {"POUSO", land_sfx, sizeof(land_sfx)},
     {"PORTA", door_sfx, sizeof(door_sfx)},
     {"DANO", hurt_sfx, sizeof(hurt_sfx)},
@@ -45,39 +43,38 @@ static const Effect effects[] = {
     {"MORDIDA", maw_bite_sfx, sizeof(maw_bite_sfx)},
     {"INIMIGO EMERGINDO", alcoon_rise_sfx, sizeof(alcoon_rise_sfx)},
     {"CUSPE DE FOGO", alcoon_spit_sfx, sizeof(alcoon_spit_sfx)},
-    {"ATAQUE AEREO", rio_swoop_sfx, sizeof(rio_swoop_sfx)},
-    {"CUSPE ACIDO", kihunter_spit_sfx, sizeof(kihunter_spit_sfx)},
+    {"ATAQUE AÉREO", rio_swoop_sfx, sizeof(rio_swoop_sfx)},
+    {"CUSPE ÁCIDO", kihunter_spit_sfx, sizeof(kihunter_spit_sfx)},
     {"GRITO DO TORIZO", torizo_cry_sfx, sizeof(torizo_cry_sfx)},
     {"PASSO DO TORIZO", torizo_step_sfx, sizeof(torizo_step_sfx)},
     {"ONDA DO TORIZO", torizo_wave_sfx, sizeof(torizo_wave_sfx)},
-    {"ENTRADA NA AGUA", water_enter_sfx, sizeof(water_enter_sfx)},
-    {"SAIDA DA AGUA", water_leave_sfx, sizeof(water_leave_sfx)},
+    {"ENTRADA NA ÁGUA", water_enter_sfx, sizeof(water_enter_sfx)},
+    {"SAÍDA DA ÁGUA", water_leave_sfx, sizeof(water_leave_sfx)},
     {"BOLHA 1", bubble_1_sfx, sizeof(bubble_1_sfx)},
     {"BOLHA 2", bubble_2_sfx, sizeof(bubble_2_sfx)},
     {"ENERGIA BAIXA", low_energy_sfx, sizeof(low_energy_sfx)},
     {"SOLTAR BOMBA", bomb_lay_sfx, sizeof(bomb_lay_sfx)},
-    {"EXPLOSAO", bomb_sfx, sizeof(bomb_sfx)},
+    {"EXPLOSÃO", bomb_sfx, sizeof(bomb_sfx)},
     {"BLOCO QUEBRADO", block_sfx, sizeof(block_sfx)},
     {"ENERGIA", energy_sfx, sizeof(energy_sfx)},
-    {"MUNICAO", ammo_sfx, sizeof(ammo_sfx)},
-    {"CONFIRMACAO", item_sfx, sizeof(item_sfx)},
+    {"MUNIÇÃO", ammo_sfx, sizeof(ammo_sfx)},
+    {"CONFIRMAÇÃO", item_sfx, sizeof(item_sfx)},
     {"MAPA", map_sfx, sizeof(map_sfx)},
     {"LIGA E DESLIGA", toggle_sfx, sizeof(toggle_sfx)},
 };
 const u16 sound_test_effects = sizeof(effects) / sizeof(effects[0]);
 
-/* "< 03 NAME >", with the row blanked first. */
+/* "< 03 NAME >", with its rows blanked first. Only the cursor tells which list is in use. */
 static void draw_choice(const SoundTest *t, u16 row)
 {
-    char text[COLUMNS + 1];
-    const char *name = row ? effects[t->choice[1]].name : musics[t->choice[0]].name;
-    u16 line = LIST_ROW + row * LIST_ROWS + 2, palette = t->row == row ? PAL3 : PAL2;
-    sprintf(text, "< %02u %s >", t->choice[row] + 1, name);
-    SYS_disableInts();
-    VDP_clearTextLine(line);
-    screen_text(row ? "EFEITOS" : "MUSICAS", line - 2, palette);
-    screen_text(text, line, palette);
-    SYS_enableInts();
+    char text[40];
+    u16 line = LIST_ROW + row * LIST_ROWS;
+    menu_clear(line - 1, LIST_ROWS - 1);
+    menu_text_big(row ? "EFEITOS" : "MÚSICAS", 4, line, PAL0);
+    sprintf(text, "< %02u/%02u %s >", t->choice[row] + 1, row ? sound_test_effects : SOUND_TEST_MUSICS,
+            row ? effects[t->choice[1]].name : musics[t->choice[0]].name);
+    menu_text(text, 4, line + NAME_ROW, PAL0);
+    if (t->row == row) menu_cursor(14, line * 8 + 4);
 }
 
 static void play_music(SoundTest *t)
@@ -97,27 +94,19 @@ static void stop(SoundTest *t)
 
 void sound_test_open(SoundTest *t)
 {
-    u16 colors[64];
     *t = (SoundTest){0};
-    screen_open();
-    memset(colors, 0, sizeof colors);
-    colors[32 + 3] = RGB24_TO_VDPCOLOR(0xFCFCFC);
-    colors[48 + 3] = RGB24_TO_VDPCOLOR(0xFCD824);
-    SYS_disableInts();
-    screen_text("TESTE DE SOM", TITLE_ROW, PAL2);
-    screen_text("CIMA E BAIXO: LISTA", HELP_ROW, PAL2);
-    screen_text("ESQUERDA E DIREITA: ESCOLHER", HELP_ROW + 1, PAL2);
-    screen_text("A OU C: TOCAR   B: PARAR", HELP_ROW + 2, PAL2);
-    screen_text("START: VOLTAR", HELP_ROW + 3, PAL2);
-    SYS_enableInts();
+    menu_open("TESTE DE SOM");
+    menu_text("A TOCA    B PARA", 4, HELP_ROW, PAL0);
+    menu_text("START VOLTA", 4, HELP_ROW + 2, PAL0);
     draw_choice(t, 0);
     draw_choice(t, 1);
-    PAL_fadeInAll(colors, FADE_FRAMES, FALSE);
+    menu_show();
 }
 
 bool sound_test_step(SoundTest *t, u16 pressed)
 {
     u16 count = t->row ? sound_test_effects : SOUND_TEST_MUSICS, *choice = &t->choice[t->row];
+    menu_animate();
     if (pressed & BUTTON_START) { stop(t); return TRUE; }
     if (pressed & (BUTTON_UP | BUTTON_DOWN)) {
         t->row = !t->row;
@@ -151,5 +140,5 @@ void sound_test_screen(void)
         leave = sound_test_step(&test, buttons & ~held);
         held = buttons;
     }
-    screen_close();
+    screen_close(FALSE);
 }

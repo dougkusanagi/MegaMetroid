@@ -7,7 +7,6 @@ Impressões de playtest do usuário também entram aqui.
 
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
-| B51 | média | Na pausa, revisar a disposição dos equipamentos, as legendas e os ícones sobre o mapa com a tela do SNES. | B | Playtest |
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
 | B45 | média | Na Crateria 10 faltam os efeitos ambientais. Conferir os tipos e a regeneração dos blocos e a travessia completa da sala. | B | Estado 9668 da ROM original |
 | B6 | baixa | Portas sem sala de destino (oeste da Crateria 10, fundo da Crateria 7, leste da Crateria 8, três da Crateria 11, oeste da Crateria 13, oeste da Crateria 16, oeste da Brinstar 1 e leste da Brinstar 2) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
@@ -25,6 +24,7 @@ Impressões de playtest do usuário também entram aqui.
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B32 | baixa | A abertura do título começa na cena final: faltam os textos em vermelho e os quatro passeios com zoom pelo laboratório (22 s no original) | 8.3 | `$8B:9CE1` a `$8B:9EB3` no disassembly público |
 | B36 | baixa | O comportamento do Mellow, do Rio, do Sciser e do Kihunter vem do código do original, mas ainda não foi comparado em jogo com ele | B | Disassembly público |
-| B43 | baixa | Pouca folga no quadro mais pesado de teste: pulos e tiros entre os Zoomers no fundo da Crateria 4 terminam a 6 linhas do limite. Nenhum quadro se perde | B | `PROFILE_11_LEFT_MIN` do smoke |
+| B43 | baixa | Pouca folga no quadro mais pesado de teste: pulos e tiros entre os Zoomers no fundo da Crateria 4 terminam a 7 linhas do limite. Nenhum quadro se perde | B | `PROFILE_11_LEFT_MIN` do smoke |
 | B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar | B | ADR 0010 |
-| B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram 64.688 bytes antes do alinhamento, medidos a cada compilação. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |
+| B59 | baixa | Na pausa faltam a caixa RESERVA (os tanques de reserva não existem no porte), o brilho do botão apertado e as setas animadas do mapa. O botão TIRA/LIGA e a linha com o nome do item são do porte | B | `HISTORICO.md`, 29/12/2026 |
+| B40 | média | A ROM está perto do limite de 2 MB que o save impõe: sobram 151.740 bytes antes do alinhamento, medidos a cada compilação. As músicas em PCM são a maior parte | B | ADR 0003 e ADR 0008 |

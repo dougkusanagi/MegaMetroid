@@ -1815,7 +1815,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     bool doors_ready, maps_ready;
     const room_def *room = room_get(room_index);
     if (!room || room->door_count > MM_ROOM_MAX_DOORS) return FALSE;
-    g->input.previous = 0; g->area = MM_MAP_CRATERIA; g->pal_phase = 0; g->frame = 0; g->over = FALSE;
+    g->input.previous = 0; g->area = MM_MAP_CRATERIA; g->pal_phase = 0; g->frame = g->seconds = 0; g->over = FALSE;
     g->door_prompt = NULL; g->door_prompt_ticks = 0;
     g->music_looping = g->spin_silenced = FALSE; g->sounds = 0;
     g->item_message = NULL; g->item_message_ticks = 0;
@@ -1833,6 +1833,7 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     if (save) {
         g->progress = save->progress;
         memcpy(g->explored, save->explored, sizeof g->explored);
+        g->seconds = save->seconds;
         g->health.energy_max = save->energy_max; g->health.energy = save->energy;
         g->weapon.missiles_max = save->missiles_max; g->weapon.missiles = save->missiles;
         g->weapon.supers_max = save->supers_max; g->weapon.supers = save->supers;
@@ -2411,6 +2412,7 @@ static void save_game(Game *g, int station)
     save.missiles_max = g->weapon.missiles_max;
     save.supers_max = g->weapon.supers_max;
     save.station = station;
+    save.seconds = g->seconds + g->frame / 60;
     memcpy(save.explored, g->explored, sizeof save.explored);
     g->item_message = savefile_write(&save) ? SAVED_TEXT : NOT_SAVED_TEXT;
     g->item_message_ticks = ITEM_MESSAGE_TICKS;

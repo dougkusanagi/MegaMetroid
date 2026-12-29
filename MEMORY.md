@@ -29,3 +29,5 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - Cada sala do original tem o seu tileset (estado + 3): fundo e cenário precisam ser montados com ele, senão os tiles saem trocados.
 - Cada retângulo testado por `mm_rect_blocked` custa 2 a 4 linhas (rampas custam mais) e percorre `world.solids`: mantenha a lista curta e evite testar pixel a pixel. Cronômetros no código também custam: meça a folga final sem eles.
 - Nos testes da ROM, quem teleporta um rastejante precisa zerar `flat`, `far`, `sink` e `gap`; senão ele segue com o trecho plano ou o sono antigos.
+- Com a CPU em 100% (jogo ou transmissão abertos), o smoke perde a conexão GDB ("Invalid hex digit", sem resultado no tempo): rode com `--jobs 2 --timeout 400` antes de suspeitar da ROM.
+- Depois de um fade assíncrono, leia a CRAM só após `PAL_waitFadeCompletion()` e mais um VBlank: as últimas cores ainda estão na fila.
