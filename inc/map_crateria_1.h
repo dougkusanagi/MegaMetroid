@@ -4,6 +4,6 @@
 
 #include "./types.h"
 
-extern const u8 map_collision_crateria_1[156][288];
+extern const u8 map_collision_crateria_1[]; /* 156 rows of 288, by its map_rows. */
 
 extern const room_def room_crateria_1;

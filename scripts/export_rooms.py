@@ -337,6 +337,23 @@ def load_all(root=ROOT):
 
 # ---------------------------------------------------------------- templates
 
+def pack_rows(rows):
+    """The rows of a collision map in as few cells as they fit in, and where each starts: equal ones are kept once,
+    and one can be inside the others or begin with the end of the one before it."""
+    cells, seen = bytearray(), {}
+    left = sorted(set(rows), key=lambda row: (-len(set(row)), row))
+    for row in left:
+        data = bytes(row)
+        at = cells.find(data)
+        if at < 0:
+            shared = next((n for n in range(len(data) - 1, 0, -1) if cells.endswith(data[:n])), 0)
+            at = len(cells) - shared
+            cells += data[shared:]
+        seen[row] = at
+    need(len(cells) < 65536, 'collision', 'the packed map passes 64 KB')
+    return list(cells), [seen[row] for row in rows]
+
+
 def render_c(r):
     rid, cols, rows = r['id'], r['cols'], r['rows']
     out = [f'/* {BANNER.format(src=rid + ".tmj")} */',
@@ -345,10 +362,11 @@ def render_c(r):
            f'#include "../res/{rid}.h"',
            '#include "../inc/map.h"',
            '#include "../res/resources.h"', '',
-           f'const u8 map_collision_{rid}[{rows}][{cols}] = {{']
-    for y in range(rows):
-        out.append('  {' + ', '.join(str(v) for v in r['values'][y * cols:(y + 1) * cols]) + '},')
-    out += ['};', '']
+           f'const u8 map_collision_{rid}[] = {{']
+    cells, starts = pack_rows([tuple(r['values'][y * cols:(y + 1) * cols]) for y in range(rows)])
+    out += [*(f"  {', '.join(map(str, cells[i:i + 32]))}," for i in range(0, len(cells), 32)), '};', '']
+    out += [f'static const u16 {rid}_rows[{rows}] = {{',
+            *(f"  {', '.join(map(str, starts[i:i + 16]))}," for i in range(0, rows, 16)), '};', '']
     if r['zones']:
         out.append(f'static const MmCameraZone {rid}_camera_zones[] = {{')
         out.append(',\n'.join('    {{%d, %d, %d, %d}, {%d, %d, %d, %d}}' % tuple(t + b) for t, b in r['zones']))
@@ -396,7 +414,7 @@ def render_c(r):
             f'    .palette_fg = &{rid}_fg_palette,', f'    .palette_bg = &{rid}_bg_palette,',
             f'    .map_width = {r["width"]},', f'    .map_height = {r["height"]},',
             f'    .water = {r["water"]},',
-            f'    .map_collision = &map_collision_{rid}[0][0],',
+            f'    .map_collision = map_collision_{rid},', f'    .map_rows = {rid}_rows,',
             '    .player_initial_pos = {%d, %d},' % r['spawn']]
     out += ref(r['zones'], 'camera_zones', 'camera_zone_count', f'{rid}_camera_zones')
     out += ref(r['enemies'], 'enemy_spawns', 'enemy_spawn_count', f'{rid}_enemies')
@@ -413,7 +431,7 @@ def render_header(r):
     rid = r['id']
     return '\n'.join([f'/* {BANNER.format(src=rid + ".tmj")} */', '#pragma once', '#include <genesis.h>', '',
                       '#include "./types.h"', '',
-                      f'extern const u8 map_collision_{rid}[{r["rows"]}][{r["cols"]}];', '',
+                      f'extern const u8 map_collision_{rid}[]; /* {r["rows"]} rows of {r["cols"]}, by its map_rows. */', '',
                       f'extern const room_def room_{rid};', ''])
 
 

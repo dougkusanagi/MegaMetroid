@@ -96,6 +96,7 @@ static int spawn_valid(const room_def *room, Vect2D_s16 pos)
     MmWorld world;
     MmBody player;
     world.tiles = room->map_collision;
+    world.row_at = room->map_rows;
     world.columns = room->map_width / MM_TILE;
     world.rows = room->map_height / MM_TILE;
     mm_samus_init(&player, pos.x, pos.y);
@@ -439,6 +440,14 @@ static int random_play(Game *g, int first, int end, volatile u16 *out)
 
 /* The made-up room of the tests that need one. Shared: with one each, the heap was too small to unpack a background. */
 static unsigned char test_tiles[64 * 32];
+static u16 plain_rows[32];
+/* The rows of a made-up room: one after the other. */
+static const u16 *plain(u16 columns)
+{
+    u16 i;
+    for (i = 0; i < 32; ++i) plain_rows[i] = i * columns;
+    return plain_rows;
+}
 
 /* VRAM from first_tile on holds exactly the tiles of set (read back through the VDP). */
 static int vram_holds(const TileSet *set, u16 first_tile)
@@ -1216,13 +1225,13 @@ __attribute__((noinline, used, externally_visible)) void mm_smoke_finish(void)
 
 static int beam_motion(void)
 {
-    static unsigned char air[32 * 32];
-    MmWorld world = {air, 32, 32, 0, 0, NULL, 0};
+    unsigned char *air = test_tiles;
+    MmWorld world = {air, plain(32), 32, 32, 0, 0, NULL, 0};
     MmBody b;
     MmWeapon w;
     MmCamera camera = {0, 0};
     int side, diagonal, t;
-    memset(air, 1, sizeof air);
+    memset(air, 1, 32 * 32);
     mm_body_init(&b, 108, 88, (MmRect){8, 8, 32, 48});
     for (side = 0; side < 2; ++side) for (diagonal = 0; diagonal < 2; ++diagonal) {
         int x = 128 * MM_UNIT, y = 112 * MM_UNIT;
@@ -1253,7 +1262,7 @@ static int wall_jump_animation(Game *g)
         memset(test_tiles, 1, sizeof test_tiles);
         for (y = 0; y < 30; ++y) test_tiles[y * 64 + wall] = 0;
         memset(test_tiles + 30 * 64, 0, 64 * 2);
-        g->world = (MmWorld){test_tiles, 64, 32, 0, 0, NULL, 0};
+        g->world = (MmWorld){test_tiles, plain(64), 64, 32, 0, 0, NULL, 0};
         place(g, side ? 359 : 121, 144);
         g->player.spin_jumping = 1; g->player.pose = MM_POSE_SPIN;
         mm_weapon_init(&g->weapon);
@@ -1291,7 +1300,7 @@ static int shooting_landings(Game *g)
     int side, frame, failed = 0;
     memset(test_tiles, 1, sizeof test_tiles);
     memset(test_tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){test_tiles, 64, 32, 0, 0, NULL, 0};
+    g->world = (MmWorld){test_tiles, plain(64), 64, 32, 0, 0, NULL, 0};
     for (side = 0; side < 2; ++side) {
         place(g, 200, 180);
         g->player.facing_left = side;
@@ -1331,7 +1340,7 @@ static int moonwalk(Game *g)
     int saved_enemy_count = g->enemies.count;
     int side, frame, failed = 0;
     memset(test_tiles, 1, sizeof test_tiles); memset(test_tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){test_tiles, 64, 32, 0, 0, NULL, 0};
+    g->world = (MmWorld){test_tiles, plain(64), 64, 32, 0, 0, NULL, 0};
     g->enemies.count = 0;
     for (side = 0; side < 2; ++side) {
         int direction = side ? 1 : -1;
@@ -1839,10 +1848,10 @@ static int enemy_walker(Game *g)
     MmBody saved_player = g->player;
     MmEnemy *e;
     int i, failed = 0;
-    memset(tiles, 1, sizeof tiles);
+    memset(tiles, 1, 32 * 16);
     for (i = 0; i < 32; ++i) tiles[12 * 32 + i] = 0;
     for (i = 9; i < 12; ++i) tiles[i * 32 + 24] = 0;
-    g->world = (MmWorld){tiles, 32, 16, 0, 0, NULL, 0};
+    g->world = (MmWorld){tiles, plain(32), 32, 16, 0, 0, NULL, 0};
     place(g, 100, 48);
     mm_weapon_init(&g->weapon);
     mm_enemy_pool_init(&g->enemies);

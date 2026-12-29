@@ -925,7 +925,7 @@ static void render_rain(Game *g)
         /* The palette of a sprite comes from the tile behind its middle. */
         const u8 *tiles;
         s16 tile_y = (g->camera.y + y - 0x80 + 16) >> 3;
-        tiles = &g->world.tiles[(u16)(tile_y < bottom ? tile_y : bottom) * (u16)g->world.columns];
+        tiles = &g->world.tiles[g->world.row_at[tile_y < bottom ? tile_y : bottom]];
         shade = !((row + turn) & 3) || (u16)sprite[1].y > y;
         for (i = 0; i < RAIN_COLUMNS; ++i, ++sprite) {
             u16 moved;
@@ -1459,6 +1459,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->torizo_colors = g->door_colors = 0; /* The palette of the room starts with them. */
     g->world.broken = g->broken_blocks;
     g->world.tiles = room->map_collision;
+    g->world.row_at = room->map_rows;
     g->world.columns = room->map_width / MM_TILE;
     g->world.rows = room->map_height / MM_TILE;
     g->world.water = room->water;

@@ -4,6 +4,6 @@
 
 #include "./types.h"
 
-extern const u8 map_collision_brinstar_1[96][256];
+extern const u8 map_collision_brinstar_1[]; /* 96 rows of 256, by its map_rows. */
 
 extern const room_def room_brinstar_1;

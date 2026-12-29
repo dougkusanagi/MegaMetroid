@@ -9,17 +9,9 @@ const MmRect mm_samus_boxes[MM_BOX_COUNT] = {
 
 int mm_tile(const MmWorld *w, int x, int y)
 {
-    short column = x, row = y, stride = w->columns;
-    if (column < 0 || row < 0 || column >= stride || row >= w->rows) return 0;
-#ifdef __m68k__
-    { /* One instruction; the compiler calls the 32-bit multiply when it has already widened the row. */
-        int place = row;
-        __asm__("muls.w %1,%0" : "+d" (place) : "dm" (stride) : "cc");
-        return w->tiles[place + column];
-    }
-#else
-    return w->tiles[row * stride + column];
-#endif
+    short column = x, row = y;
+    if (column < 0 || row < 0 || column >= w->columns || row >= w->rows) return 0;
+    return w->tiles[w->row_at[row] + column];
 }
 
 #ifdef __GNUC__
@@ -44,12 +36,13 @@ static KEEP_OUT int slope_blocked(const MmWorld *w, const MmRect *r, short from)
 {
     short left = r->left, right = r->right - 1, bottom = r->bottom - 1, first = left >> 3, i;
     short count = (right >> 3) - first, top = (r->top >> 3) + from, rows = (bottom >> 3) - top;
-    const unsigned char *row = w->tiles + top * w->columns + first;
+    const unsigned char *start = w->tiles + first, *cell;
+    const unsigned short *row = w->row_at + top;
     bottom -= top << 3; /* From here on, relative to the first row and column. */
     first <<= 3;
     left -= first; right -= first;
-    for (;; row += w->columns, bottom -= MM_TILE) {
-        const unsigned char *cell = row;
+    for (;; bottom -= MM_TILE) {
+        cell = start + *row++;
         for (i = 0; i <= count; ++i) {
             unsigned char tile = *cell++;
             if (tile == 1) continue; /* Open: most of them. */
@@ -70,8 +63,9 @@ static KEEP_OUT int slope_blocked(const MmWorld *w, const MmRect *r, short from)
    and only what open and solid tiles need, which are nearly all: few registers to save and none in memory. */
 int mm_rect_blocked(const MmWorld *w, MmRect r)
 {
-    const unsigned char *cell;
-    short left = r.left, top = r.top, count, rows, skip, i, n;
+    const unsigned char *start, *cell;
+    const unsigned short *row;
+    short left = r.left, top = r.top, count, rows, i, n;
     if (left < 0 || top < 0 || r.right > (short)(w->columns * MM_TILE) || r.bottom > (short)(w->rows * MM_TILE)) return 1;
     if (r.right <= left || r.bottom <= top) return 0;
     if (w->solid_count > 0) {
@@ -82,16 +76,16 @@ int mm_rect_blocked(const MmWorld *w, MmRect r)
     left >>= 3; top >>= 3; /* MM_TILE is 8 and nothing is negative here. */
     count = ((short)(r.right - 1) >> 3) - left;
     n = rows = ((short)(r.bottom - 1) >> 3) - top;
-    skip = w->columns - count - 1;
-    cell = w->tiles + top * w->columns + left;
+    row = w->row_at + top;
+    start = w->tiles + left;
     /* One lookup per tile instead of one per pixel. */
     do {
+        cell = start + *row++;
         i = count;
         do {
             unsigned char tile = *cell++;
             if (tile != 1) return !tile || slope_blocked(w, &r, rows - n);
         } while (--i >= 0);
-        cell += skip;
     } while (--n >= 0);
     return 0;
 }
@@ -266,9 +260,9 @@ static int slope_block(const MmWorld *w, short x, short y)
     const unsigned char *cell;
     x = x >> 4 << 1; y = y >> 4 << 1;
     if (x < 0 || y < 0 || x + 1 >= w->columns || y + 1 >= w->rows) return 0;
-    cell = w->tiles + y * w->columns + x;
+    cell = w->tiles + w->row_at[y] + x;
     if ((unsigned char)(cell[0] - 2) < 2 || (unsigned char)(cell[1] - 2) < 2) return 1;
-    cell += w->columns;
+    cell = w->tiles + w->row_at[y + 1] + x;
     return (unsigned char)(cell[0] - 2) < 2 || (unsigned char)(cell[1] - 2) < 2;
 }
 

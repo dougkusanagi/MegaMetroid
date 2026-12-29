@@ -26,7 +26,10 @@
 #include "out/sm_water.h"
 
 static unsigned char tiles[64 * 32];
-static MmWorld world = {tiles, 64, 32, 0, 0};
+/* Rows one after the other, for the maps of the tests. */
+static unsigned short rows_16[16], rows_64[128], rows_160[162], rows_256[64], rows_288[156];
+#define PLAIN(rows, columns) for (i = 0; i < (int)(sizeof(rows) / sizeof(rows[0])); ++i) rows[i] = (unsigned short)(i * (columns))
+static MmWorld world = {tiles, rows_64, 64, 32, 0, 0};
 static MmRect box = {0, 0, 8, 16};
 static MmInput idle = {0};
 static void reset(void) { memset(tiles, 1, sizeof tiles); }
@@ -356,7 +359,7 @@ static void world_map(void) {
 /* Etapa 6.6: the cap blocks until the door has opened, and each colour takes its own shot. */
 static void door_locks(void) {
     MmRect cap, solids[1];
-    MmWorld w = {tiles, 64, 32, solids, 1};
+    MmWorld w = {tiles, rows_64, 64, 32, solids, 1};
     MmDoorLock lock;
     MmBody body;
     int i, steps;
@@ -478,7 +481,7 @@ static void camera_and_input(void) {
     puts("PASS camera bounds, rooms, undersized maps and input edges");
 }
 static void real_levels(void) {
-    MmWorld maps[2] = {{&real_map_1[0][0],288,156,0,0},{&real_map_2[0][0],64,32,0,0}};
+    MmWorld maps[2] = {{&real_map_1[0][0], rows_288, 288,156,0,0},{&real_map_2[0][0], rows_64, 64,32,0,0}};
     int starts[2][2] = {{256,1176},{40,112}};
     MmRect hitbox = {8,8,32,48};
     unsigned int seed = 12345;
@@ -653,7 +656,7 @@ static void sweep_walk(const MmWorld *cw, MmBody *b, int dir, int ticks, int *st
 }
 /* Every 45-degree surface of Crateria 1 that the standing hitbox can reach. */
 static void slope_sweep(void) {
-    MmWorld crateria = {&real_map_1[0][0], 288, 156, 0, 0};
+    MmWorld crateria = {&real_map_1[0][0], rows_288, 288, 156, 0, 0};
     MmRect hitbox = {8, 8, 32, 48};
     int c, r, walked = 0, too_narrow = 0, stalls = 0, floats = 0;
     for (c = 0; c < crateria.columns; ++c) {
@@ -683,7 +686,7 @@ static void slope_sweep(void) {
 }
 
 static void samus_slope_sweep(void) {
-    MmWorld crateria = {&real_map_1[0][0], 288, 156, 0, 0};
+    MmWorld crateria = {&real_map_1[0][0], rows_288, 288, 156, 0, 0};
     int c, r, walked = 0, stalls = 0, floats = 0;
     for (c = 0; c < crateria.columns; ++c) {
         int top = -1;
@@ -716,7 +719,7 @@ static void ramps_as_original(void) {
         {217188, 1179, -1, 170372, 39, MM_RUN_EXTRA_MAX}, {201988, 1211, -1, 111092, 76, MM_RUN_EXTRA_MAX},
         {113524, 1195, -1, 31140, 70, MM_RUN_EXTRA_MAX},
     };
-    MmWorld landing = {&real_map_1[0][0], 288, 156, 0, 0};
+    MmWorld landing = {&real_map_1[0][0], rows_288, 288, 156, 0, 0};
     unsigned i;
     int t;
     for (i = 0; i < sizeof legs / sizeof *legs; ++i) {
@@ -1112,7 +1115,7 @@ static void ceilings(void) {
 /* Under every sloped ceiling of the four rooms Samus jumps left, right and spinning, and is never inside the
    rock; the tile above a diagonal is rock, so nothing gets through. */
 static void ceilings_real(void) {
-    MmWorld rooms[4] = {{&real_map_1[0][0], 288, 156}, {&real_map_2[0][0], 64, 32}, {&real_map_3[0][0], 160, 32}, {&real_map_4[0][0], 160, 162}};
+    MmWorld rooms[4] = {{&real_map_1[0][0], rows_288, 288, 156}, {&real_map_2[0][0], rows_64, 64, 32}, {&real_map_3[0][0], rows_160, 160, 32}, {&real_map_4[0][0], rows_160, 160, 162}};
     int room, c, r, t, mode, total = 0, jumps = 0, slides = 0;
     for (room = 0; room < 4; ++room) for (r = 1; r < rooms[room].rows - 1; ++r) for (c = 1; c < rooms[room].columns - 1; ++c) {
         const MmWorld *w = &rooms[room];
@@ -1141,7 +1144,7 @@ static void ceilings_real(void) {
 /* Morphs in the air over every reachable landing of Crateria 1 and presses up. The standing box
    can be blocked by a wall a few pixels away or by a ceiling, so a few spots keep the ball. */
 static void ball_stand_real(void) {
-    MmWorld crateria = {&real_map_1[0][0], 288, 156, 0, 0};
+    MmWorld crateria = {&real_map_1[0][0], rows_288, 288, 156, 0, 0};
     MmRect real = {8, 8, 32, 48};
     MmInput morph = {.down_pressed = 1, .aim_y = 1}, up = {.up_pressed = 1, .aim_y = -1}, idle_in = {0};
     int x, y, t, slopes = 0, stuck = 0;
@@ -2038,7 +2041,7 @@ static void items(void) {
 /* Charge, ice and wave: when each shot leaves, its damage, what stops it and what it does to an enemy. */
 static void beam_upgrades(void) {
     static unsigned char room[32 * 64];
-    MmWorld flat = {room, 64, 32, 0, 0};
+    MmWorld flat = {room, rows_64, 64, 32, 0, 0};
     MmCamera camera = {0, 0};
     MmBody b; MmWeapon w; MmProgress p; MmHealth h; MmEnemyPool pool; MmEnemy *e;
     static const int damage[4] = {20, 30, 50, 60};
@@ -2098,7 +2101,7 @@ static void beam_upgrades(void) {
 /* The Space Jump jumps again only in a spin that falls neither too slowly nor too fast. */
 static void space_jump(void) {
     static unsigned char room[128 * 64];
-    MmWorld tall = {room, 64, 128, 0, 0};
+    MmWorld tall = {room, rows_64, 64, 128, 0, 0};
     MmBody b; MmProgress p; MmWeapon w; int own, i, jumps, best;
     memset(room, 1, sizeof room); memset(room + 120 * 64, 0, 8 * 64);
     mm_weapon_init(&w);
@@ -2127,7 +2130,7 @@ static void space_jump(void) {
 /* A flat room 64 tiles wide, floor on row 24. */
 static void bombs(void) {
     static unsigned char room[32 * 64];
-    MmWorld flat = {room, 64, 32, 0, 0};
+    MmWorld flat = {room, rows_64, 64, 32, 0, 0};
     MmBody b; MmBombs pool; MmProgress p; MmWeapon w; int i, feet, top, high, x;
     mm_weapon_init(&w);
     memset(room, 1, sizeof room); memset(room + 24 * 64, 0, 8 * 64);
@@ -2193,7 +2196,7 @@ static void bombs(void) {
 static void blocks(void) {
     unsigned char room[16 * 16], broken[MM_BLOCK_MAX] = {0};
     const MmBlock set[] = {{MM_BLOCK_BOMB, {32, 0, 48, 16}}, {MM_BLOCK_SHOT, {48, 0, 64, 16}}, {MM_BLOCK_BOMB, {32, 16, 48, 32}}};
-    MmWorld flat = {room, 16, 16, 0, 0, broken};
+    MmWorld flat = {room, rows_16, 16, 16, 0, 0, broken};
     MmRect left = {30, 4, 34, 8}, middle = {40, 8, 56, 24}; int x, y, i;
     memset(room, 1, sizeof room);
     for (i = 0; i < 3; ++i)
@@ -2652,7 +2655,7 @@ static void enemy_crawler(void) {
     /* The slopes and corners of the west shaft: it never takes a wall for a few ticks and comes back, nor jumps. */
     {
         static const short from[4][3] = {{1168, 56, 6}, {1047, 128, 7}, {288, 1072, 12}, {448, 624, 7}};
-        MmWorld shaft = {&real_map_4[0][0], 160, 162, 0, 0};
+        MmWorld shaft = {&real_map_4[0][0], rows_160, 160, 162, 0, 0};
         for (j = 0; j < 4; ++j) {
             int before = -1, since = 0, x, y;
             mm_enemy_pool_init(&pool);
@@ -2829,7 +2832,7 @@ static void enemy_maw(void) {
     /* In the real room, from every place around each one, she never ends inside a wall. */
     {
         static const short homes[4][3] = {{0x408, 0x38, 0}, {0x2F8, 0xC8, 1}, {0x1F8, 0x38, 0}, {0x108, 0xC8, 1}};
-        MmWorld room = {&real_map_3[0][0], 160, 32, 0, 0};
+        MmWorld room = {&real_map_3[0][0], rows_160, 160, 32, 0, 0};
         int k, dx, dy, tries = 0, caught = 0;
         for (k = 0; k < 4; ++k) for (dx = -100; dx <= 100; dx += 20) for (dy = -100; dy <= 100; dy += 20) {
             mm_samus_init(&player, homes[k][0] + dx - 8, homes[k][1] + dy - 24);
@@ -2855,7 +2858,7 @@ static void enemy_maw(void) {
 static void enemy_alcoon(void) {
     static const int climbs[3] = {0, -256, 256};
     static MmEnemyPool pool;
-    MmWorld room = {&real_map_2[0][0], 64, 32, 0, 0};
+    MmWorld room = {&real_map_2[0][0], rows_64, 64, 32, 0, 0};
     MmEnemy *e = &pool.enemies[0];
     MmBody player;
     int i, top = 999, shots = 0, hidden = 0;
@@ -3007,7 +3010,7 @@ static void saves(void)
    Up to 1/64 px apart: an unmeasured fraction is left at the end of a slide. */
 static void water_trace(const char *name, const WaterSample *trace, int count, int above_feet, int high_jump) {
     static unsigned char pool[256 * 64];
-    MmWorld w = {pool, 256, 64, 0, 0};
+    MmWorld w = {pool, rows_256, 256, 64, 0, 0};
     MmBody b;
     int i, x, y, before = 0;
     for (i = 0; i < 256 * 64; ++i) pool[i] = i < 256 * 40;
@@ -3036,7 +3039,7 @@ static void water_trace(const char *name, const WaterSample *trace, int count, i
 #define WATER_TRACE(name, count, feet, high) water_trace(#name, reference_water_##name, count, feet, high)
 #define WATER_COUNT(name) (int)(sizeof reference_water_##name / sizeof *reference_water_##name)
 static void water(void) {
-    MmWorld pool = {tiles, 64, 32, 0, 0};
+    MmWorld pool = {tiles, rows_64, 64, 32, 0, 0};
     MmBody b;
     MmHealth h;
     MmInput left_jump = {.axis = -1, .jump_pressed = 1, .jump_held = 1}, left = {.axis = -1, .jump_held = 1};
@@ -3211,6 +3214,8 @@ static void torizo(void)
 }
 
 int main(void) {
+    int i;
+    PLAIN(rows_16, 16); PLAIN(rows_64, 64); PLAIN(rows_160, 160); PLAIN(rows_256, 256); PLAIN(rows_288, 288);
     diagonal_controls();
     samus_jump_measure();
     samus_slope_sweep(); ramps_as_original();

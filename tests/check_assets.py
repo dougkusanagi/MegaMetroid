@@ -11,15 +11,15 @@ for index, rows, cols, image in [(1,156,288,'landing_site/foreground.png'), (2,3
                                  (3,32,160,'crateria/crateria_west_foreground.png'),
                                  (4,162,160,'crateria/crateria_west_lower_foreground.png')]:
     source = (root / f'src/map_crateria_{index}.c').read_text()
-    match = re.search(r'const u8 map_collision_crateria_\d+\[\d+\]\[\d+\] = (\{.*?\});', source, re.S)
-    assert match, 'Missing collision array'
-    data_rows = re.findall(r'\{([^{}]+)\}', match[1])
-    assert len(data_rows) == rows
-    assert all(len(re.findall(r'\d+', row)) == cols for row in data_rows)
-    assert all(int(n) in range(6 + 32) for n in re.findall(r'\d+', match[1]))  # 6 on: destructible blocks
+    cells, starts = (list(map(int, re.findall(r'\d+', re.search(name + r'\[\d*\] = \{(.*?)\};', source, re.S)[1])))
+                     for name in (r'const u8 map_collision_\w+', r'static const u16 crateria_\d+_rows'))
+    assert len(starts) == rows
+    data_rows = [cells[at:at + cols] for at in starts]
+    assert all(len(row) == cols for row in data_rows)
+    assert all(n in range(6 + 32) for n in cells)  # 6 on: destructible blocks
     png = (root / 'res/images/maps' / image).read_bytes()
     assert struct.unpack('>II', png[16:24]) == (cols * 8, rows * 8)
-    fixtures.append(f'static const unsigned char real_map_{index}[{rows}][{cols}] = {match[1]};')
+    fixtures.append(f'static const unsigned char real_map_{index}[{rows}][{cols}] = {{\n' + ',\n'.join('{' + ', '.join(map(str, row)) + '}' for row in data_rows) + '};')
 (root / 'tests/out/maps.h').write_text('\n'.join(fixtures))
 print('PASS real level dimensions, tile values and image alignment')
 

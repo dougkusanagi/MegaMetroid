@@ -62,7 +62,9 @@
 typedef struct { short left, top, right, bottom; } MmRect;
 /* Tile grid plus rectangles that block like walls on top of it (closed doors); both optional by zero. */
 typedef struct {
-    const unsigned char *tiles; short columns, rows; const MmRect *solids; short solid_count;
+    const unsigned char *tiles;
+    const unsigned short *row_at; /* Where each row starts in tiles: equal rows are kept once, and can overlap. */
+    short columns, rows; const MmRect *solids; short solid_count;
     const unsigned char *broken; /* One flag per destructible block; NULL: none is broken. */
     short water; /* First row of pixels under water; 0: dry. */
 } MmWorld;

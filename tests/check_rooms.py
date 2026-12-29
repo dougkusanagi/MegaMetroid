@@ -96,9 +96,10 @@ def rejects(tmp, text):
     raise AssertionError(f'accepted invalid map ({text})')
 
 
-def cells(source):
-    return [[int(n) for n in re.findall(r'\d+', row)]
-            for row in re.findall(r'^  \{([0-9, ]+)\},$', source, re.M)]
+def cells(source, columns):
+    data, starts = (list(map(int, re.findall(r'\d+', re.search(name + r'\[\d*\] = \{(.*?)\};', source, re.S)[1])))
+                    for name in (r'const u8 map_collision_\w+', r'const u16 \w+_rows'))
+    return [data[at:at + columns] for at in starts]
 
 
 tmp = scratch()
@@ -137,7 +138,7 @@ try:
     data[index] = 3 if data[index] != 3 else 1
     save(tmp, 'crateria_2', doc)
     edited = ex.generate(tmp)
-    before, after = cells(base['src/map_crateria_2.c']), cells(edited['src/map_crateria_2.c'])
+    before, after = cells(base['src/map_crateria_2.c'], 64), cells(edited['src/map_crateria_2.c'], 64)
     changed = [(y, x) for y in range(32) for x in range(64) if before[y][x] != after[y][x]]
     assert changed == [(5, 7)] and after[5][7] == data[index] - 1
     assert {k for k in edited if edited[k] != base[k]} == {'src/map_crateria_2.c'}

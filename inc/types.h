@@ -50,6 +50,7 @@ typedef struct room_def {
     u16 map_width, map_height;
     u16 water; /* First pixel row under water; 0 in a dry room. */
     const u8 *map_collision;
+    const u16 *map_rows; /* Where each row starts in it (MmWorld). */
     Vect2D_s16 player_initial_pos;
     const MmCameraZone *camera_zones;
     u16 camera_zone_count;
