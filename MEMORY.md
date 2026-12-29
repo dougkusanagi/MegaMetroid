@@ -16,6 +16,7 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - Sala acima de 945 tiles (fg+bg) é recusada por `game_room_fits_vram` e o smoke TRAVA (timeout do GDB, sem falha registrada): confira `dc.w` de `crateria_N_fg_tileset` em `res/crateria_N.rs`. As portas exigem as entradas 0, 1, 3 e 9–14 do PAL1 do Landing Site em toda sala; as outras são de cada caverna (ADR 0004).
 - Folhas grandes de sprites (Samus, inimigos) ficam com compressão `NONE`: o SGDK descompacta cada quadro novo durante o jogo (15 a 30 linhas).
 - O Mesen em `--testrunner` lê a memória e os registradores do chip de som; com o `ffmpeg` do scoop (tem `libgme`), qualquer música do original vira WAV (`scripts/build_title_music.py`).
+- A ROM de smoke tem ~15 KB de heap a menos que a de jogo: vetores `static` grandes nos testes fazem falhar a descompactação de fundos (`room_loaded` reprova sem defeito no jogo). Reaproveite `test_tiles`.
 - Heap livre é ~16 KB: tileset compactado grande não carrega (descompacta na heap); o `fg` das salas usa `NONE`. O mapa salvo de Crateria está 5 telas à esquerda das coordenadas de `rooms/world.json`, e a grade de blocos dele começa em (6, 1) px.
 - As coordenadas de inimigos na ROM original são centros e as caixas são raios; as salas 92B3 e 92FD do porte coincidem com as da ROM sem deslocamento.
 - Captura do original com a câmera ou a Samus reposicionada à força não serve de referência do fundo: o jogo só atualiza as linhas perto da câmera, e o resto é sobra. Confira com os dados da ROM.

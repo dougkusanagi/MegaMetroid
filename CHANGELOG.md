@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-28 21:30:00 −03:00 (America/Sao_Paulo) — A luta com o Bomb Torizo
+
+**Adicionado** — As bombas da Crateria 15 estão na mão da estátua Chozo. Ao pegá-las, a porta tranca e fica cinza, a estátua se desfaz e o Bomb Torizo acorda. Ele anda, salta, cospe esferas, lança ondas e usa a garra. Com pouca vida, a barriga abre; depois, ele perde a cabeça. Ao morrer, solta prêmios e a porta destranca.
+
+**Adicionado** — Três sons do original para a luta, também no TESTE DE SOM.
+
+A suíte local e as dezessete sessões do BlastEm passaram. Em 2.400 quadros de luta, um se perdeu. Ainda faltam a música do chefe, por falta de espaço na ROM (sobram 64.688 bytes), e alguns efeitos. [Detalhes](docs/HISTORICO.md#28122026--estátua-chozo-e-bomb-torizo-na-crateria-15), [antes e depois](docs/capturas/2026-12-28-bombas-antes-e-depois.png), [a luta](docs/capturas/2026-12-28-bomb-torizo.png) e [ADR 0013](docs/adr/0013-chefe-montado-por-partes.md).
+
 ## 2026-12-27 23:10:00 −03:00 (America/Sao_Paulo) — O elevador desce até Brinstar
 
 **Adicionado** — O elevador da Crateria 18 funciona. Fique na plataforma e aperte **↓** para descer ou **↑** para voltar. Samus fica de frente durante a viagem, na velocidade do original, com o som dele.

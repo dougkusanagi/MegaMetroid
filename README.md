@@ -33,7 +33,7 @@ quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`
 A porta leste superior do Landing Site leva à Crateria 2. A leste inferior leva ao túnel da Crateria e, dele, a uma sala
 com um bloco que quebra com tiro e um poço abaixo. A porta leste da Crateria 6 leva à estação do mapa na Crateria 9. Caminhe até encostar no terminal para revelar o mapa de Crateria. Salve na nave para manter o mapa ao continuar. A porta oeste da Crateria 3 leva à Crateria 10, com um tanque de energia, espinhos e paredes destrutíveis. Junto à porta oeste dessa sala, uma Yapping Maw ataca pelo teto e um Zebbo sai do piso e voa na direção de Samus. Depois de derrotado, ele pode voltar sem sair da sala. A câmera libera o corredor quando Samus entra no túnel sob a estátua. A porta no piso da Crateria 4 leva à Crateria 11, um poço de nove telas de altura com passagens fechadas por paredes que a bomba quebra. Para abri-la, pule, segure **↓** e atire.
 No fundo do poço, a porta leste leva à Crateria 17, a antiga sala da Mother Brain, e dela à Crateria 18, com o elevador de Brinstar. Fique na plataforma e aperte **↓** para descer; embaixo, **↑** volta. A Brinstar 1 tem a Morph Ball; a Brinstar 2, blocos que quebram com tiro; e a Brinstar 3, os primeiros mísseis.
-As outras portas da Crateria 4 levam à estação de salvar (Crateria 12, **↓** na cápsula), ao túnel da bola (13), ao corredor dos Mellows (14) e à ladeira dos Zoomers (16). A porta vermelha da 14 pede mísseis e leva às bombas (15).
+As outras portas da Crateria 4 levam à estação de salvar (Crateria 12, **↓** na cápsula), ao túnel da bola (13), ao corredor dos Mellows (14) e à ladeira dos Zoomers (16). A porta vermelha da 14 pede mísseis e leva às bombas (15), na mão de uma estátua Chozo. Ao pegá-las, a porta tranca e só abre depois que você derrotar o Bomb Torizo.
 As salas 12, 14 e 16 exigem a Morph Ball ou bombas. A cápsula da sala 12 salva sem recarregar energia nem munição. As portas cujas salas ainda não existem abrem, mas, na borda, o jogo
 mostra `SALA AINDA EM CONSTRUCAO` por 120 quadros; afastar-se também remove o aviso.
 
@@ -100,7 +100,7 @@ O traje Varia deixa a Samus laranja. Ao levar um golpe ela brilha em branco e pi
 Com o **salto espacial**, aperte C de novo durante a queda do pulo giratório para subir outra vez. O **ataque giratório**
 destrói inimigos e blocos de bomba ao tocar. Com menos de 30 de energia, a Samus parada fica ofegante.
 Tanque de energia, tanque de mísseis, os três raios, os dois giros, botas de salto alto e traje Varia (metade do dano) estão na
-Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. Uma partida nova começa sem Morph Ball e sem bombas. Os locais originais de coleta ainda não estão acessíveis. Saves anteriores preservam os equipamentos adquiridos.
+Crateria 2, em posições provisórias, no lugar da bomba de força, que ainda não existe no porte. Uma partida nova começa sem Morph Ball e sem bombas. A Morph Ball fica na Brinstar 1 e as bombas, na Crateria 15, como no original. Saves anteriores preservam os equipamentos adquiridos.
 Agachada, um novo toque de ↓ também entra em bola, sem pressa. Um toque no ar não faz nada. A bola não
 atira e só gira enquanto se move. ↑ ou C desfaz a bola sem dar impulso de pulo;
 no chão, volta para agachada se houver espaço. Outro toque de ↑ levanta. Segurar ↑

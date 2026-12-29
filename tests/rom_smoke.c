@@ -1,5 +1,7 @@
 /* Alternate ROM entry point: exercises production game/render/audio without
    timing-sensitive desktop key injection. Not linked into the release ROM. */
+/* The checks are as large as the game: small code leaves its ROM under the limit. */
+#pragma GCC optimize ("Os")
 #include "game.h"
 #include "savefile.h"
 #include "title.h"
@@ -44,9 +46,10 @@ enum {
     MM_SMOKE_PLAYER = 1, MM_SMOKE_PROFILE_A = 2, MM_SMOKE_ROOMS = 4, MM_SMOKE_COMBAT = 8,
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
     MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096,
-    MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384, MM_SMOKE_BRINSTAR = 32768
+    MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384, MM_SMOKE_BRINSTAR = 32768,
+    MM_SMOKE_TORIZO = 65536
 };
-volatile u16 mm_smoke_part;
+volatile u32 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
 volatile u16 mm_smoke_hud_failure; /* Status bar checks (7.1); the main mask has no bit left. */
 volatile u16 mm_smoke_enemy_failure; /* Enemy core and pool checks (5.1). */
@@ -433,6 +436,9 @@ static int random_play(Game *g, int first, int end, volatile u16 *out)
     }
     return out[2] > RANDOM_MISSED || out[3] > 1;
 }
+
+/* The made-up room of the tests that need one. Shared: with one each, the heap was too small to unpack a background. */
+static unsigned char test_tiles[64 * 32];
 
 /* VRAM from first_tile on holds exactly the tiles of set (read back through the VDP). */
 static int vram_holds(const TileSet *set, u16 first_tile)
@@ -1198,7 +1204,7 @@ __attribute__((noinline, used, externally_visible)) void mm_smoke_begin(void)
     __asm__ volatile ("nop");
 }
 
-static bool part(u16 group)
+static bool part(u32 group)
 {
     return !mm_smoke_part || (mm_smoke_part & group);
 }
@@ -1239,16 +1245,15 @@ static int beam_motion(void)
    Timing comes from cached original RAM; the room's actual walls are covered separately. */
 static int wall_jump_animation(Game *g)
 {
-    static unsigned char tiles[64 * 32];
     MmWorld saved_world = g->world;
     MmBody saved_player = g->player;
     int side, y, frame, failed = 0;
     for (side = 0; side < 2; ++side) {
         int wall = side ? 48 : 16;
-        memset(tiles, 1, sizeof tiles);
-        for (y = 0; y < 30; ++y) tiles[y * 64 + wall] = 0;
-        memset(tiles + 30 * 64, 0, 64 * 2);
-        g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
+        memset(test_tiles, 1, sizeof test_tiles);
+        for (y = 0; y < 30; ++y) test_tiles[y * 64 + wall] = 0;
+        memset(test_tiles + 30 * 64, 0, 64 * 2);
+        g->world = (MmWorld){test_tiles, 64, 32, 0, 0, NULL, 0};
         place(g, side ? 359 : 121, 144);
         g->player.spin_jumping = 1; g->player.pose = MM_POSE_SPIN;
         mm_weapon_init(&g->weapon);
@@ -1281,13 +1286,12 @@ static int wall_jump_animation(Game *g)
 /* Real falling/landing simulation and streamed E6/E7 frames, timed from original RAM. */
 static int shooting_landings(Game *g)
 {
-    static unsigned char tiles[64 * 32];
     MmWorld saved_world = g->world;
     MmBody saved_player = g->player;
     int side, frame, failed = 0;
-    memset(tiles, 1, sizeof tiles);
-    memset(tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
+    memset(test_tiles, 1, sizeof test_tiles);
+    memset(test_tiles + 30 * 64, 0, 64 * 2);
+    g->world = (MmWorld){test_tiles, 64, 32, 0, 0, NULL, 0};
     for (side = 0; side < 2; ++side) {
         place(g, 200, 180);
         g->player.facing_left = side;
@@ -1321,14 +1325,13 @@ static int shooting_landings(Game *g)
 
 static int moonwalk(Game *g)
 {
-    static unsigned char tiles[64 * 32];
     MmWorld saved_world = g->world;
     MmBody saved_player = g->player;
     /* The jump trajectory can cross an enemy in the real room: park the pool. */
     int saved_enemy_count = g->enemies.count;
     int side, frame, failed = 0;
-    memset(tiles, 1, sizeof tiles); memset(tiles + 30 * 64, 0, 64 * 2);
-    g->world = (MmWorld){tiles, 64, 32, 0, 0, NULL, 0};
+    memset(test_tiles, 1, sizeof test_tiles); memset(test_tiles + 30 * 64, 0, 64 * 2);
+    g->world = (MmWorld){test_tiles, 64, 32, 0, 0, NULL, 0};
     g->enemies.count = 0;
     for (side = 0; side < 2; ++side) {
         int direction = side ? 1 : -1;
@@ -1613,7 +1616,8 @@ static int missile_weapon(Game *g)
     if (g->weapon.missiles != MM_START_MISSILES - 1 || g->weapon.selected != MM_WEAPON_MISSILE ||
         g->weapon.beams[0].active || g->weapon.beams[0].impact_ticks ||
         smoke_color(49) != missile_sprite.palette->data[1]) failed = 1;
-    /* After the fade-in of the new room: same bar, same colors. */
+    /* After the fade-in of the new room: same bar, same colors. A frame running out may have put the bar off. */
+    while (g->hud_wait) idle(g, 1);
     if (!hud_on_screen(g) || smoke_color(32 + 6) != pal_samus_power_suit.data[6]) mm_smoke_hud_failure |= 32;
     return failed;
 }
@@ -2543,6 +2547,129 @@ static int sprite_budget(Game *g)
     return failed;
 }
 
+/* The Bomb Torizo: the statue, the bombs, the locked door, the fight in its three stages and the way out. */
+volatile u16 mm_smoke_torizo[10]; /* What failed, frames of the fight, lines left in the worst, frames running out and missed,
+    sprites in a frame and in a line, attacks seen, bytes of DMA in the worst and samples with a line too full. */
+#define TORIZO_CROWDED 8 /* Out of 300: Samus, a wave and its two arms at the same height. The far limb loses those lines. */
+#define TORIZO_FRAMES 2400
+static u16 torizo_fight(Game *g)
+{
+    volatile u16 *out = mm_smoke_torizo;
+    MmTorizo *t = &g->torizo;
+    u16 failed = 0, i, frame, seen = 0, captured = 0, crowded = 0;
+    /* The way in stays open while the statue has the bombs, and she can go back. */
+    if (!game_change_room(g, ROOM_CRATERIA_15, (Vect2D_s16){24, 112}, 1) || !room_loaded(g)) return 1;
+    if (t->state != MM_TORIZO_STATUE || !g->item_sprites[0]) failed |= 1;
+    mm_lock_init(&g->door_locks[0], 1);
+    g->arrival_door = 0;
+    place(g, 100, 160);
+    idle(g, 60);
+    if (g->door_locks[0].state != MM_DOOR_OPEN || !mm_rect_blocked(&g->world, (MmRect){210, 162, 212, 164})) failed |= 2;
+    video_dump(g, 44);
+    place(g, 176, 100); /* She comes down on the hand. */
+    for (i = 0; i < 60 && t->state == MM_TORIZO_STATUE; ++i) idle(g, 1);
+    if (!mm_has(&g->progress, MM_ITEM_BOMBS) || t->state != MM_TORIZO_CRUMBLING) return failed | 4;
+    place(g, 100, 160);
+    idle(g, 80);
+    if (g->door_locks[0].state != MM_DOOR_CLOSED || !g->sealed) failed |= 8;
+    /* No shot opens it. */
+    place(g, 60, 112);
+    g->player.facing_left = 1;
+    game_update(g, (MmInput){.shoot_pressed = 1, .shoot_held = 1});
+    SYS_doVBlankProcess();
+    idle(g, 10);
+    if (g->door_locks[0].state != MM_DOOR_CLOSED || PAL_getColor(16 + 9) == g->room->palette_bg->data[9]) failed |= 16;
+    place(g, 60, 160);
+    for (frame = 0; frame < 700 && t->state != MM_TORIZO_FIGHTING; ++frame) {
+        idle(g, 1);
+        count_sprites();
+        if (t->state == MM_TORIZO_EYE && t->ticks == 6) video_dump(g, 45);
+        if (t->state == MM_TORIZO_EYE && t->ticks == 110) video_dump(g, 46);
+    }
+    if (t->state != MM_TORIZO_FIGHTING || mm_rect_blocked(&g->world, (MmRect){210, 162, 212, 164})) return failed | 32;
+    video_dump(g, 47);
+    /* The fight: she runs around, jumps and shoots; it goes through its stages. */
+    mm_smoke_sprites[0] = mm_smoke_sprites[1] = 0; mm_smoke_sprites[2] = 0xFFFF;
+    out[2] = 0xFFFF;
+    g->weapon.missiles_max = 10;
+    random_seed = 0xACE1;
+    for (frame = 0; frame < TORIZO_FRAMES; ++frame) {
+        u32 start;
+        u16 left, bytes, phase = frame % 70;
+        s16 gap = mm_pixel(t->x) - mm_pixel(g->player.x) - 20;
+        MmInput input = {.shoot_pressed = frame % 12 == 0, .shoot_held = 1, .jump_pressed = phase == 0, .jump_held = phase < 30};
+        /* Near enough for the claws, and at times for the leap. */
+        input.axis = frame & 256 ? (gap > 0 ? 1 : -1) : (frame / 90 & 1 ? -1 : 1);
+        g->health.energy = g->health.energy_max;
+        g->weapon.missiles = frame & 512 ? 10 : 0;
+        if (frame < 1200) t->health = MM_TORIZO_HEALTH;
+        else if (frame == 1200) t->health = MM_TORIZO_BELLY_HEALTH - 1;
+        else if (frame < 1800) { if (t->health < 200) t->health = 200; }
+        else if (frame == 1800) t->health = MM_TORIZO_HEADLESS_HEALTH - 1;
+        else if (t->health < 60) t->health = 60;
+        start = vtimer;
+        game_update(g, input);
+        bytes = DMA_getQueueTransferSize();
+        left = scanlines_left();
+        SYS_doVBlankProcess();
+        if (vtimer > start + 1) { out[4] += vtimer - start - 1; left = 0; }
+        if (left < out[2]) out[2] = left;
+        if (left < MM_PROFILE_TIGHT) ++out[3];
+        if (bytes > out[8]) out[8] = bytes;
+        for (i = 0; i < MM_TORIZO_SHOT_MAX; ++i) seen |= 1 << t->shots[i].kind;
+        if (t->list == MM_TORIZO_JUMP) seen |= 16;
+        if (t->headless) seen |= 32;
+        for (i = 1; i < 4; ++i) /* Once each: the orbs, the waves and the claw. */
+            if (!(captured & 1 << i) && t->flying && t->shots[0].kind == i && t->shots[0].age == (i == 3 ? 4 : 14)) {
+                captured |= 1 << i;
+                video_dump(g, 47 + i);
+            }
+        if (frame == 1500) video_dump(g, 51);
+        if (frame == 2000) video_dump(g, 52);
+        if ((frame & 7) == 0) { /* Both take a frame of their own. */
+            count_sprites();
+            if (mm_smoke_sprites[1] > 16) ++crowded;
+            if (mm_smoke_sprites[1] > out[6]) out[6] = mm_smoke_sprites[1];
+            mm_smoke_sprites[1] = 0;
+        }
+        SYS_doVBlankProcess();
+    }
+    out[1] = frame; out[5] = mm_smoke_sprites[0]; out[7] = seen;
+    if ((seen & 62) != 62 || (captured & 14) != 14) failed |= 64;
+    if (out[5] > 64 || crowded > TORIZO_CROWDED || out[4] > RANDOM_MISSED) failed |= 128;
+    out[9] = crowded;
+    /* The end, the prizes and the door. */
+    t->health = 1;
+    for (frame = 0; frame < 600 && t->state == MM_TORIZO_FIGHTING; ++frame) {
+        mm_torizo_hurt(t, 15);
+        idle(g, 1);
+    }
+    g->health.energy = 50;
+    for (frame = 0; frame < 600 && t->state != MM_TORIZO_BEATEN; ++frame) {
+        idle(g, 1);
+        if (t->state == MM_TORIZO_EXPLODING && t->ticks == 40) video_dump(g, 53);
+    }
+    idle(g, 2);
+    if (t->state != MM_TORIZO_BEATEN || !g->drops.live || g->sealed) failed |= 256;
+    video_dump(g, 54);
+    idle(g, 60);
+    place(g, 60, 112);
+    g->player.facing_left = 1;
+    if (shoot_door(g, 0) < 0) failed |= 512;
+    idle(g, MM_DOOR_OPEN_TICKS);
+    place(g, 12, 112);
+    if (walk_through(g, -1) < 0 || g->room_index != ROOM_CRATERIA_14) return failed | 1024;
+    /* Neither the statue nor the Torizo come back. */
+    if (!game_change_room(g, ROOM_CRATERIA_15, (Vect2D_s16){24, 112}, 1) || t->state != MM_TORIZO_ABSENT ||
+        mm_rect_blocked(&g->world, (MmRect){210, 162, 212, 164}) || g->item_sprites[0]) failed |= 2048;
+    g->arrival_door = 0;
+    place(g, 100, 160);
+    idle(g, 40);
+    if (g->door_locks[0].state != MM_DOOR_CLOSED) failed |= 4096;
+    video_dump(g, 55);
+    return failed;
+}
+
 /* Etapa 5.4: a shot kills a Zoomer (the crouch beam meets the 16x16 body); it explodes for 31 ticks, with its
    sound halfway, and leaves a drop where it was: energy when she is low, missiles when only those are missing.
    Touching it collects it, and the third one expires. */
@@ -3019,6 +3146,12 @@ int main(bool hardReset)
         if (!game_init(&g, ROOM_CRATERIA_1)) mm_smoke_world_failure |= 4096;
         mm_smoke_brinstar = brinstar(&g);
         if (mm_smoke_brinstar) mm_smoke_world_failure |= 4096;
+    }
+    if (part(MM_SMOKE_TORIZO)) {
+        game_close(&g);
+        if (!game_init(&g, ROOM_CRATERIA_1)) mm_smoke_world_failure |= 4096;
+        mm_smoke_torizo[0] = torizo_fight(&g);
+        if (mm_smoke_torizo[0]) mm_smoke_world_failure |= 4096;
     }
     if (part(MM_SMOKE_COMBAT)) {
         if (missile_weapon(&g)) failed |= 1UL << 27;

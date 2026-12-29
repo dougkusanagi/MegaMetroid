@@ -14,6 +14,7 @@ CHECKS = [
     ('scripts/build_cave_art.py', '--check'),
     ('scripts/build_crateria_west.py', '--check'),
     ('scripts/ceilings.py', '--check'),
+    ('scripts/build_torizo.py', '--check'),
     ('scripts/build_title.py', '--check'),
     ('scripts/build_item_sprite.py', '--check'),
     ('scripts/build_missile_drop.py', '--check'),

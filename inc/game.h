@@ -8,6 +8,7 @@
 #include "core/drop.h"
 #include "core/effect.h"
 #include "core/enemy.h"
+#include "core/torizo.h"
 #include "core/item.h"
 #include "core/bomb.h"
 #include "core/worldmap.h"
@@ -74,7 +75,7 @@ enum {
     MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024,
     MM_SOUND_WATER_IN = 2048, MM_SOUND_WATER_OUT = 4096, MM_SOUND_BUBBLES = 8192,
     MM_SOUND_ENEMIES = 16384, /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
-    MM_SOUND_SAVE = 1 << 21
+    MM_SOUND_SAVE = 1 << 21, MM_SOUND_TORIZO_CRY = 1 << 22, MM_SOUND_TORIZO_STEP = 1 << 23, MM_SOUND_TORIZO_WAVE = 1 << 24
 };
 
 /* Samus on the platform of an elevator: on her way out of the room, or in. */
@@ -119,6 +120,10 @@ typedef struct {
     MmHealth health; /* Energy, tanks and hit invulnerability (5.3); damage sources come with the enemies (5.2). */
     bool held; /* By a Yapping Maw. */
     MmEnemyPool enemies; /* Simulated enemies; art and animation arrive in 5.2. */
+    MmTorizo torizo; /* The boss of ROOM_CRATERIA_15; absent in the others. */
+    bool sealed; /* It keeps the doors shut, and grey, until it dies. */
+    bool unsealed; /* It has died: the door blinks until she leaves. */
+    u16 torizo_colors, door_colors; /* What PAL0 and PAL1 show of them. */
     Sprite *drop_sprites[MM_DROP_MAX]; /* NULL while the slot is free or off screen. */
     Sprite *effect_sprites[MM_EFFECT_MAX]; /* The same. */
     s16 drops_shown, effects_shown; /* How many there were in the last frame. */

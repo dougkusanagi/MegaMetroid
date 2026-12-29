@@ -59,6 +59,10 @@ CLIMB_SHARED = {(88, 56, 48): 6, (104, 104, 104): 8, (152, 104, 120): 8, (216, 1
 STEEL_PAL = {5: (3, 2, 2), 6: (2, 1, 2), 7: (1, 1, 2), 9: (0, 1, 2), 10: (4, 4, 5), 11: (3, 3, 4), 12: (2, 2, 2),
              14: (0, 0, 1), 15: (6, 0, 0)}
 STEEL_SHARED = {(224, 224, 248): 3, (32, 0, 40): 14, (144, 0, 0): 15, (248, 88, 48): 15}
+# 9804: the four entries that its blocks leave free are the ones of the Bomb Torizo (scripts/build_torizo.py), who starts
+# in the colors of the statue.
+TORIZO_PAL = {**STEEL_PAL, 5: (5, 4, 4), 6: (4, 3, 3), 7: (2, 1, 1), 9: (7, 6, 5)}
+TORIZO_SHARED = {**STEEL_SHARED, (248, 248, 248): 3, (184, 200, 184): 5, (128, 128, 120): 6, (96, 88, 80): 12, (40, 40, 40): 7}
 # 93D5: gold plates, rusty pipes and green slime. The steel of the capsule leans on the lilacs of the status bar.
 SAVE_PAL = {5: (4, 3, 0), 6: (3, 2, 0), 7: (2, 2, 0), 9: (2, 1, 0), 10: (5, 3, 0), 11: (3, 1, 1), 12: (2, 0, 0),
             14: (3, 5, 2), 15: (1, 1, 2)}
@@ -95,7 +99,7 @@ ROOMS = {'crateria_2': ('93AA', CRATERIA_PAL, CRATERIA_SHARED),
          'crateria_10': ('965B', GAUNTLET_PAL, GAUNTLET_SHARED),
          'crateria_11': ('96BA', CLIMB_PAL, CLIMB_SHARED),
          'crateria_12': ('93D5', SAVE_PAL, SAVE_SHARED), 'crateria_13': ('9A44', STEEL_PAL, {**STEEL_SHARED, **FACE_SHARED}),
-         'crateria_14': ('9879', STEEL_PAL, STEEL_SHARED), 'crateria_15': ('9804', STEEL_PAL, STEEL_SHARED),
+         'crateria_14': ('9879', STEEL_PAL, STEEL_SHARED), 'crateria_15': ('9804', TORIZO_PAL, TORIZO_SHARED),
          'crateria_16': ('990D', FUNGUS_PAL, FUNGUS_SHARED), 'crateria_17': ('975C', CLIMB_PAL, OLD_BRAIN_SHARED),
          'crateria_18': ('97B5', STEEL_PAL, STEEL_SHARED),
          'brinstar_1': ('9E9F', BLUE_PAL, BLUE_SHARED), 'brinstar_2': ('9F11', BLUE_PAL, BLUE_SHARED),

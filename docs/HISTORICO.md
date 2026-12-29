@@ -4,6 +4,37 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 28/12/2026 — Estátua Chozo e Bomb Torizo na Crateria 15
+
+Fecha o B54. A sala `9804` tem agora a estátua com as bombas na mão. Ao pegá-las, a porta tranca, a estátua se desfaz e o
+Torizo luta.
+
+**Origem.** Desenhos, tempos, posições e ataques vêm do código e das listas do banco `AA` da ROM original, lidos por
+`scripts/build_torizo.py`. Não houve comparação em jogo com o original, quadro a quadro. São 800 de vida: abaixo de 350 a
+barriga abre, e abaixo de 100 ele perde a cabeça e só corre e usa a garra. O contato e as esferas tiram 8, e as ondas, 10. A
+estrutura está no [ADR 0013](adr/0013-chefe-montado-por-partes.md).
+
+**Adaptações ao Mega Drive e ao porte.**
+
+- Virado para a direita, o Torizo é o espelho do desenho da esquerda. O original tem listas próprias.
+- O corpo tem quatro cores próprias na PAL0 e divide as outras com a sala. O clarão do dano não pinta o corpo inteiro.
+- A morte solta 8 prêmios, o limite do porte, em vez de 16.
+- A poeira usa a fumaça do porte. Faltam a baba e os pingos. A música do chefe não entrou, por falta de espaço (B56 e B40).
+
+**Desempenho.** Em 2.400 quadros de luta: 1 quadro perdido e 3 no limite. O pior quadro tem 64 sprites. Em 4 de 300 amostras
+uma linha passou de 16 sprites (até 19), e a parte mais distante do corpo perdeu essas linhas (B58).
+
+**ROM.** Sobram 64.688 bytes (eram 118.460). `torizo.c` e o código do smoke são compilados com `-Os`.
+
+**Defeitos do próprio smoke.** Dois grupos falharam depois dessa mudança, sem relação com o chefe. No primeiro, os vetores
+estáticos do teste deixavam 6.404 bytes seguidos na heap, e descompactar o fundo do Landing Site pede 6.944. Três testes
+agora dividem um vetor, o que devolve 4 KB. A ROM de jogo tinha 18,8 KB de heap a mais que a de teste, por isso não era afetada. No segundo, o teste lia
+a barra num quadro em que o jogo a adia de propósito; agora ele espera.
+
+**Testes.** O grupo novo do smoke (65536) pega as bombas, espera a estátua cair e confere todos os ataques, as fases, a porta, a
+morte, os prêmios e a volta à sala. Durante a luta, ele repõe a vida do Torizo e ajusta as fases. O percurso contínuo com os
+mísseis de Brinstar não foi testado. Capturas: `docs/capturas/2026-12-28-{bombas-antes-e-depois,bomb-torizo}.png`.
+
 ## 27/12/2026 — Elevador e primeiras salas de Brinstar
 
 **Elevador (fecha a primeira parte do B53).** A ROM original define 1,5 px por tick, os pés 2 px dentro da plataforma, Samus

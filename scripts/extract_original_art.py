@@ -69,6 +69,9 @@ STAMPS = {0x9A44: [(*FACE, x, y) for x in (0x80, 0x100, 0x180) for y in (0x48, 0
           0x9F11: [(*FACE, x, y) for x, y in ((0x48, 0x88), (0xB8, 0x88), (0xE8, 0x116), (0xE8, 0x166), (0x18, 0x116))],
           0x9E9F: [(*FACE, x, y) for x, y in ((0x548, 0x240), (0x5B8, 0x240), (0x488, 0x2B8), (0x428, 0x2B8))] +
                   [(0xE6BF, 0x92B1, 0x400, 0x248), (0xE6BF, 0x9241, 0x408, 0x248)]}
+# Blocks that an object of the room puts over the level when she enters: the statue that holds the bombs.
+OBJECTS = {0x9804: {(13, 10): 0x8045, (14, 10): 0x8046, (12, 11): 0x8064, (13, 11): 0x8065, (14, 11): 0x8066,
+                    (12, 12): 0x8047, (13, 12): 0x8048, (14, 12): 0x8049}}
 # Rooms whose sloped ceilings are read, with the address of the state the port shows: the one of a new game.
 CEILINGS = {0x91F8: 0x9213, 0x93AA: 0x93B7, 0x92B3: 0x92C5, 0x92FD: 0x9314, 0x95D4: 0x95E1, 0x98E2: 0x98EF, 0x948C: 0x9499,
             0x95FF: 0x960C, 0x9994: 0x99A1, 0x965B: 0x9668, 0x96BA: 0x96D1,
@@ -409,6 +412,10 @@ def room(rom, header, background=False):
     """The art of the level layer and its solid mask, in the state of CEILINGS."""
     state = CEILINGS[header]
     blocks_of, bts = level(rom, header, state)
+    if header in OBJECTS and not background:
+        blocks_of, bts = blocks_of.copy(), bts.copy()
+        for (x, y), word in OBJECTS[header].items():
+            blocks_of[y, x], bts[y, x] = word, 0
     height, width = blocks_of.shape
     layer = blocks_of
     if background:

@@ -63,7 +63,7 @@ python scripts/smoke_test.py
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
-tudo em uma sessão, assim como `--visible` e `--realtime`. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64 e 32768 juntos. O script abre no máximo
+tudo em uma sessão, assim como `--visible` e `--realtime`. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64, 32768 e 65536 juntos. O script abre no máximo
 metade dos processadores lógicos, até seis emuladores por vez, com prioridade abaixo do normal. Uma verificação nova entra no grupo a que
 pertence e não pode depender do estado deixado por outro grupo.
 
@@ -205,6 +205,9 @@ os fundos `bg-<sala>.png` e as folhas de inimigos nessas cores (`--check` roda e
 A Crateria 2 (`93AA`) vem da ROM original ([ADR 0005](adr/0005-salas-lidas-da-rom-original.md)):
 `python scripts/build_original_rooms.py` gera a arte e a camada de colisão do mapa (`--check` roda em `scripts/test.ps1`).
 Para outra sala, acrescente o endereço em `ROOMS` do extrator e a paleta em `ROOMS` do gerador.
+
+O Bomb Torizo da Crateria 15 vem de `python scripts/build_torizo.py`, que lê a ROM original e gera a folha de tiles e
+`src/core/torizo_data.c` ([ADR 0013](adr/0013-chefe-montado-por-partes.md)); não edite esse arquivo à mão.
 
 Os tetos inclinados das quatro salas vêm da ROM ([ADR 0007](adr/0007-tetos-inclinados-na-colisao.md)). Os geradores acima
 já os aplicam; no Landing Site, cuja colisão é editada à mão, rode `python scripts/ceilings.py` (`--check` roda em

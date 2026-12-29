@@ -656,6 +656,127 @@ static void render_effects(Game *g)
     }
 }
 
+/* The Bomb Torizo. Its tiles stay in VRAM, at the end of the ones of the room, and its drawings are lists of up to 40
+   hardware sprites that follow the ones of the engine: Samus, her shots and the explosions are in front of it. */
+#define TORIZO_ROOM ROOM_CRATERIA_15
+#define TORIZO_SEAL_TICKS 40 /* From the bombs to the door. */
+#define SCREEN_SPRITES 64
+static u16 torizo_tile;
+
+static bool torizo_room(const Game *g) { return g->room_index == TORIZO_ROOM; }
+
+typedef struct { VDPSprite *next; u16 count, base; } SpriteList;
+
+static void add_pieces(SpriteList *list, const MmTorizoPiece *piece, u16 count, s16 x, s16 y, bool mirrored)
+{
+    VDPSprite *sprite = list->next;
+    u16 index = list->count, base = list->base;
+    if (index + count > SCREEN_SPRITES) count = SCREEN_SPRITES - index;
+    x += 0x80; y += 0x80;
+    while (count--) {
+        u16 tile = piece->tile, width = 8;
+        sprite->y = y + piece->y;
+        sprite->size = SPRITE_SIZE(1, 1);
+        if (tile & 0x8000) { sprite->size = SPRITE_SIZE(2, 2); width = 16; tile &= 0x7FFF; }
+        sprite->link = ++index;
+        tile += base;
+        if (mirrored) { sprite->attribut = tile ^ TILE_ATTR_HFLIP_MASK; sprite->x = x - piece->x - width; }
+        else { sprite->attribut = tile; sprite->x = x + piece->x; }
+        ++sprite; ++piece;
+    }
+    list->next = sprite;
+    list->count = index;
+}
+
+static void render_torizo(Game *g)
+{
+    const MmTorizo *t = &g->torizo;
+    SpriteList list = {vdpSpriteCache, 0, 0};
+    u16 i, first;
+    if (t->state <= MM_TORIZO_STATUE || t->state >= MM_TORIZO_GONE) return;
+    while (list.next->link) { ++list.next; ++list.count; } /* The engine writes its entries in order. */
+    first = ++list.count;
+    ++list.next;
+    list.base = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, torizo_tile);
+    if (t->flying) for (i = 0; i < MM_TORIZO_SHOT_MAX; ++i) {
+        const MmTorizoShot *shot = &t->shots[i];
+        s16 look;
+        if (!shot->kind) continue;
+        look = mm_torizo_look(shot);
+        if (look < 0) continue;
+        add_pieces(&list, &mm_torizo_look_pieces[mm_torizo_looks[look].first], mm_torizo_looks[look].count,
+                   mm_pixel(shot->x) - g->camera.x, mm_pixel(shot->y) - g->camera.y, shot->vx > 0);
+    }
+    list.base = TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, torizo_tile);
+    if (t->state <= MM_TORIZO_EYE) for (i = 0; i < MM_TORIZO_STONES; ++i) {
+        MmTorizoPiece piece = {0, 0, 0x8000 | (MM_TORIZO_RUBBLE_TILE + i * 4)};
+        s16 x, y;
+        if (mm_torizo_stone(t, i, &x, &y)) add_pieces(&list, &piece, 1, x - g->camera.x, y - g->camera.y, FALSE);
+    }
+    if (mm_torizo_shown(t)) {
+        const MmTorizoFrame *frame = &mm_torizo_frames[t->frame];
+        const MmTorizoPart *part = &mm_torizo_parts[frame->first];
+        s16 x = mm_pixel(t->x) - g->camera.x, y = mm_pixel(t->y) - g->camera.y;
+        bool mirrored = !t->facing_left;
+        for (i = frame->count; i > 0; --i, ++part) {
+            const MmTorizoSpan *span = &mm_torizo_components[part->component];
+            add_pieces(&list, &mm_torizo_pieces[span->first], span->count, mirrored ? x - part->x : x + part->x, y + part->y, mirrored);
+        }
+    }
+    if (list.count == first) return;
+    vdpSpriteCache[first - 1].link = first;
+    list.next[-1].link = 0;
+    DMA_queueDmaFast(DMA_VRAM, &vdpSpriteCache[first], VDP_SPRITE_TABLE + first * sizeof(VDPSprite),
+                     (list.count - first) * sizeof(VDPSprite) / 2, 2);
+}
+
+/* Its colors are four entries of PAL0; the flash of a hit and the black of its end are only there, as the rest belong to
+   the room. The door turns grey while it is locked, and blinks once it is not. */
+#define TORIZO_WHITE 0x100
+#define TORIZO_BLACK 0x101
+#define DOOR_COLOR 9
+#define DOOR_COLORS 3
+static void sync_torizo_colors(Game *g)
+{
+    static u16 body[MM_TORIZO_FREE_COLORS], door[DOOR_COLORS]; /* Until the VBlank. */
+    const MmTorizo *t = &g->torizo;
+    u16 i, look, grey;
+    if (t->state == MM_TORIZO_ABSENT) return;
+    look = t->state == MM_TORIZO_BLINKING ? TORIZO_BLACK : t->flash & 1 ? TORIZO_WHITE : t->fade;
+    if (look != g->torizo_colors && t->state < MM_TORIZO_GONE) {
+        g->torizo_colors = look;
+        for (i = 0; i < MM_TORIZO_FREE_COLORS; ++i) {
+            body[i] = look == TORIZO_WHITE ? 0xEEE : look == TORIZO_BLACK ? 0 : mm_torizo_fade[look][i];
+            PAL_setColors(mm_torizo_slots[i], &body[i], 1, DMA_QUEUE);
+        }
+    }
+    grey = g->sealed || (g->unsealed && g->door_locks[0].state == MM_DOOR_CLOSED && (g->frame & 8));
+    if (grey == g->door_colors) return;
+    g->door_colors = grey;
+    for (i = 0; i < DOOR_COLORS; ++i) {
+        u16 color = g->room->palette_bg->data[DOOR_COLOR + i], level;
+        if (grey) {
+            level = ((color & 0xE) + ((color >> 4 & 0xE) << 1) + (color >> 8 & 0xE)) >> 2 & 0xE;
+            color = level << 8 | level << 4 | level;
+        }
+        door[i] = color;
+    }
+    PAL_setColors(16 + DOOR_COLOR, door, DOOR_COLORS, DMA_QUEUE);
+}
+
+/* Its eye, its belly and its head change by tiles: one set a frame. */
+static void sync_torizo_tiles(Game *g)
+{
+    u16 i, patch;
+    if (!g->torizo.patches) return;
+    for (patch = 0; !(g->torizo.patches >> patch & 1); ++patch);
+    g->torizo.patches &= ~(1 << patch);
+    for (i = 0; i < mm_torizo_patch_spans[patch].count; ++i) {
+        const MmTorizoPatch *tile = &mm_torizo_patches[mm_torizo_patch_spans[patch].first + i];
+        VDP_loadTileData((const u32 *)tile->pixels, torizo_tile + tile->tile, 1, DMA_QUEUE);
+    }
+}
+
 /* The glow grows at the cannon tip and blinks; a tap never shows it. */
 #define CHARGE_SHOWN_TICKS 16
 static void render_charge(Game *g, u16 row)
@@ -1245,6 +1366,11 @@ static void render(Game *g)
     }
     SPR_update();
     if (stormy(g->room)) render_rain(g);
+    if (torizo_room(g)) {
+        render_torizo(g);
+        sync_torizo_colors(g);
+        sync_torizo_tiles(g);
+    }
 #if MM_DEBUG_OVERLAY
     draw_debug_overlay(g);
 #endif
@@ -1258,7 +1384,9 @@ static void sync_solids(Game *g)
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), n;
     u16 i, count = 0;
     const MmEnemy *e;
-    if (g->arrival_door >= 0) {
+    /* The door of the Bomb Torizo stays open until she takes the bombs, and a little longer. */
+    if (g->torizo.state == MM_TORIZO_CRUMBLING && g->torizo.ticks == TORIZO_SEAL_TICKS) g->sealed = TRUE;
+    if (g->arrival_door >= 0 && (g->sealed || g->torizo.state < MM_TORIZO_STATUE || g->torizo.state > MM_TORIZO_CRUMBLING)) {
         MmDoorLock *lock = &g->door_locks[g->arrival_door];
         MmRect cap = g->door_caps[g->arrival_door];
         if (x + g->player.hitbox.right <= cap.left || x + g->player.hitbox.left >= cap.right ||
@@ -1321,6 +1449,14 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     mm_bombs_init(&g->bombs);
     memset(g->broken_blocks, 0, sizeof g->broken_blocks);
     occlusion_holes = FALSE;
+    {
+        /* Once she has the bombs there is no statue. */
+        bool taken = room_index == TORIZO_ROOM && mm_item_collected(&g->progress, room->items[0].flag);
+        mm_torizo_init(&g->torizo, room_index == TORIZO_ROOM && !taken);
+        if (taken) { memset(g->broken_blocks, 1, room->block_count); occlusion_holes = TRUE; }
+    }
+    g->sealed = g->unsealed = FALSE;
+    g->torizo_colors = g->door_colors = 0; /* The palette of the room starts with them. */
     g->world.broken = g->broken_blocks;
     g->world.tiles = room->map_collision;
     g->world.columns = room->map_width / MM_TILE;
@@ -1366,7 +1502,7 @@ u16 game_room_tiles(void)
 bool game_room_fits_vram(const room_def *room)
 {
     return room->tileset_fg->numTile + room->tileset_bg->numTile + (stormy(room) ? rain_tiles.numTile : 0) +
-        (room_has_mellows(room) ? MELLOW_TILES : 0) <= game_room_tiles();
+        (room_has_mellows(room) ? MELLOW_TILES : 0) + (room == room_get(TORIZO_ROOM) ? MM_TORIZO_TILES : 0) <= game_room_tiles();
 }
 
 /* The full 32x64 frame of a horizontal door is foreground, including the
@@ -1554,6 +1690,10 @@ static bool load_room_maps(Game *g)
             const TileSet *set = mellow_sprite.animations[0]->frames[i]->tileset;
             VDP_loadTileData(set->tiles, mellow_tile + i * 4, set->numTile, CPU);
         }
+    }
+    if (g->torizo.state != MM_TORIZO_ABSENT) {
+        torizo_tile = TILE_USER_INDEX + game_room_tiles() - MM_TORIZO_TILES;
+        VDP_loadTileSet(&torizo_tiles, torizo_tile, CPU);
     }
     if (stormy(g->room)) {
         VDP_loadTileSet(&rain_tiles, tile + g->room->tileset_bg->numTile, CPU);
@@ -1988,6 +2128,12 @@ static int door_touched(const Game *g)
     return -1;
 }
 
+/* Whether the hit opens a door. */
+static bool hit_door(Game *g, int door, int shot)
+{
+    return door >= 0 && !g->sealed && mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, shot);
+}
+
 /* A shot that stopped on a door cap is its hit: blue opens with anything, red takes missiles
    (MM_RED_DOOR_HITS of them) or a super, green supers only; other shots are turned away. The
    impact is fresh only on the tick it lands. */
@@ -2004,7 +2150,7 @@ static void door_shots(Game *g)
         if (wave) mm_beam_point(beam, &x, &y);
         shot = (MmRect){x - MM_BEAM_RADIUS, y - MM_BEAM_RADIUS, x + MM_BEAM_RADIUS, y + MM_BEAM_RADIUS};
         door = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, shot);
-        if (door >= 0 && mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, beam->kind))
+        if (hit_door(g, door, beam->kind))
             g->sounds |= MM_SOUND_DOOR;
         if ((door >= 0 || hit_blocks(g, shot, beam->kind)) && wave) {
             beam->active = 0;
@@ -2160,7 +2306,7 @@ static void bomb_blasts(Game *g)
             }
         }
         j = mm_lock_shot(g->door_locks, g->door_caps, g->door_lock_count, blast);
-        if (j >= 0 && mm_lock_hit(&g->door_locks[j], g->room->doors[j].color, MM_SHOT_BOMB))
+        if (hit_door(g, j, MM_SHOT_BOMB))
             g->sounds |= MM_SOUND_DOOR;
     }
 }
@@ -2187,6 +2333,64 @@ static void shot_enemies(Game *g)
             b->impact_x = bx; b->impact_y = by;
             break;
         }
+    }
+}
+
+/* The boss: Samus against it and what it throws, her shots against both, and what it asks of the room. */
+static void tick_torizo(Game *g)
+{
+    MmTorizo *t = &g->torizo;
+    int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), events, i, hit;
+    MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top, x + g->player.hitbox.right, y + g->player.hitbox.bottom};
+    if (t->state <= MM_TORIZO_STATUE || t->state == MM_TORIZO_BEATEN) return;
+    for (i = 0; i < MM_BEAM_COUNT; ++i) {
+        MmBeam *b = &g->weapon.beams[i];
+        MmRect box;
+        int bx, by;
+        if (!b->active) continue;
+        mm_beam_point(b, &bx, &by);
+        box = (MmRect){bx - MM_BEAM_RADIUS, by - MM_BEAM_RADIUS, bx + MM_BEAM_RADIUS, by + MM_BEAM_RADIUS};
+        hit = mm_torizo_shot_at(t, &box, TRUE);
+        if (hit >= 0) { /* An orb bursts, and may leave something. */
+            mm_effect_add(&g->effects, MM_EFFECT_DEATH, mm_pixel(t->shots[hit].x), mm_pixel(t->shots[hit].y), MM_ENEMY_TORIZO);
+            mm_torizo_shot_end(t, hit);
+        } else {
+            if (!mm_torizo_touches(t, &box) || !mm_torizo_hurt(t, b->kind == MM_SHOT_SUPER ? b->damage * 2 : b->damage)) continue;
+            g->sounds |= MM_SOUND_ENEMY_HURT;
+        }
+        b->active = 0;
+        b->impact_ticks = MM_IMPACT_TICKS - 1;
+        b->impact_x = bx; b->impact_y = by;
+    }
+    events = mm_torizo_tick(t, &g->world, x + 20, g->weapon.missiles, &g->effects);
+    if (!g->health.dead && !g->health.invulnerable) {
+        int damage = 0, from = mm_pixel(t->x);
+        hit = mm_torizo_shot_at(t, &body, FALSE);
+        if (hit >= 0) {
+            damage = t->shots[hit].kind == MM_TORIZO_ORB ? MM_TORIZO_DAMAGE : MM_TORIZO_WAVE_DAMAGE;
+            from = mm_pixel(t->shots[hit].x) - (t->shots[hit].vx >> 8);
+            if (t->shots[hit].kind == MM_TORIZO_ORB) mm_torizo_shot_end(t, hit);
+        } else if (mm_torizo_touches(t, &body)) damage = MM_TORIZO_DAMAGE;
+        if (damage && mm_health_hit(&g->health, &g->player, mm_damage_taken(&g->progress, damage), from < x + 20))
+            g->sounds |= MM_SOUND_HURT;
+    }
+    if (!events) return;
+    if (events & MM_TORIZO_SOUND_THUD) g->sounds |= MM_SOUND_TORIZO_STEP;
+    if (events & MM_TORIZO_SOUND_CRY) g->sounds |= MM_SOUND_TORIZO_CRY;
+    if (events & MM_TORIZO_SOUND_WAVE) g->sounds |= MM_SOUND_TORIZO_WAVE;
+    if (events & MM_TORIZO_SOUND_BLAST) g->sounds |= MM_SOUND_BLAST;
+    if (events & MM_TORIZO_SHAKES) g->shake = MM_TORIZO_SHAKE_TICKS;
+    if (events & MM_TORIZO_STATUE_FALLS) {
+        occlusion_holes = TRUE;
+        for (i = 0; i < g->room->block_count; ++i) {
+            g->broken_blocks[i] = 1;
+            erase_block(g, &g->room->blocks[i].box);
+        }
+    }
+    if (events & MM_TORIZO_WON) { g->sealed = FALSE; g->unsealed = TRUE; }
+    if (events & MM_TORIZO_PRIZE) {
+        int kind = mm_drop_roll(&g->drops, MM_ENEMY_TORIZO, next_random(g), &g->health, &g->weapon);
+        if (kind != MM_DROP_NOTHING) mm_drop_spawn(&g->drops, kind, t->prize_x, t->prize_y);
     }
 }
 
@@ -2227,6 +2431,7 @@ static void collect_items(Game *g, MmRect body)
         g->item_message = game_item_names[item->kind];
         g->item_message_ticks = ITEM_NAME_TICKS;
         g->item_pause = MM_ITEM_PAUSE_TICKS;
+        if (torizo_room(g)) mm_torizo_wake(&g->torizo);
         g->sounds |= MM_SOUND_ITEM;
     }
 }
@@ -2333,6 +2538,12 @@ static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
             XGM2_playPCMEx(rio_swoop_sfx, sizeof(rio_swoop_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
         if (g->sounds & MM_SOUND_ENEMIES * MM_ENEMY_ACID)
             XGM2_playPCMEx(kihunter_spit_sfx, sizeof(kihunter_spit_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_TORIZO_STEP)
+            XGM2_playPCMEx(torizo_step_sfx, sizeof(torizo_step_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_TORIZO_WAVE)
+            XGM2_playPCMEx(torizo_wave_sfx, sizeof(torizo_wave_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
+        if (g->sounds & MM_SOUND_TORIZO_CRY)
+            XGM2_playPCMEx(torizo_cry_sfx, sizeof(torizo_cry_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     }
     if (g->sounds & MM_SOUND_BLOCK)
         XGM2_playPCMEx(block_sfx, sizeof(block_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
@@ -2474,6 +2685,7 @@ void game_update(Game *g, MmInput input)
         bomb_blasts(g);
         /* A beam that stopped on a door cap is that door's shot. */
         shot_enemies(g);
+        if (torizo_room(g)) tick_torizo(g);
         tick_effects(g);
         {
             int live = g->drops.live;

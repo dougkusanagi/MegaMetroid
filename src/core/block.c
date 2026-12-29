@@ -6,6 +6,7 @@ int mm_block_breaks(int kind, int shot)
     case MM_BLOCK_SHOT: return 1;
     case MM_BLOCK_BOMB: return shot == MM_SHOT_BOMB;
     case MM_BLOCK_MISSILE: return shot == MM_SHOT_MISSILE;
+    case MM_BLOCK_STATUE: return 0;
     default: return shot == MM_SHOT_SUPER;
     }
 }

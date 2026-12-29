@@ -10,6 +10,7 @@
 #include "core/health.h"
 #include "core/enemy.h"
 #include "core/drop.h"
+#include "core/torizo.h"
 #include "core/effect.h"
 #include "core/item.h"
 #include "core/save.h"
@@ -2208,7 +2209,7 @@ static void blocks(void) {
     flat.broken = 0; assert(mm_rect_blocked(&flat, middle)); /* A room without flags keeps its blocks. */
     for (i = MM_SHOT_BEAM; i <= MM_SHOT_BOMB; ++i)
         assert(mm_block_breaks(MM_BLOCK_SHOT, i) && mm_block_breaks(MM_BLOCK_MISSILE, i) == (i == MM_SHOT_MISSILE) &&
-               mm_block_breaks(MM_BLOCK_SUPER, i) == (i == MM_SHOT_SUPER));
+               mm_block_breaks(MM_BLOCK_SUPER, i) == (i == MM_SHOT_SUPER) && !mm_block_breaks(MM_BLOCK_STATUE, i));
     puts("PASS blocks: solid until their weapon breaks them, then open");
 }
 
@@ -3091,6 +3092,124 @@ static void water(void) {
     mm_tick(&pool, &b, (MmInput){.axis = 1}); assert(b.vx == MM_SPEED);
 }
 
+/* The room of the Bomb Torizo: floor at 208, walls at 32 and 240. */
+static void torizo_room(void)
+{
+    int i, j;
+    reset();
+    for (i = 0; i < 32; ++i) for (j = 0; j < 32; ++j) tiles[i * 64 + j] = i >= 6 && i < 26 && j >= 4 && j < 30;
+}
+
+static int torizo_events(MmTorizo *t, MmEffects *e, int target, int missiles, int ticks)
+{
+    int i, all = 0;
+    for (i = 0; i < ticks; ++i) { all |= mm_torizo_tick(t, &world, target, missiles, e); mm_effects_tick(e); }
+    return all;
+}
+
+/* Awake and about to walk, with Samus on its left. */
+static void torizo_ready(MmTorizo *t, MmEffects *e)
+{
+    int i;
+    torizo_room();
+    mm_effects_init(e);
+    mm_torizo_init(t, 1);
+    mm_torizo_wake(t);
+    for (i = 0; i < 1000 && t->state != MM_TORIZO_FIGHTING; ++i) mm_torizo_tick(t, &world, 60, 5, e);
+    assert(t->state == MM_TORIZO_FIGHTING);
+}
+
+static void torizo(void)
+{
+    static MmTorizo t; static MmEffects effects;
+    MmRect body = {150, 120, 190, 200}, far_away = {40, 160, 56, 208};
+    short x, y;
+    int i, n, leaps, orbs, waves, claws, lowest, highest, before;
+
+    /* Without the statue there is nothing. */
+    torizo_room(); mm_effects_init(&effects);
+    mm_torizo_init(&t, 0); mm_torizo_wake(&t);
+    assert(t.state == MM_TORIZO_ABSENT && !torizo_events(&t, &effects, 60, 0, 10) && !mm_torizo_shown(&t));
+    /* The statue waits for the bombs. */
+    mm_torizo_init(&t, 1);
+    assert(!torizo_events(&t, &effects, 60, 0, 500) && t.state == MM_TORIZO_STATUE && !mm_torizo_shown(&t));
+    mm_torizo_wake(&t);
+    torizo_events(&t, &effects, 60, 0, 119); assert(!mm_torizo_stone(&t, 0, &x, &y));
+    mm_torizo_tick(&t, &world, 60, 0, &effects);
+    assert(mm_torizo_stone(&t, 0, &x, &y) && x == 208 && y == 160 && !mm_torizo_stone(&t, 1, &x, &y));
+    assert(!(torizo_events(&t, &effects, 60, 0, 123) & MM_TORIZO_STATUE_FALLS));
+    assert(mm_torizo_stone(&t, 7, &x, &y) && x == 224 && y == 192);
+    assert(mm_torizo_tick(&t, &world, 60, 0, &effects) == MM_TORIZO_STATUE_FALLS && mm_torizo_shown(&t));
+    torizo_events(&t, &effects, 60, 0, 14); assert(mm_torizo_stone(&t, 0, &x, &y) && y > 160);
+    torizo_events(&t, &effects, 60, 0, 100); for (i = 0; i < 8; ++i) assert(!mm_torizo_stone(&t, i, &x, &y));
+    /* It cannot be hurt until it walks, on the floor and in its own colors. */
+    assert(!mm_torizo_hurt(&t, 100) && !mm_torizo_touches(&t, &body) && t.fade == 0);
+    torizo_ready(&t, &effects);
+    assert(mm_pixel(t.x) == 179 && mm_pixel(t.y) == 160 && t.fade == MM_TORIZO_FADE_STEPS - 1 && t.health == 800);
+    assert(t.patches == ((1 << MM_TORIZO_PATCH_EYE_1) | (1 << MM_TORIZO_PATCH_EYE_2) | (1 << MM_TORIZO_PATCH_EYE_3) | (1 << MM_TORIZO_PATCH_EYE_4)));
+    assert(mm_torizo_touches(&t, &body) && !mm_torizo_touches(&t, &far_away));
+
+    /* A turn of its walk is 5 + 0 + 5 + 19 + 16 + 7 + 0 + 7 + 17 + 18 px in 68 ticks. */
+    for (i = 0; i < 40; ++i) mm_torizo_tick(&t, &world, 30, 5, &effects);
+    torizo_ready(&t, &effects);
+    before = mm_pixel(t.x);
+    n = torizo_events(&t, &effects, 30, 5, 34); assert(n & MM_TORIZO_SOUND_THUD && before - mm_pixel(t.x) == 0 + 7 + 17 + 18 + 5);
+    torizo_events(&t, &effects, 30, 5, 34); assert(before - mm_pixel(t.x) == 94);
+    /* It never leaves the room, and turns at the wall. */
+    for (i = 0; i < 400; ++i) { mm_torizo_tick(&t, &world, -90, 5, &effects); assert(mm_pixel(t.x) - 18 >= 32 && mm_pixel(t.y) == 160); }
+    assert(t.list != MM_TORIZO_JUMP);
+    /* Samus behind it: 72 ticks and it turns. */
+    torizo_ready(&t, &effects);
+    for (i = 0; t.facing_left; ++i) { assert(i < 140); mm_torizo_tick(&t, &world, 235, 5, &effects); }
+    assert(i > 72);
+
+    /* A claw when she is near, a leap back when she is nearer, and then what it throws. */
+    torizo_ready(&t, &effects);
+    leaps = orbs = waves = claws = 0; lowest = 0; highest = 999;
+    for (i = 0; i < 6000; ++i) {
+        int target = mm_pixel(t.x) + (t.facing_left ? -1 : 1) * (i / 100 & 1 ? 25 : 50);
+        n = mm_torizo_tick(&t, &world, target, i < 3000 ? 0 : 5, &effects);
+        mm_effects_tick(&effects);
+        if (n & MM_TORIZO_SHAKES) ++leaps;
+        for (before = 0; before < MM_TORIZO_SHOT_MAX; ++before) {
+            int kind = t.shots[before].kind;
+            orbs |= kind == MM_TORIZO_ORB; claws |= kind == MM_TORIZO_BLOW;
+            if (kind == MM_TORIZO_CRESCENT) { assert(i >= 3000); waves = 1; }
+        }
+        if (mm_pixel(t.y) > lowest) lowest = mm_pixel(t.y);
+        if (mm_pixel(t.y) < highest) highest = mm_pixel(t.y);
+        assert(mm_pixel(t.x) - 18 >= 32 && mm_pixel(t.x) + 18 <= 240 && t.flying >= 0 && t.flying <= MM_TORIZO_SHOT_MAX);
+    }
+    assert(leaps > 5 && orbs && waves && claws && lowest == 160 && highest > 90 && highest < 130);
+
+    /* Shots find the orbs only; a hit protects it for a while; its belly opens and its head goes. */
+    torizo_ready(&t, &effects); t.patches = 0;
+    t.shots[3] = (MmTorizoShot){MM_TORIZO_CRESCENT, 0, 0, 0, 100 * MM_UNIT, 100 * MM_UNIT}; t.flying = 1;
+    assert(mm_torizo_shot_at(&t, &(MmRect){98, 85, 102, 90}, 0) == 3 && mm_torizo_shot_at(&t, &(MmRect){98, 85, 102, 90}, 1) == -1);
+    t.shots[3].kind = MM_TORIZO_ORB;
+    assert(mm_torizo_shot_at(&t, &(MmRect){98, 95, 102, 99}, 1) == 3 && mm_torizo_shot_at(&t, &(MmRect){98, 85, 102, 90}, 0) == -1);
+    mm_torizo_shot_end(&t, 3); assert(!t.flying);
+    assert(mm_torizo_hurt(&t, 100) && t.health == 700 && !mm_torizo_hurt(&t, 100));
+    torizo_events(&t, &effects, 60, 5, 11); assert(!mm_torizo_hurt(&t, 100));
+    torizo_events(&t, &effects, 60, 5, 1); assert(mm_torizo_hurt(&t, 351) && t.health == 349 && !t.belly);
+    torizo_events(&t, &effects, 60, 5, 60); assert(t.belly && !t.headless && t.patches == 1 << MM_TORIZO_PATCH_BELLY);
+    t.patches = 0; assert(mm_torizo_hurt(&t, 250));
+    torizo_events(&t, &effects, 60, 5, 60); assert(t.headless && t.patches == 1 << MM_TORIZO_PATCH_HEAD);
+    for (i = 0; i < 3000; ++i) {
+        mm_torizo_tick(&t, &world, 130, 5, &effects);
+        assert(mm_pixel(t.x) - 18 >= 32 && mm_pixel(t.x) + 18 <= 240 && t.list != MM_TORIZO_WALK_A && t.list != MM_TORIZO_WALK_B);
+    }
+    /* The end: explosions, and then the prizes. */
+    assert(mm_torizo_hurt(&t, 100) && !t.health && t.state == MM_TORIZO_EXPLODING && !mm_torizo_hurt(&t, 100) && !mm_torizo_touches(&t, &body));
+    for (i = n = before = 0; t.state != MM_TORIZO_BEATEN; ++i) {
+        int events = torizo_events(&t, &effects, 130, 5, 1);
+        assert(i < 500);
+        if (events & MM_TORIZO_WON) ++before;
+        if (events & MM_TORIZO_PRIZE) { ++n; assert(before == 1 && t.prize_x >= 64 && t.prize_x < 192 && t.prize_y >= 96 && t.prize_y < 160); }
+    }
+    assert(n == MM_TORIZO_PRIZES && before == 1 && !mm_torizo_shown(&t));
+}
+
 int main(void) {
     diagonal_controls();
     samus_jump_measure();
@@ -3106,6 +3225,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); torizo(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -4,7 +4,7 @@ Plano enxuto para os agentes: leia este arquivo e o [`BUGS.md`](BUGS.md) antes d
 continuar. O registro detalhado de cada etapa (medições, custos, validações) fica em
 [`HISTORICO.md`](HISTORICO.md): consulte só a seção da etapa em andamento.
 
-Última revisão: 2026-12-27.
+Última revisão: 2026-12-28.
 
 ## Objetivo: o que é um porte decente
 
@@ -21,7 +21,7 @@ cores, ROM de até 4 MB sem mapper). Na prática:
 
 ## Como continuar
 
-Priorize o percurso normal de uma partida nova. Samus já começa sem Morph Ball e sem bombas. As portas de chegada fecham após a travessia. O caminho da nave até a Morph Ball e os primeiros mísseis já existe (2026-12-27). Falta validar o percurso contínuo num playtest e o retorno para buscar as bombas com o Bomb Torizo. Teste o percurso sem conceder equipamentos. Adie ramificações opcionais até que a rota precise delas.
+Priorize o percurso normal de uma partida nova. Samus já começa sem Morph Ball e sem bombas. As portas de chegada fecham após a travessia. O caminho da nave até a Morph Ball e os primeiros mísseis já existe (2026-12-27). O retorno para buscar as bombas, com a luta contra o Bomb Torizo, entrou em 2026-12-28. Falta validar o percurso contínuo num playtest. Teste o percurso sem conceder equipamentos. Adie ramificações opcionais até que a rota precise delas.
 
 1. Comece pelos defeitos de prioridade **alta** do `BUGS.md`; depois siga a próxima
    tarefa abaixo.
@@ -59,7 +59,7 @@ Detalhes em `HISTORICO.md`.
 
 - **B — Crateria completa** (em andamento): todas as salas de Crateria, blocos, Morph Ball e bombas,
   mini-mapa, save na nave. As salas são lidas da ROM original (ADR 0005). Já entraram a `95D4`, a `98E2`, a
-  `948C` e a `95FF`, com a água (ADR 0010); a `9994` já tem ida e volta pela Crateria 6. O minimapa e a pausa usam os 32 desenhos da grade original de Crateria. A estação revela o mapa e a nave salva o acesso (B44). A `965B` já tem ida e volta pela Crateria 3, tanque, espinhos, blocos e câmera acionada pelo túnel. A Yapping Maw e o Zebbo atacam no oeste. O Zebbo volta após a morte. A sala com água, a estação e a passagem das estátuas têm paletas próprias revisadas. Os respingos do mergulho e as bolhas usam a paleta da sala. O fundo da estação preserva sete tons. Faltam os efeitos da sala e a validação da travessia (B45). A `96BA` (Crateria 11) abre a descida pela porta do piso da Crateria 4; no fundo do poço, a `975C` (Crateria 17) leva à `97B5` (Crateria 18), com o elevador que desce até a `9E9F` (Brinstar 1). Dela se chega à Morph Ball, à `9F11` (Brinstar 2) e aos primeiros mísseis na `A107` (Brinstar 3). As salas vizinhas da Crateria 4 também entraram (Crateria 12 a 16). **Próximo passo:** a volta à Crateria 15 com os mísseis e o Bomb Torizo (B54); depois, a música de Brinstar (B56), que depende de espaço na ROM (B40). A sala `93FE` fica para quando o percurso exigir. Os inimigos das salas 6 e 7 já entraram, com a arte e os sons do original (falta comparar o comportamento em jogo, B36).
+  `948C` e a `95FF`, com a água (ADR 0010); a `9994` já tem ida e volta pela Crateria 6. O minimapa e a pausa usam os 32 desenhos da grade original de Crateria. A estação revela o mapa e a nave salva o acesso (B44). A `965B` já tem ida e volta pela Crateria 3, tanque, espinhos, blocos e câmera acionada pelo túnel. A Yapping Maw e o Zebbo atacam no oeste. O Zebbo volta após a morte. A sala com água, a estação e a passagem das estátuas têm paletas próprias revisadas. Os respingos do mergulho e as bolhas usam a paleta da sala. O fundo da estação preserva sete tons. Faltam os efeitos da sala e a validação da travessia (B45). A `96BA` (Crateria 11) abre a descida pela porta do piso da Crateria 4; no fundo do poço, a `975C` (Crateria 17) leva à `97B5` (Crateria 18), com o elevador que desce até a `9E9F` (Brinstar 1). Dela se chega à Morph Ball, à `9F11` (Brinstar 2) e aos primeiros mísseis na `A107` (Brinstar 3). As salas vizinhas da Crateria 4 também entraram (Crateria 12 a 16). A Crateria 15 tem a estátua Chozo com as bombas e a luta com o Bomb Torizo (ADR 0013). **Próximo passo:** abrir espaço na ROM (B40), que tem 64.688 bytes livres; depois, a música de Brinstar e a do chefe (B56). A sala `93FE` fica para quando o percurso exigir. Os inimigos das salas 6 e 7 já entraram, com a arte e os sons do original (falta comparar o comportamento em jogo, B36).
 - **C — Brinstar:** primeira área nova, com tanques e o primeiro chefe.
 
 ## Riscos
