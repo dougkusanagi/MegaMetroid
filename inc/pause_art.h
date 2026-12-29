@@ -3,19 +3,27 @@
 #define PAUSE_ART_H
 #include <genesis.h>
 
-#define PAUSE_TILES 124
+#define PAUSE_TILES 302
 #define PAUSE_ROW 4
 #define PAUSE_ROWS 24
-#define OUTLINE_COLUMN 11
+#define PAUSE_ACTION_COLUMN 21
+#define PAUSE_ACTION_COLUMNS 10
+#define PAUSE_NAME_COLUMNS 8
+#define OUTLINE_COLUMN 12
 #define OUTLINE_ROW 7
 #define OUTLINE_COLUMNS 8
 #define OUTLINE_ROWS 17
-#define PAUSE_EMPTY 1
-#define PAUSE_DOT_ON 2
-#define PAUSE_DOT_OFF 3
+#define PAUSE_EMPTY 70
+#define PAUSE_DOT_ON 71
+#define PAUSE_DOT_OFF 72
+#define PAUSE_CORNER 300
+#define PAUSE_SHIP 301
 
 /* Tiles counted from the first one of the sheet, with their flips. */
 extern const u16 pause_map_screen[32 * PAUSE_ROWS];
 extern const u16 pause_equipment_screen[32 * PAUSE_ROWS];
 extern const u16 pause_outlines[4][OUTLINE_COLUMNS * OUTLINE_ROWS]; /* Plus 1 for the boots, plus 2 for the Varia. */
+extern const u16 pause_actions[3][PAUSE_ACTION_COLUMNS * 2]; /* The button on the right: none, to take off and to put on. */
+extern const u16 pause_names[9][PAUSE_NAME_COLUMNS]; /* In the order of the entries; 1 is the box and 3 the letters. */
+extern const u16 pause_sprite_colors[16], pause_button_colors[16]; /* PAL2 and PAL3, but for the 1 and the 3. */
 #endif
