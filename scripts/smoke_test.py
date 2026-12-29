@@ -137,6 +137,7 @@ def main():
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
     parser.add_argument('--part', type=int, nargs='+', choices=list(PARTS), help='Run only these groups of checks')
+    parser.add_argument('--jobs', type=int, default=6, help='Emulators at the same time, at most: fewer on a busy computer')
     parser.add_argument('--sequential', action='store_true', help='One emulator runs every group of checks in order')
     parser.add_argument('--realtime', action='store_true', help='Run at 60 fps with audio instead of unthrottled')
     args = parser.parse_args()
@@ -166,7 +167,7 @@ def main():
                 raise SystemExit(f'Port {port} already in use; close that debug session before running this test.')
     started = time.monotonic()
     # Leave half of the machine, and the first turn, to whoever is using it.
-    with ThreadPoolExecutor(min(len(jobs), 6, max(1, (os.cpu_count() or 2) // 2))) as pool:
+    with ThreadPoolExecutor(min(len(jobs), max(1, args.jobs), 6, max(1, (os.cpu_count() or 2) // 2))) as pool:
         results = sorted(pool.map(lambda job: run_part(args, root, symbols, *job), jobs), key=lambda result: result[0])
     (root / 'tests/out/smoke-gdb.log').write_text(''.join(output for _, output, _ in results))
     errors = [error for _, _, error in results if error]
@@ -222,11 +223,14 @@ def run_part(args, root, symbols, part, port, blastem):
             begin = int(symbols['mm_smoke_begin'], 16) & 0xFFFFFF
             select = ['-ex', f'tbreak *0x{begin:x}', '-ex', 'continue', '-ex',
                       f"set *(unsigned long*)0x{int(symbols['mm_smoke_part'], 16) & 0xFFFFFF:x} = {part}"]
+        # An exception stops here, with its frame on the stack, instead of waiting for the time limit.
+        crash = ['-ex', f"break *0x{int(symbols['__ErrorHandler'], 16) & 0xFFFFFF:x}"] if '__ErrorHandler' in symbols else []
         commands = [args.gdb, '-nx', '-batch', '-ex', 'set confirm off',
             '-ex', 'set remote supported-packets-packet off',
             # BlastEm has no trace points, and its answer to this query at times fails the connection.
             '-ex', 'set remote trace-status-packet off', '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
-            *select, '-ex', 'continue', '-ex', f'printf "MM_SMOKE_RESULT=%d\\n", *(unsigned short*)0x{result:x}',
+            *crash, *select, '-ex', 'continue', '-ex', 'printf "STOPPED_AT=0x%x\\n", $pc', '-ex', 'x/40xw $sp',
+            '-ex', f'printf "MM_SMOKE_RESULT=%d\\n", *(unsigned short*)0x{result:x}',
             ]
         if 'mm_smoke_failure' in symbols:
             failure = int(symbols['mm_smoke_failure'], 16) & 0xFFFFFF
@@ -314,7 +318,11 @@ end
     finally:
         if process.poll() is None:
             process.terminate()
-        process.wait(timeout=5)
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:  # A busy computer.
+            process.kill()
+            process.wait(timeout=60)
         emulator_log.close()
 
 
