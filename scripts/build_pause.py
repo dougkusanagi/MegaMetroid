@@ -32,6 +32,10 @@ SHARED = [2, *range(4, 16)]
 BUTTON_BIT = 0x4000  # From PAL1 to PAL3.
 BUTTON_ROW, LEFT, CENTRE, RIGHT = 25, (1, 10), (11, 21), (21, 31)  # The columns of each button; both rows of tiles.
 CORNER, SHIP = 175, 143  # Sprites: a corner of the brackets around Samus's cell and half of her ship.
+# More sprites: half of the arrow down, half of the arrow to the right, the ends of a lit key and the lit START, column by
+# column. The first one's body and the glow are entries whose color the game changes; the ORANGE is the box of the names.
+ARROW_DOWN, ARROW_RIGHT, KEY_ENDS, LIT_START = 0x9D, 0x9E, (0x28, 0x2A), ((0xB4, 0xC4), (0xB5, 0xC5), (0xB6, 0xC6), (0xB4, 0xC7))
+ORANGE, GLOW, ARROW = 1, 14, 15
 SPRITE_PALETTE = 14  # Of the ones in CGRAM: the seventh of the sprites, taken from the drawing in the ROM.
 
 # The box of each label and its cells between the two ends of the line.
@@ -215,6 +219,24 @@ def build(rom):
         names[name] = len(sheet.tiles)
         sheet.tiles.append(out)
 
+    def sprite(i, table):
+        return np.array([table.get(c, 0) for c in range(16)], np.uint8)[sprites[i]]
+    black, red = sprite_slots[0, 0, 0], sprite_slots[5, 0, 0]
+    assert max(sprite_slots.values()) < GLOW
+    lit = {3: GLOW, 4: ORANGE}
+    start = {5: GLOW, 6: red, 7: black}
+    added = {'ARROW_DOWN': [sprite(ARROW_DOWN, {11: ARROW, 14: black})], 'ARROW_RIGHT': [sprite(ARROW_RIGHT, {11: ARROW, 14: black})]}
+    for key in 'BA':
+        middle = np.full((8, 8), GLOW, np.uint8)
+        middle[6], middle[7] = ORANGE, 0
+        middle[1:6, 2:6][glyph(KEY_FONT, key)] = ORANGE
+        added[f'KEY_{key}'] = [sprite(KEY_ENDS[0], lit), middle, sprite(KEY_ENDS[1], lit)]
+    added['LIT_START'] = [sprite(i, start) for column in LIT_START for i in column]
+    added['LIT_START'][-2] = added['LIT_START'][-2][:, ::-1]
+    for name, drawings in added.items():
+        names[name] = len(sheet.tiles)
+        sheet.tiles += drawings
+
     def palette(slots):
         out = np.zeros((16, 3), np.uint8)
         for color, slot in slots.items():
@@ -291,6 +313,8 @@ def main():
 #define OUTLINE_ROW {OUTLINE_AT[1]}
 #define OUTLINE_COLUMNS {OUTLINE_SIZE[0]}
 #define OUTLINE_ROWS {OUTLINE_SIZE[1]}
+#define PAUSE_GLOW_COLOR {GLOW} /* Of PAL2: the lit button and the body of the arrows. */
+#define PAUSE_ARROW_COLOR {ARROW}
 {defines}
 /* Tiles counted from the first one of the sheet, with their flips. */
 extern const u16 pause_map_screen[{COLUMNS} * PAUSE_ROWS];

@@ -15,7 +15,13 @@
 #define VIEW_ROWS 18
 #define SCROLL_FRAMES 4 /* A cell for each of these while the d-pad is held. */
 #define BLINK_BIT 8
-#define ARROW_ROW 14
+/* The arrows go from black to yellow and back in steps, the first one longer. */
+#define ARROW_REST 15
+#define ARROW_STEP 3
+#define ARROW_CYCLE (ARROW_REST + 13 * ARROW_STEP)
+#define LIT_FRAMES 5
+#define LIT_KEY 0x2EE
+#define LIT_START 0x24E
 /* The brackets around Samus's cell open and close: how far out, for how many frames, as measured in the original. */
 #define PULSE_FRAMES 24
 /* Middle of the ship, in the Landing Site. */
@@ -32,6 +38,8 @@
 
 /* Entries of PAL1 that light the cell Samus is in (game.c); the screens keep the room's. */
 static const u8 lit[2] = {12, 15};
+
+static const u16 arrow_colors[8] = {0x000, 0x022, 0x044, 0x066, 0x088, 0x0AA, 0x0AC, 0x0EE};
 
 typedef struct { u8 kind, column, row, width; } Entry; /* The names are in pause_names, in the same order. */
 #define ENTRY_COUNT 9
@@ -70,30 +78,60 @@ static u16 map_tile(const Game *g, u16 column, u16 row)
     return TILE_ATTR_FULL(PAL0, TRUE, FALSE, FALSE, g->hud_tile + (visited ? MM_HUD_MAP_ROOM : MM_HUD_MAP_REVEALED) + walls);
 }
 
-/* One of the two sprites, on a cell of the map and moved from it; out of the screen when the map does not show the cell. */
-static void put_sprite(const Pause *p, u16 i, u16 size, u16 attributes, s16 column, s16 row, s16 dx, s16 dy)
+static void put_sprite(u16 i, u16 size, bool vflip, bool hflip, u16 tile, bool shown, s16 x, s16 y)
+{
+    VDP_setSpriteFull(i, shown ? x : -32, shown ? y : -32, size, TILE_ATTR_FULL(PAL2, TRUE, vflip, hflip, TILE_USER_INDEX + tile),
+                      i + 1 < PAUSE_SPRITES ? i + 1 : 0);
+}
+
+/* On a cell of the map and moved from it; out of the screen when the map does not show the cell. */
+static void put_mark(const Pause *p, u16 i, bool vflip, bool hflip, u16 tile, s16 column, s16 row, s16 dx, s16 dy)
 {
     s16 x = column - p->left, y = row - p->top;
-    bool shown = p->screen == PAUSE_MAP && x >= 0 && y >= 0 && x < VIEW_COLUMNS && y < VIEW_ROWS;
-    VDP_setSpriteFull(i, shown ? (VIEW_COLUMN + x) * 8 + dx : -32, shown ? (VIEW_ROW + y) * 8 + dy : -32, size, attributes,
-                      i + 1 < PAUSE_SPRITES ? i + 1 : 0);
+    put_sprite(i, SPRITE_SIZE(1, 1), vflip, hflip, tile, p->screen == PAUSE_MAP && x >= 0 && y >= 0 && x < VIEW_COLUMNS && y < VIEW_ROWS,
+               (VIEW_COLUMN + x) * 8 + dx, (VIEW_ROW + y) * 8 + dy);
+}
+
+/* On each side of the map where there is more to see. */
+static void draw_arrows(const Pause *p)
+{
+    bool map = p->screen == PAUSE_MAP, left = map && p->left > p->first_column, right = map && p->left + VIEW_COLUMNS <= p->last_column;
+    bool up = map && p->top > p->first_row, down = map && p->top + VIEW_ROWS <= p->last_row;
+    u16 beat = p->ticks, step = beat < ARROW_REST ? 0 : 1 + divu(beat - ARROW_REST, ARROW_STEP);
+    u16 i;
+    for (i = 0; i < 2; ++i) {
+        put_sprite(6 + i, SPRITE_SIZE(1, 1), i, TRUE, PAUSE_ARROW_RIGHT, left, 12, 113 + 7 * i);
+        put_sprite(8 + i, SPRITE_SIZE(1, 1), i, FALSE, PAUSE_ARROW_RIGHT, right, 236, 113 + 7 * i);
+        put_sprite(10 + i, SPRITE_SIZE(1, 1), TRUE, i, PAUSE_ARROW_DOWN, up, 120 + 7 * i, 52);
+        put_sprite(12 + i, SPRITE_SIZE(1, 1), FALSE, i, PAUSE_ARROW_DOWN, down, 120 + 7 * i, 180);
+    }
+    PAL_setColors(PAL2 * 16 + PAUSE_ARROW_COLOR, &arrow_colors[step < 8 ? step : 14 - step], 1, DMA_QUEUE);
+}
+
+static void draw_lit_button(const Pause *p)
+{
+    bool left = p->lit == PAUSE_KEY_LEFT;
+    if (p->lit == PAUSE_KEY_START) put_sprite(14, SPRITE_SIZE(4, 2), FALSE, FALSE, PAUSE_LIT_START, TRUE, 128, 200);
+    else put_sprite(14, SPRITE_SIZE(3, 1), FALSE, FALSE, left || p->screen == PAUSE_MAP ? PAUSE_KEY_B : PAUSE_KEY_A,
+                    p->lit != PAUSE_KEY_NONE, left ? 12 : 220, 204);
 }
 
 /* The brackets around the cell Samus is in and, below them, her ship. The list starts at them: the sprites of the
    room are not drawn. */
 static void draw_sprites(const Pause *p, const Game *g)
 {
-    const u16 corner = TILE_USER_INDEX + PAUSE_CORNER, ship = TILE_USER_INDEX + PAUSE_SHIP;
     s16 beat = p->frame % PULSE_FRAMES, out = beat < 8 ? 2 : beat < 12 || beat >= 20 ? 1 : 0;
     int column, row;
     u16 i;
     for (i = 0; i < 4; ++i)
-        put_sprite(p, i, SPRITE_SIZE(1, 1), TILE_ATTR_FULL(PAL2, TRUE, i >> 1, i & 1, corner), g->map_node ? g->map_column : -1,
-                   g->map_row, i & 1 ? 4 + out : -4 - out, i >> 1 ? 4 + out : -4 - out);
+        put_mark(p, i, i >> 1, i & 1, PAUSE_CORNER, g->map_node ? g->map_column : -1, g->map_row,
+                 i & 1 ? 4 + out : -4 - out, i >> 1 ? 4 + out : -4 - out);
     mm_map_cell(&world_nodes[WORLD_NODE_91F8], SHIP_X, SHIP_Y, &column, &row);
     if (g->area != world_nodes[WORLD_NODE_91F8].area) column = -1;
     for (i = 0; i < 2; ++i)
-        put_sprite(p, 4 + i, SPRITE_SIZE(1, 1), TILE_ATTR_FULL(PAL2, TRUE, FALSE, i, ship), column, row, i ? 4 : -4, -2);
+        put_mark(p, 4 + i, FALSE, i, PAUSE_SHIP, column, row, i ? 4 : -4, -2);
+    draw_arrows(p);
+    draw_lit_button(p);
     VDP_updateSprites(PAUSE_SPRITES, DMA_QUEUE);
 }
 
@@ -105,11 +143,6 @@ static void draw_map_cells(const Pause *p, const Game *g)
         for (x = 0; x < VIEW_COLUMNS; ++x) line[x] = map_tile(g, p->left + x, p->top + y);
         VDP_setTileMapDataRect(WINDOW, line, VIEW_COLUMN, VIEW_ROW + y, VIEW_COLUMNS, 1, VIEW_COLUMNS, CPU);
     }
-    /* Arrows on the frame where there is more to see. */
-    if (p->left > p->first_column) put_text("<", PAL0, 0, ARROW_ROW);
-    else put_tile(pause_map_screen[(ARROW_ROW - PAUSE_ROW) * 32], 0, ARROW_ROW);
-    if (p->left + VIEW_COLUMNS <= p->last_column) put_text(">", PAL0, 31, ARROW_ROW);
-    else put_tile(pause_map_screen[(ARROW_ROW - PAUSE_ROW) * 32 + 31], 31, ARROW_ROW);
 }
 
 static bool any_entry(const Game *g)
@@ -198,7 +231,9 @@ void pause_open(Pause *p, Game *g)
     fade_out(FADE_FRAMES);
     water_hold(TRUE);
     p->screen = PAUSE_MAP;
-    p->frame = 0;
+    p->frame = p->ticks = 0;
+    p->lit = PAUSE_KEY_NONE;
+    p->turning = FALSE;
     p->first_column = MM_MAP_COLUMNS; p->first_row = MM_MAP_ROWS;
     p->last_column = p->last_row = -1;
     for (row = 0; row < MM_MAP_ROWS; ++row) for (column = 0; column < MM_MAP_COLUMNS; ++column) {
@@ -255,6 +290,17 @@ static u16 next_entry(const Pause *p, const Game *g, u16 pressed)
     return best;
 }
 
+/* The button glows as it is pressed; the color also has to be there for the fade that START begins. */
+static void light(Pause *p, u16 key)
+{
+    static const u16 colors[2] = {LIT_KEY, LIT_START};
+    p->lit = key;
+    p->lit_frames = LIT_FRAMES;
+    SYS_disableInts();
+    PAL_setColors(PAL2 * 16 + PAUSE_GLOW_COLOR, &colors[key == PAUSE_KEY_START], 1, CPU);
+    SYS_enableInts();
+}
+
 static void step_equipment(Pause *p, Game *g, u16 pressed)
 {
     u16 item = next_entry(p, g, pressed);
@@ -264,6 +310,7 @@ static void step_equipment(Pause *p, Game *g, u16 pressed)
         XGM2_playPCMEx(select_sfx, sizeof(select_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     } else if ((pressed & (BUTTON_A | BUTTON_C)) && any_entry(g)) {
         mm_toggle(&g->progress, entries[item].kind);
+        light(p, PAUSE_KEY_RIGHT);
         XGM2_playPCMEx(toggle_sfx, sizeof(toggle_sfx), SOUND_PCM_CH3, 15, FALSE, FALSE);
     } else {
         if (p->frame % BLINK_BIT) return;
@@ -280,17 +327,29 @@ static void step_equipment(Pause *p, Game *g, u16 pressed)
 bool pause_step(Pause *p, Game *g, u16 held, u16 pressed)
 {
     game_music(g);
-    if (pressed & BUTTON_START) return TRUE;
-    ++p->frame;
-    if (pressed & (BUTTON_B | BUTTON_X | BUTTON_Z)) {
-        p->screen = p->screen == PAUSE_MAP ? PAUSE_EQUIPMENT : PAUSE_MAP;
-        p->frame = 0;
-        XGM2_playPCMEx(map_sfx, sizeof(map_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
-        draw_screen(p, g);
-    } else if (p->screen == PAUSE_MAP) {
-        scroll_map(p, g, held);
+    if (pressed & BUTTON_START) {
+        light(p, PAUSE_KEY_START); /* Until the screen is dark. */
         draw_sprites(p, g);
-    } else step_equipment(p, g, pressed);
+        return TRUE;
+    }
+    ++p->frame;
+    if (++p->ticks == ARROW_CYCLE) p->ticks = 0;
+    if (p->lit && !--p->lit_frames) p->lit = PAUSE_KEY_NONE;
+    if (p->turning) {
+        if (!p->lit) {
+            p->turning = FALSE;
+            p->screen = p->screen == PAUSE_MAP ? PAUSE_EQUIPMENT : PAUSE_MAP;
+            p->frame = 0;
+            draw_screen(p, g);
+            return FALSE;
+        }
+    } else if (pressed & (BUTTON_B | BUTTON_X | BUTTON_Z)) {
+        light(p, p->screen == PAUSE_MAP ? PAUSE_KEY_RIGHT : PAUSE_KEY_LEFT);
+        p->turning = TRUE;
+        XGM2_playPCMEx(map_sfx, sizeof(map_sfx), SOUND_PCM_CH2, 15, FALSE, FALSE);
+    } else if (p->screen == PAUSE_MAP) scroll_map(p, g, held);
+    else step_equipment(p, g, pressed);
+    draw_sprites(p, g);
     return FALSE;
 }
 

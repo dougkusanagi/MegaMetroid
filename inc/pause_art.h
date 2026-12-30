@@ -3,7 +3,7 @@
 #define PAUSE_ART_H
 #include <genesis.h>
 
-#define PAUSE_TILES 302
+#define PAUSE_TILES 318
 #define PAUSE_ROW 4
 #define PAUSE_ROWS 24
 #define PAUSE_ACTION_COLUMN 21
@@ -13,11 +13,18 @@
 #define OUTLINE_ROW 7
 #define OUTLINE_COLUMNS 8
 #define OUTLINE_ROWS 17
+#define PAUSE_GLOW_COLOR 14 /* Of PAL2: the lit button and the body of the arrows. */
+#define PAUSE_ARROW_COLOR 15
 #define PAUSE_EMPTY 70
 #define PAUSE_DOT_ON 71
 #define PAUSE_DOT_OFF 72
 #define PAUSE_CORNER 300
 #define PAUSE_SHIP 301
+#define PAUSE_ARROW_DOWN 302
+#define PAUSE_ARROW_RIGHT 303
+#define PAUSE_KEY_B 304
+#define PAUSE_KEY_A 307
+#define PAUSE_LIT_START 310
 
 /* Tiles counted from the first one of the sheet, with their flips. */
 extern const u16 pause_map_screen[32 * PAUSE_ROWS];

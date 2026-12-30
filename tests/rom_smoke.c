@@ -2376,6 +2376,20 @@ static int map_follows(Game *g)
     return failed;
 }
 
+/* To the other screen: B glows first, and nothing else counts until then. */
+static bool turn_pause(Pause *pause, Game *g)
+{
+    u16 frames = 0, screen = pause->screen;
+    pause_step(pause, g, 0, BUTTON_B);
+    if (!pause->lit) return FALSE;
+    while (pause->turning && ++frames < 60) {
+        if (pause->screen != screen) return FALSE;
+        SYS_doVBlankProcess();
+        pause_step(pause, g, 0, BUTTON_A | BUTTON_DOWN);
+    }
+    return frames == 5 && pause->screen != screen && !pause->lit;
+}
+
 /* The map and the equipment: the room waits behind them and comes back with every tile and color, but for what
    was turned off. */
 static int pausing(Game *g)
@@ -2403,7 +2417,7 @@ static int pausing(Game *g)
         vram_word(VDP_SPRITE_TABLE) != 0x80 + (6 + g->map_row - pause.top) * 8 - 6) failed = 1;
     if (pause_step(&pause, g, 0, 0) || !vram_holds(&pause_tiles, TILE_USER_INDEX) || (VDP_getReg(18) & 0x1F) != 28) failed = 1;
     /* Beam first: right goes to the closest row, the bombs' neighbour she has, and up to the suit. */
-    if (pause_step(&pause, g, 0, BUTTON_B) || pause.screen != PAUSE_EQUIPMENT || pause.item != 2) failed = 1;
+    if (!turn_pause(&pause, g) || pause.screen != PAUSE_EQUIPMENT || pause.item != 2) failed = 1;
     if (pause_step(&pause, g, 0, BUTTON_A) || mm_has(&g->progress, MM_ITEM_WAVE)) failed = 1;
     pause_step(&pause, g, 0, BUTTON_RIGHT);
     if (pause.item != 4) failed = 1;
@@ -2411,8 +2425,7 @@ static int pausing(Game *g)
     if (pause.item != 4) failed = 1;
     pause_step(&pause, g, 0, BUTTON_UP);
     if (pause.item != 3 || pause_step(&pause, g, 0, BUTTON_A) || mm_has(&g->progress, MM_ITEM_VARIA)) failed = 1;
-    pause_step(&pause, g, 0, BUTTON_B);
-    if (pause.screen != PAUSE_MAP || !pause_step(&pause, g, 0, BUTTON_START)) failed = 1;
+    if (pause.lit != PAUSE_KEY_RIGHT || !turn_pause(&pause, g) || pause.screen != PAUSE_MAP || !pause_step(&pause, g, 0, BUTTON_START)) failed = 1;
     pause_close(&pause, g);
     if (vram_word(VDP_SPRITE_TABLE + 6) != first.x || vram_word(VDP_SPRITE_TABLE + 4) != first.attribut) failed = 1; /* The room's are back. */
     for (i = 0; i < 64; ++i)
@@ -2561,12 +2574,23 @@ static u16 menus(Game *g)
     g->progress.abilities = 0x0FFF & ~(1 << MM_ITEM_WAVE);
     g->progress.unequipped = 1 << MM_ITEM_BOMBS;
     for (i = 0; i < 12; ++i) mm_map_explore(g->explored[MM_MAP_CRATERIA], g->map_column + i % 6 - 3, g->map_row - i / 6);
+    g->progress.abilities |= MM_CRATERIA_MAP;
     pause_open(&pause, g);
-    pause_step(&pause, g, 0, 0);
+    /* The arrows at their brightest, one for each side there is more to see, and B lit. */
+    while (pause.ticks != 32) { SYS_doVBlankProcess(); pause_step(&pause, g, 0, 0); }
     SYS_doVBlankProcess();
-    video_dump(g, 62);
+    if (smoke_color(PAL2 * 16 + PAUSE_ARROW_COLOR) != 0x0AC) failed |= 1024;
     pause_step(&pause, g, 0, BUTTON_B);
     SYS_doVBlankProcess();
+    if (smoke_color(PAL2 * 16 + PAUSE_ARROW_COLOR) != 0x0EE || smoke_color(PAL2 * 16 + PAUSE_GLOW_COLOR) != 0x2EE) failed |= 1024;
+    if ((vdpSpriteCache[8].x != 0x80 - 32) != (pause.left + 30 <= pause.last_column) || vdpSpriteCache[8].x == 0x80 - 32 ||
+        vdpSpriteCache[14].x != 0x80 + 220) failed |= 1024;
+    video_dump(g, 62);
+    while (pause.turning) { SYS_doVBlankProcess(); pause_step(&pause, g, 0, 0); }
+    SYS_doVBlankProcess();
+    pause_step(&pause, g, 0, BUTTON_A);
+    SYS_doVBlankProcess();
+    if (vdpSpriteCache[8].x != 0x80 - 32) failed |= 1024;
     video_dump(g, 63);
     pause_close(&pause, g);
     mm_progress_init(&g->progress);
