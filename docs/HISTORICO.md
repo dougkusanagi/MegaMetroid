@@ -4,6 +4,34 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 29/12/2026 — Cores do elevador, setas do mapa e efeitos do Bomb Torizo
+
+**Elevador.** No original, a plataforma usa a paleta 5 dos sprites (`$9A:81A0`): lilás, amarelo, ouro e marrom. O porte a desenhava
+na PAL2, a do traje, e por isso as cores estavam erradas e mudavam com o traje. Ela passou para a PAL1. As duas salas com
+elevador deixam as entradas 7 e 8 livres. Faltava uma cor: a entrada 8 é marrom no primeiro desenho e lilás no segundo, trocada
+no mesmo VBlank do desenho. Os poucos pixels marrons do segundo usam o marrom das portas.
+
+**Pausa.** Setas e botão aceso vêm das listas `$82:B9A0`, `$82:C10C` e `$82:C569`. As setas vão do preto ao amarelo e voltam em
+54 quadros. O botão acende por 5 quadros, e a tela só troca depois disso; o START fica aceso até a tela escurecer. As letras
+B e A são do porte. Da pausa falta só a caixa RESERVA (B59).
+
+**Bomb Torizo.**
+
+- O clarão do dano desenha o corpo com a PAL3, a dos tiros, toda branca nesse quadro. Isso retira o limite do clarão anotado no ADR 0013. Um tiro no ar também pisca em branco.
+- A baba (`$86:A969`) cai com 1/16 de chance por tick quando a barriga está aberta. Ao abrir, ela solta seis pingos (`$86:A95B`).
+- A poeira do pouso (`$86:AFE5`) sai a 24 px do centro e sobe 4 px a cada desenho.
+- São 16 prêmios. O porte guarda 8 por vez; os outros aparecem quando um deles some.
+- Não entraram os pingos soltos no começo de alguns ataques. O limite de sprites por linha continua (B58): 7 de 300 amostras
+  passaram de 16 (eram 4), por causa dos pingos.
+
+**Barra de status.** Um quadro se perdeu na Crateria 14, com doze Mellows. A barra esperava até 8 quadros por um mais leve e então
+era desenhada mesmo sem caber. Agora, depois de 8 quadros, ela aceita um quadro um pouco mais cheio, e só é forçada depois de 30.
+
+**Testes.** O smoke confere a paleta da plataforma na ida e na volta, as cores e as posições das setas e do botão, o clarão e a baba.
+O teste do host cobre a baba, a poeira e os prêmios. Os 18 grupos passaram na mesma
+rodada da ROM final. Em três rodadas anteriores dela, com a CPU perto de 100%, ao menos um grupo ficou sem resultado (B60). Capturas:
+`docs/capturas/2026-12-29-{plataforma-do-elevador,pausa-setas-e-botao,torizo-antes-e-depois}.png`.
+
 ## 29/12/2026 — ROM de até 4 MB e as músicas das salas
 
 Fecha o B40 e o B56.

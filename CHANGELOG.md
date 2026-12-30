@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-29 23:43:26 −03:00 (America/Sao_Paulo) — Cores do elevador, setas do mapa e efeitos do Bomb Torizo
+
+**Corrigido** — A plataforma do elevador tem as cores do original: marrom, e depois ouro, amarelo e lilás. Ela usava as cores do traje de Samus, com vermelho e creme.
+
+**Adicionado** — Na pausa, setas amarelas piscam nos lados em que o mapa continua, e o botão apertado acende.
+
+**Melhorado** — O Bomb Torizo fica branco por inteiro quando é atingido. Com a barriga aberta, ele pinga, e os pingos respingam no chão. A poeira do pouso sobe. Ao morrer, ele solta até 16 prêmios (eram 8).
+
+**Corrigido** — A barra de status espera um quadro mais leve para ser desenhada. Isso evita um quadro perdido na sala com doze Mellows.
+
+A suíte local e os dezoito grupos do BlastEm passaram. [Detalhes](docs/HISTORICO.md#29122026--cores-do-elevador-setas-do-mapa-e-efeitos-do-bomb-torizo), [plataforma](docs/capturas/2026-12-29-plataforma-do-elevador.png), [pausa](docs/capturas/2026-12-29-pausa-setas-e-botao.png) e [chefe](docs/capturas/2026-12-29-torizo-antes-e-depois.png).
+
 ## 2026-12-29 21:30:00 −03:00 (America/Sao_Paulo) — As músicas de Brinstar, do chefe e da caverna
 
 **Adicionado** — Brinstar tem a sua música. A luta com o Bomb Torizo começa com a música do chefe e, no fim, volta a da caverna, que também toca no elevador depois da Morph Ball e dos mísseis. As três estão no TESTE DE SOM.
