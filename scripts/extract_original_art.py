@@ -103,6 +103,9 @@ SAMUS_SLOTS = [0, 6, 2, 10, 14, 9, 15, 15, 4, 4, 13, 7, 8, 5, 3, 3]        # PAL
 ROOM_SLOTS = [0, 3, 3, 13, 8, 4, 8, 1, 13, 13, 8, 13, 8, 8, 1, 1]         # PAL0, the entries of the status bar
 ORB_SLOTS = [0, 3, 3, 13, 8, 4, 4, 8, 13, 13, 8, 13, 8, 8, 1, 1]          # PAL0 too: a small drop with the pinks lighter
 FLASH_SLOTS = [0, 14, 2, 3, 4, 5, 6, 7, 8, 4, 14, 14, 12, 5, 6, 3]         # PAL2, for the drops that blink
+# PAL1 of the rooms with an elevator. The first drawing is all brown and the second hardly has any: the game turns the brown
+# into the lilac of the lights while it shows the second, whose few brown pixels take the one of the doors.
+PLATFORM_SLOTS, LIT_PLATFORM_SLOTS = [0, 0, 0, 0, 8] + [0] * 11, [0, 8, 15, 7, 12] + [0] * 11
 EFFECTS = ROOT / 'res/images/objects'
 EFFECT_SHEETS = {
     'explosion': (32, [[(ring(t, 16) if t >= 0x90 else ring(t, 8) if t == 0x8A else [(t, -4, -4, 0)], SAMUS_SLOTS)
@@ -120,8 +123,8 @@ EFFECT_SHEETS = {
         [([(0x59, -3, -9, 0), (0x5A, -3, -1, 0)], slots) for slots in (ROOM_SLOTS, FLASH_SLOTS)],
         [([(0x69, -4, -8, 0), (0x6A, -4, 0, 0)], slots) for slots in (SAMUS_SLOTS, FLASH_SLOTS)]]),
     # The platform of an elevator: its lights change every 2 ticks.
-    'elevator': ((32, 8), [[([(0x6C, -14, -4, 0), (0x6C, 6, -4, 0), (0x6C, 0, -4, 0), (0x6C, -8, -4, 1)], SAMUS_SLOTS),
-                            ([(0x6E, 0, -4, 0), (0x6D, 8, -4, 0), (0x6E, -8, -4, 1), (0x6D, -16, -4, 1)], SAMUS_SLOTS)]], (16, 4)),
+    'elevator': ((32, 8), [[([(0x6C, -14, -4, 0), (0x6C, 6, -4, 0), (0x6C, 0, -4, 0), (0x6C, -8, -4, 1)], PLATFORM_SLOTS),
+                            ([(0x6E, 0, -4, 0), (0x6D, 8, -4, 0), (0x6E, -8, -4, 1), (0x6D, -16, -4, 1)], LIT_PLATFORM_SLOTS)]], (16, 4)),
 }
 # The water around Samus: drawings of her own set, by number, in cells of (width, height) with their origin at (x, y).
 WATER_SLOTS = [0] * 11 + [14, 8, 4, 0, 0]  # PAL1: door highlight and two grays
@@ -460,6 +463,9 @@ if __name__ == '__main__':
         if name in WATER_SHEETS:
             from build_cave_art import MOAT, palette
             sheet.putpalette(palette(MOAT)[:48])
+        elif name == 'elevator':
+            from build_cave_art import ELEVATOR, palette
+            sheet.putpalette(palette(ELEVATOR)[:48])
         else:
             sheet.putpalette(Image.open(ROOT / 'res/images/samus-original-sgdk/palettes/pal_samus_power_suit.png').getpalette()[:48])
         if name == 'drops':

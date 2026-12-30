@@ -595,14 +595,20 @@ static Sprite *passing_sprite(Sprite **slot, const SpriteDefinition *definition,
 /* Her feet sink 2 px into it. Two drawings take turns, on the way and at rest. */
 #define PLATFORM_HALF 16
 #define PLATFORM_FRAME_BIT 2
+#define PLATFORM_COLOR 8 /* Of PAL1: brown in the first drawing, the lilac of the lights in the second. */
 static void render_platform(Game *g)
 {
-    s16 x, y;
+    static u16 color; /* Until the VBlank. */
+    s16 x, y, frame = (g->frame & PLATFORM_FRAME_BIT) != 0;
     if (!g->platform_sprite) return;
     x = g->room->elevator->x - PLATFORM_HALF; y = mm_pixel(g->platform_y) - 2;
     if (!on_screen(g, x, y)) { hide(g->platform_sprite); return; }
     SPR_setVisibility(g->platform_sprite, AUTO_FAST);
-    SPR_setFrame(g->platform_sprite, (g->frame & PLATFORM_FRAME_BIT) != 0);
+    if (frame != g->platform_sprite->frameInd && !PAL_isDoingFade()) {
+        color = frame ? 0xECC : g->room->palette_bg->data[PLATFORM_COLOR];
+        PAL_setColors(16 + PLATFORM_COLOR, &color, 1, DMA_QUEUE);
+    }
+    SPR_setFrame(g->platform_sprite, frame);
     SPR_setPosition(g->platform_sprite, x - g->camera.x, y - g->camera.y);
 }
 
@@ -1786,7 +1792,7 @@ static bool create_room_sprites(Game *g)
     }
     g->platform_sprite = NULL;
     if (g->room->elevator) {
-        g->platform_sprite = SPR_addSprite(&elevator_sprite, 0, 0, TILE_ATTR(PAL2, FALSE, FALSE, FALSE));
+        g->platform_sprite = SPR_addSprite(&elevator_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
         if (!g->platform_sprite) complete = FALSE;
         else {
             SPR_setAutoAnimation(g->platform_sprite, FALSE);

@@ -19,6 +19,7 @@
 #include "out/sm_moonwalk.h"
 
 /* An item stops the game for 6 s. Only the check of the items waits for it: the others would measure a still game. */
+static u16 smoke_color(u16 index);
 static bool items_wait;
 static void update(Game *g, MmInput input)
 {
@@ -731,6 +732,7 @@ static int ride(Game *g, bool down, u16 to, int scene)
         if (frame == (down ? 200 : 40)) { video_dump(g, scene); start = vtimer - frame - 1; }
     }
     if (vtimer - start > (u32)frame + RIDE_LATE) failed |= 16;
+    if ((g->platform_sprite->attribut >> 13 & 3) != PAL1 || smoke_color(16 + 7) != 0x08A || smoke_color(16 + 8) != (g->platform_sprite->frameInd ? 0xECC : 0x048)) failed |= 512;
     if (g->ride || !g->player.grounded || mm_pixel(g->player.y) != way->y - 48 || shown != 3) failed |= 32;
     if (frame != ((way->away > way->y ? way->away - way->y : way->y - way->away) * 2 + 2) / 3) failed |= 64;
     if (!room_loaded(g) || g->area != (down ? MM_MAP_BRINSTAR : MM_MAP_CRATERIA)) failed |= 128;
@@ -1508,7 +1510,6 @@ static int hud_on_screen(const Game *g)
     return 1;
 }
 
-static u16 smoke_color(u16 index);
 
 /* The bar's tiles, colors and first frame; then its message row carries the door prompt. */
 static int hud_status(const Game *g)
