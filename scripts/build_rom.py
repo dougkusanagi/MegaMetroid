@@ -138,10 +138,12 @@ compiled = time.time()
 objects = [object_of(p).as_posix() for p in resources + sources]
 rom, image = out / 'rom.bin', out / 'rom.out'
 # -flto=1: a parallel link makes the compiler call make and sh, the ones that no longer work.
-run(f'{tools}/gcc.exe', '-m68000', f'-B{tools}', '-n', '-T', f'{sdk}/md.ld', '-nostdlib', out / 'sega.o', *objects,
+run(f'{tools}/gcc.exe', '-m68000', f'-B{tools}', '-n', '-T', 'src/boot/md.ld', '-nostdlib', out / 'sega.o', *objects,
     f'{sdk}/lib/libmd.a', f'{sdk}/lib/libgcc.a', '-o', image, '-Wl,--gc-sections', '-flto=1', '-ffat-lto-objects')
 (out / 'symbol.txt').write_text(
     run(f'{tools}/nm.exe', f'--plugin={tools}/liblto_plugin.dll', '-n', '-l', image) + '\n')
+low_end = next(int(line.split()[0], 16) for line in (out / 'symbol.txt').read_text().splitlines() if line.split()[2:3] == ['_low_end'])
+print(f'Code and sounds: {low_end & 0xFFFFFFFF} bytes, {0x200000 - low_end} bytes free below the SRAM')
 candidate = out / 'rom.pending.bin'
 try:
     run(f'{tools}/objcopy.exe', '-O', 'binary', image, candidate)

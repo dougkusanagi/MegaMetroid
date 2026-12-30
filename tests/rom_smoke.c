@@ -1875,9 +1875,11 @@ static int enemy_walker(Game *g)
 
 static void put_save_byte(u16 at, u8 value)
 {
+    SYS_disableInts();
     SRAM_enable();
     SRAM_writeByte(at, value);
     SRAM_disable();
+    SYS_enableInts();
 }
 
 static bool plane_black(void)
