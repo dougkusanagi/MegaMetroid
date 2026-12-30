@@ -50,7 +50,9 @@ static const Station stations[MM_STATION_COUNT] = {
 };
 
 #define LATE_LINE 130 /* Of the picture, when the bar is about to be drawn: it takes up to 45, and the sprites after it 35. */
+#define LATEST_LINE 148 /* The same, once it has waited for HUD_WAIT_TICKS. */
 #define HUD_WAIT_TICKS 8
+#define HUD_WAIT_LIMIT 30 /* Then it goes in, whatever the frame has. */
 #define ITEM_MESSAGE_TICKS 180
 #define ITEM_NAME_TICKS 30 /* The name of an item, after the pause it makes. */
 const char *const game_item_names[MM_ITEM_COUNT] = {
@@ -211,7 +213,7 @@ static int shot_direction(const MmBeam *beam)
 /* PAL3 is shared by all shots. Beams use the beam sheet; missiles and supers use the missile
    sheet, whose palette replaces the beam's until the last shot and impact are gone. The
    selector only changes weapon when no shot is on screen, so the two never overlap. */
-static const u16 *shot_colors(const Game *g)
+static inline __attribute__((always_inline)) const u16 *shot_colors(const Game *g)
 {
     int i;
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
@@ -1080,10 +1082,10 @@ static void shore_steps(Game *g)
 }
 
 /* Whether what is left of the frame is better kept for the sprites. */
-static bool late(void)
+static bool late(const Game *g)
 {
     u16 line = GET_VCOUNTER;
-    return line > LATE_LINE && line < VIEW_HEIGHT;
+    return line > (g->hud_wait < HUD_WAIT_TICKS ? LATE_LINE : LATEST_LINE) && line < VIEW_HEIGHT;
 }
 
 static void render(Game *g)
@@ -1366,7 +1368,7 @@ static void render(Game *g)
     render_charge(g, animation);
     render_bombs(g);
     /* The bar can wait for a frame that does not bring in a line of the room, and that is not running out. */
-    if ((!new_line && !late()) || ++g->hud_wait > HUD_WAIT_TICKS) {
+    if ((!new_line && !late(g)) || ++g->hud_wait > HUD_WAIT_LIMIT) {
         g->hud_wait = 0;
         draw_hud(g, FALSE);
         draw_map(g, FALSE);
