@@ -138,7 +138,8 @@ explodem. Inimigos mortos explodem e deixam energia, mísseis ou nada, com as ch
 Os efeitos sonoros do Super Metroid ficam em `res/sound/Sound-Effects/`; o tiro, o giro (em loop
 enquanto a Samus gira) e o pouso já tocam. As músicas do Landing Site ("Arrival on Crateria")
 e do título tocam como PCM em meia taxa ([ADR 0008](docs/adr/0008-musica-em-meia-taxa.md)), geradas por `scripts/convert_music.py` e
-`scripts/build_title_music.py`. Os sons dos inimigos vêm do programa de som do original (`scripts/build_original_sounds.py`).
+`scripts/build_title_music.py`. Brinstar, a luta com o Bomb Torizo e a caverna do elevador têm a sua música
+(`scripts/build_game_music.py`). Os sons dos inimigos vêm do programa de som do original (`scripts/build_original_sounds.py`).
 Os inimigos das Crateria 2, 3 e 4 são os da ROM original, nas mesmas posições: três Wavers na Crateria 3; onze Zoomers, três
 Skrees e dois Rippers na Crateria 4. O Zoomer percorre chão, paredes e teto; o Skree fica pendurado no teto, gira,
 mergulha quando a Samus passa perto, enterra no chão e solta quatro fragmentos; o Ripper voa em altura fixa; o Waver voa em onda. A Crateria 2 é a

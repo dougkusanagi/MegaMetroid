@@ -6,6 +6,7 @@
 #include "savefile.h"
 #include "pause.h"
 #include "water.h"
+#include "music.h"
 
 #define ROOM_FADE_FRAMES 20
 #define VIEW_WIDTH 256
@@ -1801,11 +1802,25 @@ static bool create_room_sprites(Game *g)
     return complete;
 }
 
+/* As the states of the rooms say in the original. The lift down to Brinstar changes once she has the Morph Ball and
+   missiles, and the room of the Bomb Torizo has the music of the boss from the bombs to its end. */
+static u16 room_music(const Game *g)
+{
+    switch (g->room_index) {
+    case ROOM_BRINSTAR_1: case ROOM_BRINSTAR_2: case ROOM_BRINSTAR_3: return MUSIC_BRINSTAR;
+    case ROOM_CRATERIA_18:
+        return g->progress.abilities & 1 << MM_ITEM_MORPH_BALL && g->weapon.missiles_max ? MUSIC_CAVE : MUSIC_CRATERIA;
+    case TORIZO_ROOM:
+        return g->torizo.state > MM_TORIZO_STATUE && g->torizo.state <= MM_TORIZO_GONE ? MUSIC_BOSS : MUSIC_CAVE;
+    default: return MUSIC_CRATERIA;
+    }
+}
+
 static void start_music(Game *g)
 {
-    XGM2_playPCMEx(music_crateria_arrival_intro, sizeof(music_crateria_arrival_intro),
-                   SOUND_PCM_CH1, 15, TRUE, FALSE); /* Half rate, like every track. */
-    g->music_looping = FALSE;
+    g->music = room_music(g);
+    music_play(g->music);
+    g->music_looping = !musics[g->music].opening;
     g->music_start = g->frame;
 }
 
@@ -2583,15 +2598,16 @@ static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
     }
 }
 
-/* Crateria music: the intro once, then the loop body with the driver's loop on. The driver takes a
-   moment to report a new sample as playing, so the intro is not polled in its first half second. */
+/* Changes the music with the room, and goes from its opening to its body. The driver takes a moment to report a
+   new sample as playing, so the opening is not polled in its first half second. */
 void game_music(Game *g)
 {
-    if (g->item_pause || g->music_looping || g->frame - g->music_start < 30) return;
+    if (g->item_pause) return;
+    if (g->music != room_music(g)) { start_music(g); return; }
+    if (g->music_looping || g->frame - g->music_start < 30) return;
     /* The driver is slow to answer: not in the tick that already gave it a sound. */
     if (g->sounds || g->weapon.fired || XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) return;
-    XGM2_playPCMEx(music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
-                   SOUND_PCM_CH1, 15, TRUE, TRUE);
+    music_body(g->music);
     g->music_looping = TRUE;
 }
 

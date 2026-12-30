@@ -293,7 +293,13 @@ O mesmo estado do chip de som serve para outros sons do original (também exige 
 ```powershell
 python scripts/build_original_sounds.py              # todos
 python scripts/build_original_sounds.py skree_dive   # só um
+python scripts/build_game_music.py                   # músicas das salas; lê a ROM original
+python scripts/build_game_music.py --measure         # só mede a repetição, sem gravar
 ```
+
+A ROM vai até 4 MB. Código e sons ficam abaixo de `$200000`, e a compilação mostra a folga das duas partes. Uma música vai para
+`res/far_music.res`, na parte de cima, só se nunca tocar no título, nos menus nem numa sala em que se salva
+([ADR 0016](adr/0016-rom-de-ate-4-mb-com-o-save-por-cima.md)).
 
 Para medir de novo, rode `scripts/sm_reference.ps1 -Script scripts/sm_title_reference.lua -Out tests/out/sm_title/title.csv`
 e passe a pasta com `--measure` aos dois scripts. O wrapper exige um save state existente, mas este coletor não o usa.

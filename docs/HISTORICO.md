@@ -4,6 +4,36 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 29/12/2026 — ROM de até 4 MB e as músicas das salas
+
+Fecha o B40 e o B56.
+
+**ROM.** O limite de 2 MB vinha do save, que fica em `$200000`. O registro `$A130F1` troca a metade de cima da ROM pelo save só
+durante a gravação e a leitura ([ADR 0016](adr/0016-rom-de-ate-4-mb-com-o-save-por-cima.md)). O script de ligação do projeto põe
+código e sons embaixo, e a ligação falha se eles não couberem. A ROM tem 2,99 MB; sobram 1,2 MB, e 472 KB na faixa de baixo.
+
+**Músicas.** Os estados das salas da ROM original dizem o conjunto e a faixa de cada uma:
+
+| Sala | Original | Porte |
+|------|----------|-------|
+| `9E9F` (Brinstar 1) | conjunto 6, faixa 7 | Brinstar; as duas salas seguintes mantêm a faixa |
+| `9804` (Crateria 15) | conjunto 24h, faixa 3 | Caverna, antes e depois da luta |
+| `9804`, com as bombas | faixa 6 (`$84:D3C7`) | Chefe, depois da fanfarra do item, até o fim da explosão |
+| `97B5` (Crateria 18), com Morph Ball e mísseis | faixa 3 | Caverna |
+| Demais | conjunto 6, faixa 5 | Crateria |
+
+`scripts/build_game_music.py` toca as faixas com o programa de som do original e mede a repetição no próprio som: 66,555 s em
+Brinstar, 23,538 s na luta e 20,689 s na caverna. A mesma técnica, aplicada à faixa de Crateria, bate com a gravação já usada no
+porte (correlação de 0,989 entre os volumes, em trechos de 0,1 s).
+
+**Adaptações.** A caverna toca ao dobro do volume relativo do original, para ficar acima do ruído de 8 bits. A música que o original
+usa na Crateria depois que Zebes acorda (conjunto 9, faixa 5) não entrou, porque esse estado não existe no porte (B55).
+
+**Testes.** O smoke confere a faixa em cada fase da luta, na descida e na subida do elevador, e que a música das salas de gravação
+fica abaixo de `$200000`. Na primeira execução, com a
+CPU em 100% por outros programas, três dos 18 grupos passaram do limite de 400 s; na segunda, sobre a mesma ROM, os 18 passaram (o
+mais lento levou 311 s). A menor folga do quadro mais pesado foi de 7 para 6 linhas, sem quadro perdido. O som não foi ouvido em jogo nem a ROM testada num console.
+
 ## 29/12/2026 — Título, menus e pausa no estilo do original
 
 O título abria um menu de texto sobre a cena, e as outras telas eram texto branco sobre preto. Fecha o B51.

@@ -162,7 +162,8 @@ typedef struct {
     bool alarm; /* The low energy alarm is looping on Samus's channel. */
     u32 music_start; /* frame at which the music last started. */
     bool spin_silenced; /* Another sound took the spin loop's channel; the loop returns after it. */
-    bool music_looping; /* The music intro has ended and the loop body is playing. */
+    u16 music; /* MUSIC_*: the track of the room, asked for in music_start. */
+    bool music_looping; /* Its opening, if any, has ended and its body is playing. */
     u16 pal_phase;
     bool over; /* Samus died: the caller ends the game. */
     u32 frame; /* 60 Hz simulation ticks since game_init, same on NTSC and PAL. */

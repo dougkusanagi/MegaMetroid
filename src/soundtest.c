@@ -1,5 +1,6 @@
 #include "soundtest.h"
 #include "menu.h"
+#include "music.h"
 #include "resources.h"
 
 #define LIST_ROW 7 /* Each list takes a heading in the big font and, below it, the name of the sound. */
@@ -8,16 +9,8 @@
 #define HELP_ROW 22
 #define START_FRAMES 30 /* The driver takes a moment to report a new sample as playing. */
 
-typedef struct { const char *name; const u8 *body; u32 size; const u8 *opening; u32 opening_size; bool loops; } Music;
 typedef struct { const char *name; const u8 *data; u32 size; } Effect;
 
-static const Music musics[SOUND_TEST_MUSICS] = {
-    {"TÍTULO", music_title_loop, sizeof(music_title_loop), NULL, 0, TRUE},
-    {"CRATERIA", music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop),
-     music_crateria_arrival_intro, sizeof(music_crateria_arrival_intro), TRUE},
-    {"ITEM ENCONTRADO", item_fanfare, sizeof(item_fanfare), NULL, 0, FALSE},
-    {"FIM DE JOGO", death_music, sizeof(death_music), NULL, 0, FALSE}
-};
 static const Effect effects[] = {
     {"TIRO", beam_sfx, sizeof(beam_sfx)},
     {"TIRO DE GELO", ice_sfx, sizeof(ice_sfx)},
@@ -71,7 +64,7 @@ static void draw_choice(const SoundTest *t, u16 row)
     u16 line = LIST_ROW + row * LIST_ROWS;
     menu_clear(line - 1, LIST_ROWS - 1);
     menu_text_big(row ? "EFEITOS" : "MÚSICAS", 4, line, PAL0);
-    sprintf(text, "< %02u/%02u %s >", t->choice[row] + 1, row ? sound_test_effects : SOUND_TEST_MUSICS,
+    sprintf(text, "< %02u/%02u %s >", t->choice[row] + 1, row ? sound_test_effects : MUSIC_COUNT,
             row ? effects[t->choice[1]].name : musics[t->choice[0]].name);
     menu_text(text, 4, line + NAME_ROW, PAL0);
     if (t->row == row) menu_cursor(14, line * 8 + 4);
@@ -79,10 +72,9 @@ static void draw_choice(const SoundTest *t, u16 row)
 
 static void play_music(SoundTest *t)
 {
-    const Music *music = &musics[t->choice[0]];
-    if (music->opening) XGM2_playPCMEx(music->opening, music->opening_size, SOUND_PCM_CH1, 15, TRUE, FALSE);
-    else XGM2_playPCMEx(music->body, music->size, SOUND_PCM_CH1, 15, TRUE, music->loops);
-    t->wait = music->opening ? START_FRAMES : 0;
+    t->playing = t->choice[0];
+    music_play(t->playing);
+    t->wait = musics[t->playing].opening ? START_FRAMES : 0;
 }
 
 static void stop(SoundTest *t)
@@ -105,7 +97,7 @@ void sound_test_open(SoundTest *t)
 
 bool sound_test_step(SoundTest *t, u16 pressed)
 {
-    u16 count = t->row ? sound_test_effects : SOUND_TEST_MUSICS, *choice = &t->choice[t->row];
+    u16 count = t->row ? sound_test_effects : MUSIC_COUNT, *choice = &t->choice[t->row];
     menu_animate();
     if (pressed & BUTTON_START) { stop(t); return TRUE; }
     if (pressed & (BUTTON_UP | BUTTON_DOWN)) {
@@ -121,8 +113,8 @@ bool sound_test_step(SoundTest *t, u16 pressed)
         if (t->row) XGM2_playPCMEx(effects[*choice].data, effects[*choice].size, SOUND_PCM_CH2, 15, FALSE, FALSE);
         else play_music(t);
     } else if (t->wait > 1) --t->wait;
-    else if (t->wait && !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) { /* The opening is over: its music is the only one with one. */
-        XGM2_playPCMEx(music_crateria_arrival_loop, sizeof(music_crateria_arrival_loop), SOUND_PCM_CH1, 15, TRUE, TRUE);
+    else if (t->wait && !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) { /* The opening is over. */
+        music_body(t->playing);
         t->wait = 0;
     }
     return FALSE;

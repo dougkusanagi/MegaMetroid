@@ -6,6 +6,7 @@
 #include "filescreen.h"
 #include "title.h"
 #include "soundtest.h"
+#include "music.h"
 #include "death.h"
 #include "pause.h"
 #include "pause_art.h"
@@ -672,6 +673,8 @@ static u32 routes(Game *g)
     if (!savefile_read(&test_save) || test_save.station != MM_STATION_CRATERIA) failed |= 1UL << 24;
     if (test_save.energy != 50 || g->health.energy != 50) failed |= 1UL << 27;
     if (!(g->sounds & MM_SOUND_SAVE)) failed |= 1UL << 28;
+    if (g->music != MUSIC_CRATERIA || (u32)musics[MUSIC_CRATERIA].body + musics[MUSIC_CRATERIA].size > SRAM_BASE ||
+        (u32)musics[MUSIC_CRATERIA].opening + musics[MUSIC_CRATERIA].opening_size > SRAM_BASE) failed |= 1UL << 30;
     game_update(g, (MmInput){.aim_y = 1}); /* Still held. */
     if (g->player.crouching || g->animation != PLAYER_ANIM_FRONT_R) failed |= 1UL << 29;
     g->health.energy = g->health.energy_max;
@@ -685,6 +688,12 @@ static u32 routes(Game *g)
     if (g->camera.y <= 32 || g->camera.x) failed |= 1UL << 26;
     video_dump(g, 34);
     return failed;
+}
+
+/* The track of the room is on. Where the game saves it must be below the battery memory (ADR 0016). */
+static bool plays(const Game *g, u16 track)
+{
+    return g->music == track && XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK);
 }
 
 /* A ride on the elevator, to the end of its way in the next room; the scenes are the middle and the end of it. */
@@ -727,6 +736,7 @@ static int ride(Game *g, bool down, u16 to, int scene)
     if (!room_loaded(g) || g->area != (down ? MM_MAP_BRINSTAR : MM_MAP_CRATERIA)) failed |= 128;
     for (frame = 0; frame < 20; ++frame) { game_update(g, (MmInput){.aim_y = down ? 1 : -1}); SYS_doVBlankProcess(); }
     if (!g->player.grounded || g->player.crouching || g->animation != PLAYER_ANIM_FRONT_R) failed |= 256;
+    if (!plays(g, down ? MUSIC_BRINSTAR : MUSIC_CAVE)) failed |= 128; /* Up again, she has the Morph Ball and missiles. */
     if (down && (g->camera.x != 1280 || g->camera.y != 512)) failed |= 256;
     video_dump(g, scene + 1);
     game_update(g, (MmInput){.axis = 1});
@@ -1933,7 +1943,7 @@ static int sound_test_fails(void)
     static SoundTest test;
     int i, failed = 0;
     sound_test_open(&test);
-    for (i = 0; i < SOUND_TEST_MUSICS; ++i) {
+    for (i = 0; i < MUSIC_COUNT; ++i) {
         int wait;
         if (sound_test_step(&test, BUTTON_A) || test.choice[0] != i) failed = 1;
         for (wait = 0; wait < 10; ++wait) { SYS_doVBlankProcess(); sound_test_step(&test, 0); }
@@ -2687,6 +2697,7 @@ static u16 torizo_fight(Game *g)
     place(g, 100, 160);
     idle(g, 60);
     if (g->door_locks[0].state != MM_DOOR_OPEN || !mm_rect_blocked(&g->world, (MmRect){210, 162, 212, 164})) failed |= 2;
+    if (!plays(g, MUSIC_CAVE)) failed |= 8192;
     video_dump(g, 44);
     place(g, 176, 100); /* She comes down on the hand. */
     for (i = 0; i < 60 && t->state == MM_TORIZO_STATUE; ++i) idle(g, 1);
@@ -2710,6 +2721,7 @@ static u16 torizo_fight(Game *g)
     }
     if (t->state != MM_TORIZO_FIGHTING || mm_rect_blocked(&g->world, (MmRect){210, 162, 212, 164})) return failed | 32;
     video_dump(g, 47);
+    if (!plays(g, MUSIC_BOSS)) failed |= 8192;
     /* The fight: she runs around, jumps and shoots; it goes through its stages. */
     mm_smoke_sprites[0] = mm_smoke_sprites[1] = 0; mm_smoke_sprites[2] = 0xFFFF;
     out[2] = 0xFFFF;
@@ -2756,6 +2768,7 @@ static u16 torizo_fight(Game *g)
         }
         SYS_doVBlankProcess();
     }
+    if (!plays(g, MUSIC_BOSS) || !g->music_looping) failed |= 8192;
     out[1] = frame; out[5] = mm_smoke_sprites[0]; out[7] = seen;
     if ((seen & 62) != 62 || (captured & 14) != 14) failed |= 64;
     if (out[5] > 64 || crowded > TORIZO_CROWDED || out[4] > RANDOM_MISSED) failed |= 128;
@@ -2775,6 +2788,7 @@ static u16 torizo_fight(Game *g)
     if (t->state != MM_TORIZO_BEATEN || !g->drops.live || g->sealed) failed |= 256;
     video_dump(g, 54);
     idle(g, 60);
+    if (!plays(g, MUSIC_CAVE)) failed |= 8192;
     place(g, 60, 112);
     g->player.facing_left = 1;
     if (shoot_door(g, 0) < 0) failed |= 512;

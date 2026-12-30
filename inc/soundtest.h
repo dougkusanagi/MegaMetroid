@@ -2,11 +2,11 @@
 #include <genesis.h>
 
 /* A screen of the title to listen to the music and the effects of the game. */
-#define SOUND_TEST_MUSICS 4
 extern const u16 sound_test_effects; /* How many there are. */
 
 typedef struct {
     u16 row, choice[2]; /* The list in use, music or effects, and the place in each. */
+    u16 playing; /* The last music asked for. */
     u16 wait; /* Frames before the driver is asked whether the opening of the music is over; 0 when nothing follows it. */
 } SoundTest;
 

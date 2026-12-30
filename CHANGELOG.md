@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-29 21:30:00 −03:00 (America/Sao_Paulo) — As músicas de Brinstar, do chefe e da caverna
+
+**Adicionado** — Brinstar tem a sua música. A luta com o Bomb Torizo começa com a música do chefe e, no fim, volta a da caverna, que também toca no elevador depois da Morph Ball e dos mísseis. As três estão no TESTE DE SOM.
+
+**Melhorado** — A ROM pode ter até 4 MB (o limite era 2 MB). Ela tem 3 MB, com 1,2 MB livre. Os jogos salvos continuam válidos.
+
+A suíte local e os dezoito grupos do BlastEm passaram. Não foi testado num console. [Detalhes](docs/HISTORICO.md#29122026--rom-de-até-4-mb-e-as-músicas-das-salas) e [ADR 0016](docs/adr/0016-rom-de-ate-4-mb-com-o-save-por-cima.md).
+
 ## 2026-12-29 20:15:00 −03:00 (America/Sao_Paulo) — Título, menus e pausa como no original
 
 **Adicionado** — Tela DADOS DA SAMUS, com três jogos salvos. Cada um mostra a energia, os tanques e o tempo de jogo, e pode ser copiado ou apagado, com confirmação. Um save de uma versão anterior aparece em SAMUS A.
