@@ -305,7 +305,8 @@ end
         try:
             completed = subprocess.run(commands, capture_output=True, text=True, timeout=args.timeout,
                                        creationflags=flags, cwd=root/'tests/out')
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as expired:
+            (root / f'tests/out/timeout-{part}.log').write_text(f'{expired.stdout}\n{expired.stderr}')
             return part, '', f'Group {part}: no result in {args.timeout:.0f}s'
         output = completed.stdout + completed.stderr
         emulator_log.flush()
