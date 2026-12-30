@@ -2777,6 +2777,12 @@ static u16 torizo_fight(Game *g)
         if (bytes > out[8]) out[8] = bytes;
         for (i = 0; i < MM_TORIZO_SHOT_MAX; ++i) seen |= 1 << t->shots[i].kind;
         if (t->list == MM_TORIZO_JUMP) seen |= 16;
+        if (t->dripping) seen |= 64;
+        if ((t->flash & 1) && t->state == MM_TORIZO_FIGHTING) { /* White all over. */
+            seen |= 128;
+            if (smoke_color(48 + 5) != 0xEEE || smoke_color(48 + 12) != 0xEEE) failed |= 128;
+            if (frame >= 2000 && !(captured & 1)) { captured |= 1; video_dump(g, 52); }
+        } else if (smoke_color(48 + 1) == 0xEEE) failed |= 128;
         if (t->headless) seen |= 32;
         for (i = 1; i < 4; ++i) /* Once each: the orbs, the waves and the claw. */
             if (!(captured & 1 << i) && t->flying && t->shots[0].kind == i && t->shots[0].age == (i == 3 ? 4 : 14)) {
@@ -2784,7 +2790,6 @@ static u16 torizo_fight(Game *g)
                 video_dump(g, 47 + i);
             }
         if (frame == 1500) video_dump(g, 51);
-        if (frame == 2000) video_dump(g, 52);
         if ((frame & 7) == 0) { /* Both take a frame of their own. */
             count_sprites();
             if (mm_smoke_sprites[1] > 16) ++crowded;
@@ -2795,7 +2800,7 @@ static u16 torizo_fight(Game *g)
     }
     if (!plays(g, MUSIC_BOSS) || !g->music_looping) failed |= 8192;
     out[1] = frame; out[5] = mm_smoke_sprites[0]; out[7] = seen;
-    if ((seen & 62) != 62 || (captured & 14) != 14) failed |= 64;
+    if ((seen & 254) != 254 || (captured & 15) != 15) failed |= 64;
     if (out[5] > 64 || crowded > TORIZO_CROWDED || out[4] > RANDOM_MISSED) failed |= 128;
     out[9] = crowded;
     /* The end, the prizes and the door. */
@@ -2809,7 +2814,7 @@ static u16 torizo_fight(Game *g)
         idle(g, 1);
         if (t->state == MM_TORIZO_EXPLODING && t->ticks == 40) video_dump(g, 53);
     }
-    idle(g, 2);
+    idle(g, 20);
     if (t->state != MM_TORIZO_BEATEN || !g->drops.live || g->sealed) failed |= 256;
     video_dump(g, 54);
     idle(g, 60);

@@ -9,6 +9,7 @@ static const struct { unsigned char count, last[MM_EFFECT_FRAMES]; } drawings[] 
     [MM_EFFECT_SPLASH] = {9, {2, 4, 6, 9, 12, 15, 20, 25, 31}},
     [MM_EFFECT_STEP] = {4, {3, 6, 9, 12}},
     [MM_EFFECT_BUBBLES] = {8, {5, 10, 15, 20, 25, 30, 35, 40}},
+    [MM_EFFECT_DUST] = {4, {4, 8, 12, 16}},
     [MM_EFFECT_DEATH] = {6, {4, 10, 15, 20, 25, 31}},
     [MM_EFFECT_BIG_DEATH] = {1, {MM_BIG_DEATH_TICKS}}
 };

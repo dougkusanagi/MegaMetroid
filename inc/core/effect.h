@@ -10,7 +10,7 @@
 
 /* A big death draws nothing itself: it only spawns explosions. */
 enum { MM_EFFECT_NONE, MM_EFFECT_SMOKE, MM_EFFECT_EXPLOSION, MM_EFFECT_SUPER_EXPLOSION,
-       MM_EFFECT_SPLASH, MM_EFFECT_STEP, MM_EFFECT_BUBBLES, MM_EFFECT_DEATH, MM_EFFECT_BIG_DEATH };
+       MM_EFFECT_SPLASH, MM_EFFECT_STEP, MM_EFFECT_BUBBLES, MM_EFFECT_DUST, MM_EFFECT_DEATH, MM_EFFECT_BIG_DEATH };
 
 typedef struct { short kind, x, y, age, enemy, respawn; } MmEffect; /* respawn: enemy slot or -1. x, y: its centre, and the
    surface of the water for a splash; a negative age has not started; enemy: MM_ENEMY_* of a death. */
@@ -21,6 +21,6 @@ void mm_effects_init(MmEffects *pool);
 int mm_effect_add(MmEffects *pool, int kind, int x, int y, int enemy);
 /* Ages them a tick. Returns the slots of the deaths that ended, as bits 1 << slot: their data is still there. */
 int mm_effects_tick(MmEffects *pool);
-/* Drawing of its age: up to 3 for the smoke and the steps, 5 for the explosions, 7 for the bubbles and 8 for the splash. */
+/* Drawing of its age: up to 3 for the smoke, the dust (the smoke, drawn 4 px higher each time) and the steps, 5 for the explosions, 7 for the bubbles and 8 for the splash. */
 int mm_effect_frame(const MmEffect *effect);
 #endif

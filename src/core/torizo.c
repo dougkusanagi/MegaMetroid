@@ -23,6 +23,11 @@
 #define EXPLODING_TICKS 48
 #define BLINKING_TICKS (14 * 16)
 #define GONE_TICKS 64
+#define DUST_X 24
+#define DRIP_ODDS 0x8142 /* None of these bits: one tick out of 16. */
+#define DRIP_GRAVITY 0x10
+#define DRIP_SPLASH 8 /* Ticks of each of its three drawings. */
+#define BELLY_DRIPS 6
 
 /* How far it goes as a drawing shows up: waking up, and then walking. */
 static const signed char wake_x[6] = {-9, -6, -7, 5, -16, -7}, wake_y[6] = {0, -6, -6, -7, 0, 0};
@@ -58,7 +63,8 @@ void mm_torizo_init(MmTorizo *t, int present)
     t->frame = MM_TORIZO_STATUE_FRAME;
     t->patches = 0;
     t->random = 0x61;
-    t->prize_x = t->prize_y = 0;
+    t->prize_x = t->prize_y = t->prizes = t->dripping = 0;
+    for (i = 0; i < MM_TORIZO_DRIP_MAX; ++i) t->drips[i].age = 0;
     for (i = 0; i < MM_TORIZO_SHOT_MAX; ++i) t->shots[i].kind = 0;
 }
 
@@ -143,6 +149,49 @@ static int throw_shot(MmTorizo *t, int kind, int dx, int dy, int vx, int vy)
     }
     return -1;
 }
+
+static void drip(MmTorizo *t, int vx, int vy)
+{
+    int i;
+    for (i = 0; i < MM_TORIZO_DRIP_MAX; ++i) {
+        MmTorizoDrip *d = &t->drips[i];
+        if (d->age) continue;
+        d->age = 1; d->splash = 0;
+        d->x = t->x + ((t->facing_left ? -8 : 8) + (next_random(t) & 3)) * MM_UNIT;
+        d->y = t->y + ((next_random(t) & 3) - 5) * MM_UNIT;
+        d->vx = (short)(t->facing_left ? -vx : vx);
+        d->vy = (short)vy;
+        ++t->dripping;
+        return;
+    }
+}
+
+static void tick_drips(MmTorizo *t, const MmWorld *w)
+{
+    int i;
+    if (!t->dripping) return;
+    for (i = 0; i < MM_TORIZO_DRIP_MAX; ++i) {
+        MmTorizoDrip *d = &t->drips[i];
+        if (!d->age) continue;
+        ++d->age;
+        if (d->splash) {
+            if (++d->splash <= 3 * DRIP_SPLASH) continue;
+        } else {
+            d->vx = (short)(d->vx > 4 ? d->vx - 4 : d->vx < -4 ? d->vx + 4 : 0);
+            d->x += d->vx; d->y += d->vy;
+            if (open_at(w, mm_pixel(d->x), mm_pixel(d->y))) { d->vy += DRIP_GRAVITY; continue; }
+            if (d->vy > 0) {
+                d->y = ((mm_pixel(d->y) & ~7) - 3) * MM_UNIT;
+                d->splash = 1;
+                continue;
+            }
+        }
+        d->age = 0;
+        --t->dripping;
+    }
+}
+
+int mm_torizo_drip_look(const MmTorizoDrip *d) { return d->splash ? 1 + (d->splash - 1) / DRIP_SPLASH : 0; }
 
 /* What a step does as it shows up; resumed: the claw it led to has just ended. */
 static void act(MmTorizo *t, const MmWorld *w, int target, MmEffects *effects, int resumed, int *events)
@@ -238,11 +287,11 @@ static void tick_jump(MmTorizo *t, const MmWorld *w, int target, int missiles, M
     travel(t, w, t->vx >> 8, 0);
     if (!travel(t, w, mm_pixel(y) - mm_pixel(t->y), 1)) t->y = y;
     else if (t->vy > 0) {
-        int x = mm_pixel(t->x), feet = mm_pixel(t->y) + MM_TORIZO_RADIUS_Y - 4;
+        int x = mm_pixel(t->x), feet = mm_pixel(t->y) + MM_TORIZO_RADIUS_Y;
         t->vx = t->vy = 0;
         *events |= MM_TORIZO_SOUND_THUD | MM_TORIZO_SHAKES;
-        mm_effect_add(effects, MM_EFFECT_SMOKE, x - 20, feet, 0);
-        mm_effect_add(effects, MM_EFFECT_SMOKE, x + 20, feet, 0);
+        mm_effect_add(effects, MM_EFFECT_DUST, x - DUST_X, feet, 0);
+        mm_effect_add(effects, MM_EFFECT_DUST, x + DUST_X, feet, 0);
         if (t->headless) play(t, walking(t, second), 0);
         else if (missiles < 5 || ((target >> 1) + t->random) & 8) play(t, second ? MM_TORIZO_SPIT_B : MM_TORIZO_SPIT_A, 0);
         else play(t, second ? MM_TORIZO_WAVES_B : MM_TORIZO_WAVES_A, 0);
@@ -312,12 +361,18 @@ static void break_apart(MmTorizo *t)
 static void tick_fight(MmTorizo *t, const MmWorld *w, int target, int missiles, MmEffects *effects, int *events)
 {
     int still = t->flash > 0;
+    if (t->belly && !t->hold && !(next_random(t) & DRIP_ODDS)) drip(t, 0, 0x30 + (next_random(t) & 31));
     if (t->flash) --t->flash;
     if (t->hold) {
         int x = mm_pixel(t->x), y = mm_pixel(t->y);
         if (!(t->hold & 7)) burst(t, effects, x + (t->facing_left ? -10 : 10), y - (t->headless ? 34 : 10), 24, 20, events);
         if (!--t->hold) {
             t->patches |= 1 << (t->headless ? MM_TORIZO_PATCH_HEAD : MM_TORIZO_PATCH_BELLY);
+            /* A pixel a tick, up and ahead, 45 degrees give or take 11. */
+            if (!t->headless) for (x = 0; x < BELLY_DRIPS; ++x) {
+                y = ((next_random(t) & 15) - 8) * 9 / 2;
+                drip(t, 181 + y, y - 181);
+            }
             if (t->headless && t->list != MM_TORIZO_JUMP && t->list != MM_TORIZO_FALL) turn(t);
         }
         return;
@@ -335,9 +390,10 @@ static void tick_fight(MmTorizo *t, const MmWorld *w, int target, int missiles, 
 int mm_torizo_tick(MmTorizo *t, const MmWorld *w, int target, int missiles, MmEffects *effects)
 {
     int events = 0, i;
-    if (t->state <= MM_TORIZO_STATUE || t->state == MM_TORIZO_BEATEN) return 0;
+    if (t->state <= MM_TORIZO_STATUE || (t->state == MM_TORIZO_BEATEN && !t->prizes)) return 0;
     ++t->ticks;
     tick_shots(t, w, effects, &events);
+    tick_drips(t, w);
     switch (t->state) {
     case MM_TORIZO_CRUMBLING:
         if (t->ticks == WAIT_TICKS + FALL_TICKS) { events |= MM_TORIZO_STATUE_FALLS; enter(t, MM_TORIZO_EYE); }
@@ -362,15 +418,20 @@ int mm_torizo_tick(MmTorizo *t, const MmWorld *w, int target, int missiles, MmEf
         if ((t->ticks & 7) == 1) burst(t, effects, mm_pixel(t->x), mm_pixel(t->y), 48, 80, &events);
         if (t->ticks == BLINKING_TICKS) enter(t, MM_TORIZO_GONE);
         break;
-    default: /* MM_TORIZO_GONE: a prize a tick after a while, over the middle of the room. */
-        if (t->ticks > GONE_TICKS) {
-            unsigned short r = next_random(t);
-            t->prize_x = (short)(64 + (r & 127));
-            t->prize_y = (short)(96 + (r >> 8 & 63));
-            events |= MM_TORIZO_PRIZE;
-        } else if (t->ticks == GONE_TICKS) events |= MM_TORIZO_WON;
-        if (t->ticks == GONE_TICKS + MM_TORIZO_PRIZES) t->state = MM_TORIZO_BEATEN;
+    case MM_TORIZO_GONE:
+        if (t->ticks < GONE_TICKS) break;
+        events |= MM_TORIZO_WON;
+        t->prizes = MM_TORIZO_PRIZES;
+        enter(t, MM_TORIZO_BEATEN);
         break;
+    default: { /* MM_TORIZO_BEATEN: a prize a tick, over the middle of the room. */
+        unsigned short r = next_random(t);
+        t->prize_x = (short)(64 + (r & 127));
+        t->prize_y = (short)(96 + (r >> 8 & 63));
+        --t->prizes;
+        events |= MM_TORIZO_PRIZE;
+        break;
+    }
     }
     return events;
 }

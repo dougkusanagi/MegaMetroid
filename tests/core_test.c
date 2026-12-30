@@ -3205,13 +3205,37 @@ static void torizo(void)
     }
     /* The end: explosions, and then the prizes. */
     assert(mm_torizo_hurt(&t, 100) && !t.health && t.state == MM_TORIZO_EXPLODING && !mm_torizo_hurt(&t, 100) && !mm_torizo_touches(&t, &body));
-    for (i = n = before = 0; t.state != MM_TORIZO_BEATEN; ++i) {
+    for (i = n = before = 0; t.state != MM_TORIZO_BEATEN || t.prizes; ++i) {
         int events = torizo_events(&t, &effects, 130, 5, 1);
         assert(i < 500);
         if (events & MM_TORIZO_WON) ++before;
         if (events & MM_TORIZO_PRIZE) { ++n; assert(before == 1 && t.prize_x >= 64 && t.prize_x < 192 && t.prize_y >= 96 && t.prize_y < 160); }
     }
     assert(n == MM_TORIZO_PRIZES && before == 1 && !mm_torizo_shown(&t));
+    assert(!torizo_events(&t, &effects, 130, 5, 10) && t.dripping >= 0);
+    t.prizes = 1; assert(torizo_events(&t, &effects, 130, 5, 1) == MM_TORIZO_PRIZE); /* One the game had no place for. */
+    /* Its belly drips once it is open: down to the floor, a splash of 24 ticks and gone. */
+    torizo_ready(&t, &effects); assert(!t.dripping);
+    mm_torizo_hurt(&t, 451);
+    for (i = 0; !t.belly || t.hold; ++i) { assert(i < 100 && !t.dripping); mm_torizo_tick(&t, &world, 60, 5, &effects); }
+    assert(t.dripping >= 6 && t.drips[0].vx < 0 && t.drips[0].vy < 0 && mm_torizo_drip_look(&t.drips[0]) == 0);
+    for (i = 0; !t.drips[0].splash; ++i) { assert(i < 120); mm_torizo_tick(&t, &world, 60, 5, &effects); }
+    assert(mm_pixel(t.drips[0].y) == 205 && mm_torizo_drip_look(&t.drips[0]) == 1);
+    for (i = 0; i < 23; ++i) mm_torizo_tick(&t, &world, 60, 5, &effects);
+    assert(mm_torizo_drip_look(&t.drips[0]) == 3);
+    for (i = n = 0; i < 1600; ++i) {
+        int others = t.dripping;
+        mm_torizo_tick(&t, &world, 60, 5, &effects);
+        if (t.dripping > others) ++n;
+        assert(t.dripping >= 0 && t.dripping <= MM_TORIZO_DRIP_MAX);
+    }
+    assert(n > 40 && n < 160);
+    /* The dust of a landing. */
+    mm_effects_init(&effects);
+    mm_effect_add(&effects, MM_EFFECT_DUST, 50, 100, 0);
+    for (i = 0; i < 15; ++i) mm_effects_tick(&effects);
+    assert(mm_effect_frame(&effects.effects[0]) == 3);
+    mm_effects_tick(&effects); assert(!effects.live);
 }
 
 int main(void) {

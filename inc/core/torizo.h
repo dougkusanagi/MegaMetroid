@@ -20,7 +20,8 @@
 #define MM_TORIZO_SHAKE_TICKS 32
 #define MM_TORIZO_STONES 8
 #define MM_TORIZO_SHOT_MAX 12
-#define MM_TORIZO_PRIZES 8 /* 16 in the original; the port holds 8. */
+#define MM_TORIZO_PRIZES 16 /* Two rounds: the port holds 8 at a time. */
+#define MM_TORIZO_DRIP_MAX 10
 
 enum { MM_TORIZO_ABSENT, MM_TORIZO_STATUE, MM_TORIZO_CRUMBLING, MM_TORIZO_EYE, MM_TORIZO_RISING, MM_TORIZO_FIGHTING,
        MM_TORIZO_EXPLODING, MM_TORIZO_BLINKING, MM_TORIZO_GONE, MM_TORIZO_BEATEN };
@@ -30,6 +31,8 @@ enum { MM_TORIZO_SOUND_THUD = 1, MM_TORIZO_SOUND_CRY = 2, MM_TORIZO_SOUND_WAVE =
 enum { MM_TORIZO_ORB = 1, MM_TORIZO_CRESCENT, MM_TORIZO_BLOW }; /* A blow is the claw: its explosion is an effect. */
 
 typedef struct { short kind, age, vx, vy; int x, y; } MmTorizoShot; /* kind 0: free. x, y and speeds in MM_UNIT. */
+
+typedef struct { short age, splash, vx, vy; int x, y; } MmTorizoDrip; /* age 0: free. splash: ticks on the floor. */
 
 typedef struct {
     short state, ticks; /* ticks: in the state. */
@@ -45,6 +48,9 @@ typedef struct {
     unsigned short random;
     MmTorizoShot shots[MM_TORIZO_SHOT_MAX];
     short flying;
+    MmTorizoDrip drips[MM_TORIZO_DRIP_MAX]; /* From its open belly: only a drawing. */
+    short dripping;
+    short prizes; /* Left to give: the game adds one back when it has no place for it. */
     short prize_x, prize_y; /* Of MM_TORIZO_PRIZE. */
 } MmTorizo;
 
@@ -61,6 +67,8 @@ int mm_torizo_hurt(MmTorizo *t, int damage);
 /* First thing in the air that touches the box, or -1. Shots only find the orbs. */
 int mm_torizo_shot_at(const MmTorizo *t, const MmRect *box, int orbs_only);
 void mm_torizo_shot_end(MmTorizo *t, int shot);
+/* Tile of a drip, from MM_TORIZO_DRIP_TILE. */
+int mm_torizo_drip_look(const MmTorizoDrip *drip);
 /* Place of the corner of a falling piece of the statue. Returns 0 when it cannot be seen. */
 int mm_torizo_stone(const MmTorizo *t, int stone, short *x, short *y);
 /* MM_TORIZO_LOOK_* of a shot, or -1. */

@@ -5,6 +5,7 @@
 #define MM_TORIZO_TILES 480
 #define MM_TORIZO_BODY_TILES 360
 #define MM_TORIZO_RUBBLE_TILE 440 /* Eight pieces of 16x16 of the statue. */
+#define MM_TORIZO_DRIP_TILE 472 /* Falling, and three on the floor. */
 #define MM_TORIZO_FADE_STEPS 17
 #define MM_TORIZO_FREE_COLORS 4
 #define MM_TORIZO_STATUE_FRAME 0

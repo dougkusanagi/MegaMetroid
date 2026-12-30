@@ -47,6 +47,7 @@ ARGUMENTS = {0x8123: 1, 0x8110: 1, 0x813A: 1, 0x80ED: 1, 0x806B: 1, 0xB09C: 1, 0
              0xC58B: 1, 0xC5CB: 0, 0xC5E3: 1, 0xC601: 1, 0xC610: 0, 0xC618: 0, 0xC2C8: 0, 0xB271: 0, 0xB94D: 0, 0xB951: 0}
 WITH = {0xC470: STEP, 0xC4E5: STEP, 0xC3CC: STEP, 0xC618: THUD, 0xC567: NEAR, 0xC58B: BACK, 0xC610: CRY, 0xC5CB: SPIT, 0xC5E3: WAVE, 0xC601: CLAW}
 LOOKS = {'ORB': 0x8C70, 'WAVE_1': 0x8CE9, 'WAVE_2': 0x8CFF, 'WAVE_3': 0x8D1F}  # Drawings of what it throws, in bank 8D.
+DRIP = 0x70, 0x63, 0x67, 0x6A  # Tiles of what its open belly drops, falling and on the floor, in palette 5.
 SHOT_SLOTS = {3: [0, 2, 2, 10, 14] + [0] * 11, 5: SAMUS_SLOTS}  # Palettes of those drawings, in PAL2.
 
 
@@ -238,6 +239,8 @@ def build(rom):
     for k in range(8):
         sheet.extend(rubble[i] for i in (2 * k, 2 * k + 16, 2 * k + 1, 2 * k + 17))
 
+    drip_tile = len(sheet)
+    sheet.extend(np.array(SHOT_SLOTS[5], np.uint8)[art[n]] for n in DRIP)
     while len(sheet) % 16:
         sheet.append(np.zeros((8, 8), np.uint8))
     image = Image.fromarray(np.array(sheet, np.uint8).reshape(-1, 16, 8, 8).swapaxes(1, 2).reshape(-1, 128), 'P')
@@ -254,6 +257,7 @@ def build(rom):
 #define MM_TORIZO_TILES {len(sheet)}
 #define MM_TORIZO_BODY_TILES {body_tiles}
 #define MM_TORIZO_RUBBLE_TILE {rubble_tile} /* Eight pieces of 16x16 of the statue. */
+#define MM_TORIZO_DRIP_TILE {drip_tile} /* Falling, and three on the floor. */
 #define MM_TORIZO_FADE_STEPS 17
 #define MM_TORIZO_FREE_COLORS {len(FREE)}
 #define MM_TORIZO_STATUE_FRAME 0

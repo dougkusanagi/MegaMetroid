@@ -267,9 +267,17 @@ static void sync_suit_palette(Game *g)
     PAL_setPalette(PAL2, colors, DMA_QUEUE);
 }
 
+/* The Bomb Torizo turns white all over, on the ticks its flash is odd. PAL0 has the room and the status bar, so it borrows
+   the palette of the shots for them: a shot in the air sparkles too. */
+static const u16 all_white[16] = {0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE, 0xEEE};
+static bool torizo_white(const Game *g)
+{
+    return (g->torizo.flash & 1) && (g->torizo.state == MM_TORIZO_FIGHTING || g->torizo.state == MM_TORIZO_EXPLODING);
+}
+
 static void sync_shot_palette(Game *g)
 {
-    const u16 *colors = shot_colors(g);
+    const u16 *colors = torizo_white(g) ? all_white : shot_colors(g);
     if (colors == g->shot_colors) return;
     g->shot_colors = colors;
     PAL_setPalette(PAL3, colors, DMA_QUEUE);
@@ -642,6 +650,7 @@ static const EffectArt effect_art[] = {
     [MM_EFFECT_SMOKE] = {&smoke_sprite, 4, 4}, [MM_EFFECT_EXPLOSION] = {&explosion_sprite, 16, 16},
     [MM_EFFECT_SUPER_EXPLOSION] = {&super_explosion_sprite, 24, 24}, [MM_EFFECT_SPLASH] = {&splash_sprite, 16, 24},
     [MM_EFFECT_STEP] = {&step_splash_sprite, 4, 4}, [MM_EFFECT_BUBBLES] = {&bubbles_sprite, 8, 24},
+    [MM_EFFECT_DUST] = {&smoke_sprite, 4, 4},
     [MM_EFFECT_DEATH] = {&explosion_sprite, 16, 16}, [MM_EFFECT_BIG_DEATH] = {NULL, 0, 0}
 };
 
@@ -654,14 +663,17 @@ static void render_effects(Game *g)
         const MmEffect *effect = &g->effects.effects[i];
         const EffectArt *art = &effect_art[effect->kind];
         Sprite *sprite;
+        s16 frame;
         if (effect->kind == MM_EFFECT_NONE && !g->effect_sprites[i]) continue;
         sprite = passing_sprite(&g->effect_sprites[i], art->definition, art->definition && effect->age >= 0 &&
                                 on_screen(g, effect->x, effect->y), SPR_MAX_DEPTH - 3);
         if (!sprite) continue;
         if (effect->kind == MM_EFFECT_SPLASH || effect->kind == MM_EFFECT_BUBBLES)
             SPR_setPalette(sprite, PAL1);
-        SPR_setFrame(sprite, mm_effect_frame(effect));
-        SPR_setPosition(sprite, effect->x - g->camera.x - art->x, effect->y - g->camera.y - art->y);
+        frame = mm_effect_frame(effect);
+        SPR_setFrame(sprite, frame);
+        SPR_setPosition(sprite, effect->x - g->camera.x - art->x,
+                        effect->y - g->camera.y - art->y - (effect->kind == MM_EFFECT_DUST ? frame << 2 : 0));
     }
 }
 
@@ -716,7 +728,14 @@ static void render_torizo(Game *g)
         add_pieces(&list, &mm_torizo_look_pieces[mm_torizo_looks[look].first], mm_torizo_looks[look].count,
                    mm_pixel(shot->x) - g->camera.x, mm_pixel(shot->y) - g->camera.y, shot->vx > 0);
     }
-    list.base = TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, torizo_tile);
+    if (t->dripping) for (i = 0; i < MM_TORIZO_DRIP_MAX; ++i) {
+        const MmTorizoDrip *drip = &t->drips[i];
+        MmTorizoPiece piece = {-4, -4, MM_TORIZO_DRIP_TILE};
+        if (!drip->age) continue;
+        piece.tile += mm_torizo_drip_look(drip);
+        add_pieces(&list, &piece, 1, mm_pixel(drip->x) - g->camera.x, mm_pixel(drip->y) - g->camera.y, FALSE);
+    }
+    list.base = TILE_ATTR_FULL(torizo_white(g) ? PAL3 : PAL0, FALSE, FALSE, FALSE, torizo_tile);
     if (t->state <= MM_TORIZO_EYE) for (i = 0; i < MM_TORIZO_STONES; ++i) {
         MmTorizoPiece piece = {0, 0, 0x8000 | (MM_TORIZO_RUBBLE_TILE + i * 4)};
         s16 x, y;
@@ -739,10 +758,9 @@ static void render_torizo(Game *g)
                      (list.count - first) * sizeof(VDPSprite) / 2, 2);
 }
 
-/* Its colors are four entries of PAL0; the flash of a hit and the black of its end are only there, as the rest belong to
+/* Its colors are four entries of PAL0; the black of its end is only there, as the rest belong to
    the room. The door turns grey while it is locked, and blinks once it is not. */
-#define TORIZO_WHITE 0x100
-#define TORIZO_BLACK 0x101
+#define TORIZO_BLACK 0x100
 #define DOOR_COLOR 9
 #define DOOR_COLORS 3
 static void sync_torizo_colors(Game *g)
@@ -751,11 +769,11 @@ static void sync_torizo_colors(Game *g)
     const MmTorizo *t = &g->torizo;
     u16 i, look, grey;
     if (t->state == MM_TORIZO_ABSENT) return;
-    look = t->state == MM_TORIZO_BLINKING ? TORIZO_BLACK : t->flash & 1 ? TORIZO_WHITE : t->fade;
+    look = t->state == MM_TORIZO_BLINKING ? TORIZO_BLACK : t->fade;
     if (look != g->torizo_colors && t->state < MM_TORIZO_GONE) {
         g->torizo_colors = look;
         for (i = 0; i < MM_TORIZO_FREE_COLORS; ++i) {
-            body[i] = look == TORIZO_WHITE ? 0xEEE : look == TORIZO_BLACK ? 0 : mm_torizo_fade[look][i];
+            body[i] = look == TORIZO_BLACK ? 0 : mm_torizo_fade[look][i];
             PAL_setColors(mm_torizo_slots[i], &body[i], 1, DMA_QUEUE);
         }
     }
@@ -2367,7 +2385,7 @@ static void tick_torizo(Game *g)
     MmTorizo *t = &g->torizo;
     int x = mm_pixel(g->player.x), y = mm_pixel(g->player.y), events, i, hit;
     MmRect body = {x + g->player.hitbox.left, y + g->player.hitbox.top, x + g->player.hitbox.right, y + g->player.hitbox.bottom};
-    if (t->state <= MM_TORIZO_STATUE || t->state == MM_TORIZO_BEATEN) return;
+    if (t->state <= MM_TORIZO_STATUE || (t->state == MM_TORIZO_BEATEN && !t->prizes)) return;
     for (i = 0; i < MM_BEAM_COUNT; ++i) {
         MmBeam *b = &g->weapon.beams[i];
         MmRect box;
@@ -2414,7 +2432,9 @@ static void tick_torizo(Game *g)
     }
     if (events & MM_TORIZO_WON) { g->sealed = FALSE; g->unsealed = TRUE; }
     if (events & MM_TORIZO_PRIZE) {
-        int kind = mm_drop_roll(&g->drops, MM_ENEMY_TORIZO, next_random(g), &g->health, &g->weapon);
+        int kind;
+        if (g->drops.live == MM_DROP_MAX) { ++t->prizes; return; } /* It comes when one of the others goes. */
+        kind = mm_drop_roll(&g->drops, MM_ENEMY_TORIZO, next_random(g), &g->health, &g->weapon);
         if (kind != MM_DROP_NOTHING) mm_drop_spawn(&g->drops, kind, t->prize_x, t->prize_y);
     }
 }
