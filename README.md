@@ -27,7 +27,7 @@ quatro portas azuis fechadas e a nave. O céu é o da ROM original, com as cinco
 deslizam, os relâmpagos e a chuva. Os passos levantam respingos no local de pouso e nas salas 7 e 8 de Crateria. Na sala 7, a câmera só desce quando Samus passa pelo piso quebrável. Blocos de bomba fecham a passagem sob a torre, como no original.
 As portas azuis abrem com um tiro e só deixam passar depois de terminar a abertura; a porta
 de chegada fecha assim que Samus libera a passagem. Para voltar, atire de novo. A tampa usa os cinco quadros originais da
-abertura. O jogo começa em cima da nave. Na escotilha dela, **↓** salva o jogo e recarrega energia e munição; o jogo continua dali
+abertura. Num jogo novo, Samus sai de dentro da nave. Na escotilha dela, **↓** faz Samus entrar para recarregar energia e munição e salvar o jogo; o jogo continua dali
 quando você escolhe o mesmo arquivo na tela DADOS DA SAMUS. Há três jogos salvos, na memória de bateria do cartucho. Há adaptação de cores às
 quatro paletas do Mega Drive. Regeneração e capturas da ROM em `docs/BUILD.md`.
 

@@ -75,8 +75,10 @@ def cave_view(name,h,vram,colors):
         assert h[68:70]==(256,0), 'shaft visible before breaking the floor'
     if name=='map-station':
         assert h[68:70]==(0,0), 'unexpected map station camera'
-    a,ap=plane(vram,h[64],h[66],h[67],word(vram,h[72]),h[73])
-    b,bp=plane(vram,h[65],h[66],h[67],word(vram,h[72]+2),h[74])
+    # The Landing Site has a sky: one scroll value a line, but not under the status bar.
+    across=[[word(vram,h[72]+(4*max(y,HUD) if name.startswith('ship-') else 0)+2*p) for y in range(224)] for p in (0,1)]
+    a,ap=plane(vram,h[64],h[66],h[67],across[0],h[73])
+    b,bp=plane(vram,h[65],h[66],h[67],across[1],h[74])
     w,wp=plane(vram,h[75]&0xf800,32,32,0,0)
     height=(h[75]&0x7ff)*8
     a[:height],ap[:height]=w[:height],wp[:height]
@@ -99,7 +101,7 @@ def main():
     data=(OUT/f'scene-vram{suffix}.bin').read_bytes()
     caves=['shaft','moat','splash','bubbles','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue','west-maw','climb','climb-alcove','climb-floor',
            'save-room','bombway','flyway','bomb-torizo','terminator','old-brain','elevator','save-station','old-brain-pit',
-           'shaft-ride','blue-brinstar','morph-ball','watchers','faces','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top',
+           'shaft-ride','blue-brinstar','morph-ball','watchers','faces','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top','red-door','red-door-brinstar','ship-hatch','ship-start',
            'torizo-statue','torizo-crumbling','torizo-eye','torizo-awake','torizo-orbs','torizo-waves','torizo-claw',
            'torizo-belly','torizo-headless','torizo-dying','torizo-prizes','torizo-gone',
            'menu-opening-1','menu-opening-text','menu-opening-2','menu-opening-3','menu-opening-back','menu-opening-last',

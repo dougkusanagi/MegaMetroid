@@ -45,6 +45,7 @@ SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 NONE 0 NONE
 # from doors_door_r00 frames 0-4, columns 16..31, in the Landing Site PAL1 door colors.
 SPRITE door_cap "images/doors/door_cap.png" 4 8 NONE 0 NONE
 SPRITE door_cap_lock "images/doors/door_cap_lock.png" 4 8 NONE 0 NONE
+SPRITE ship_hatch "images/ship_hatch.png" 4 1 NONE 0 NONE
 SPRITE door_cap_vertical "images/doors/door_cap_vertical.png" 8 4 NONE 0 NONE
 # Enemies of the Crateria caves, from the original's frames, in the PAL1 of their rooms
 # (scripts/build_cave_art.py). The Zoomer has one strip for floors and one for walls.
@@ -129,6 +130,8 @@ WAV				bubble_2_sfx			"sound/original/bubble_2.wav"								XGM2
 WAV				spin_water_sfx			"sound/original/spin_water.wav"							XGM2
 WAV				low_energy_sfx			"sound/original/low_energy.wav"								XGM2
 WAV				elevator_sfx			"sound/original/elevator.wav"								XGM2
+WAV				hatch_open_sfx			"sound/original/hatch_open.wav"								XGM2 6650
+WAV				hatch_shut_sfx			"sound/original/hatch_shut.wav"								XGM2 6650
 WAV				save_sfx				"sound/original/save.wav"									XGM2
 WAV				death_music				"sound/original/death_music.wav"							XGM2 6650
 WAV				item_fanfare			"sound/original/item_fanfare.wav"							XGM2 6650

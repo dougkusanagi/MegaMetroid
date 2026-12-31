@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 16:50:00 -03:00 (America/Sao_Paulo) — Entrar e sair da nave
+
+**Adicionado** — Num jogo novo, Samus sai de dentro da nave, e o jogo já fica salvo. **↓** na escotilha faz Samus entrar: a nave recarrega energia e munição aos poucos, salva e a devolve ao topo, com os tempos e os sons do original.
+
+**Validação** — Suíte local e 20 grupos no BlastEm, sem quadro perdido fora da gravação. O som não foi ouvido. [Capturas](docs/screenshots/portas-e-nave/nave.webp).
+
 ## 2026-12-31 16:45:00 -03:00 (America/Sao_Paulo) — Portas vermelhas
 
 **Corrigido** — As portas que pedem mísseis agora são vermelhas e piscam a cada acerto. Depois de abertas, ficam azuis, abrem com qualquer tiro, e o save guarda isso. Os saves antigos continuam válidos, com essas portas fechadas.

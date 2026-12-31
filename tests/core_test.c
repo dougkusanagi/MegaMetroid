@@ -12,6 +12,7 @@
 #include "core/drop.h"
 #include "core/torizo.h"
 #include "core/watcher.h"
+#include "core/ship.h"
 #include "core/effect.h"
 #include "core/item.h"
 #include "core/save.h"
@@ -2951,6 +2952,34 @@ static void equipment(void)
     puts("PASS equipment: what is turned off stops working and can be turned on again");
 }
 
+/* In and out of the ship: the ticks of each part, what the game is asked for and the hatch, that ends as it began. */
+static void ship(void)
+{
+    MmShip s;
+    int ticks = 0, opens = 0, shuts = 0, refills = 0, saves = 0, deepest = 0, last = 0, events;
+    mm_ship_init(&s);
+    assert(!mm_ship_tick(&s, 0) && !mm_ship_hatch(&s));
+    mm_ship_board(&s);
+    for (; s.state != MM_SHIP_IDLE; ++ticks) {
+        int hatch;
+        assert(ticks < 1000);
+        events = mm_ship_tick(&s, refills == 10);
+        opens += !!(events & MM_SHIP_EVENT_OPENS); shuts += !!(events & MM_SHIP_EVENT_SHUTS); refills += !!(events & MM_SHIP_EVENT_REFILL);
+        if (events & MM_SHIP_EVENT_SAVE) { ++saves; assert(s.sink == MM_SHIP_DEPTH && refills == 10); }
+        if (s.sink > deepest) deepest = s.sink;
+        hatch = mm_ship_hatch(&s);
+        assert(hatch - last <= 1 && last - hatch <= 2 && hatch >= 0 && hatch < MM_SHIP_HATCH_FRAMES);
+        if (s.sink > 0 && s.sink < MM_SHIP_DEPTH) assert(hatch == MM_SHIP_HATCH_FRAMES - 1);
+        last = hatch;
+    }
+    assert(ticks == 4 * MM_SHIP_HATCH_TICKS + 2 * 24 + 11 && opens == 2 && shuts == 2 && saves == 1 && deepest == MM_SHIP_DEPTH && !s.sink && !last);
+    mm_ship_arrive(&s);
+    assert(s.sink == MM_SHIP_DEPTH);
+    for (ticks = saves = 0; s.state != MM_SHIP_IDLE; ++ticks) saves += !!(mm_ship_tick(&s, 1) & MM_SHIP_EVENT_SAVE);
+    assert(ticks == 2 * MM_SHIP_HATCH_TICKS + 48 && saves == 1);
+    puts("PASS ship: boards, refills, saves and leaves with the times of the original");
+}
+
 static void saves(void)
 {
     static MmSave save, back;
@@ -3306,6 +3335,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); torizo(); watchers(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); torizo(); watchers(); ship(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -13,6 +13,7 @@ Impressões de playtest do usuário também entram aqui.
 | B52 | baixa | Na Crateria 11 faltam os dez insetos decorativos, o estado depois que Zebes acorda (outras cores e onze Piratas do Espaço), a fuga e as portas cinza e amarela | B | Estados `96D1`, `96EB` e `9705` da ROM original |
 | B53 | baixa | A cápsula da Crateria 12 grava, mostra Samus de frente e toca o som, mas não tem a animação de luz do original | B | Sala `93D5` |
 | B57 | baixa | A luz do olho da Brinstar 1 clareia Samus por inteiro e não clareia os rostos nem os tiros; num pulo, o fundo dentro dela desloca alguns pixels. Falta também o estado de Brinstar depois que Zebes acorda, sem o olho e com inimigos | C | Objetos `EA7F` e `E6BF` da ROM original; `HISTORICO.md`, 31/12/2026 |
+| B61 | baixa | Na nave faltam a descida no começo do jogo, a pergunta antes de salvar, as luzes piscando e o leve balanço | B | Funções `A2:A80C` a `A2:ABC7` da ROM original |
 | B62 | baixa | O míssil que acerta a porta vermelha sem abri-la não tem o som do original (biblioteca 3, número 9) | B | Objeto `84:C88A` da ROM original |
 | B63 | média | Sobram cerca de 580 KB na ROM. Cada região nova com música em PCM gasta perto de 550 KB: antes de Norfair é preciso passar a música para FM ou outro formato menor, ou usar um cartucho maior | B | `HISTORICO.md`, 31/12/2026 |
 | B58 | baixa | Bomb Torizo: em poucos quadros uma linha passa de 16 sprites e um membro perde linhas; faltam os pingos soltos no começo de alguns ataques. Falta comparar a luta em jogo com o original | B | `HISTORICO.md`, 29/12/2026, e ADR 0013 |
@@ -24,7 +25,7 @@ Impressões de playtest do usuário também entram aqui.
 | B23 | baixa | As cores da Yapping Maw na `92B3` são aproximadas (a PAL1 não tem entradas livres) | 5.2 | Disassembly público, ADR 0004 |
 | B26 | baixa | Os tons intermediários do céu do Landing Site são misturas de dois pontos, um pouco mais azuis que o original, e nos relâmpagos as faixas escuras acendem pela metade | B | Precisão de cor do VDP |
 | B36 | baixa | O comportamento do Mellow, do Rio, do Sciser e do Kihunter vem do código do original, mas ainda não foi comparado em jogo com ele | B | Disassembly público |
-| B43 | baixa | Pouca folga no quadro mais pesado de teste: pulos e tiros entre os Zoomers no fundo da Crateria 4 terminam a 4 linhas do limite, sem perder quadro. Na simulação aleatória, duas das quatro partidas perdem um quadro cada | B | `PROFILE_11_LEFT_MIN` do smoke |
+| B43 | baixa | Pouca folga no quadro mais pesado de teste: pulos e tiros entre os Zoomers no fundo da Crateria 4 terminam a 3 linhas do limite, sem perder quadro. Na simulação aleatória, duas das quatro partidas perdem um quadro cada | B | `PROFILE_11_LEFT_MIN` do smoke |
 | B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar | B | ADR 0010 |
 | B59 | baixa | Na pausa falta a caixa RESERVA (os tanques de reserva não existem no porte). O botão TIRA/LIGA e a linha com o nome do item são do porte | B | `HISTORICO.md`, 29/12/2026 |
 | B60 | baixa | O fluxo padrão passou sob carga, inclusive nas capturas. Com `--gdb` explícito, ainda falta isolar o erro intermitente `Invalid hex digit 111` na conexão sob saturação da CPU. | B | `HISTORICO.md`, 31/12/2026 |

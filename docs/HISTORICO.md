@@ -4,6 +4,21 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Entrar e sair da nave (B61)
+
+**Origem.** Funções `A942` a `ABA5` do banco `A2`, pelo disassembly público. A escotilha leva 144 quadros para abrir ou fechar. Samus
+desce 48 px a 2 px por quadro. Dentro, a nave repõe 2 unidades por quadro de energia e de cada munição, grava, e Samus
+sobe. Num jogo novo ela sobe a 1 px por quadro, e o jogo grava sem aviso quando a escotilha fecha.
+
+**Porte.** `src/core/ship.c` tem os tempos. A nave faz parte do plano A: durante a cena, as células em volta da escotilha ganham prioridade e
+cobrem Samus. A escotilha é um sprite de 32×8 com o que cada um dos dez desenhos acrescenta, na PAL0. CONTINUAR também começa com Samus de frente.
+
+**Diferenças.** O original pergunta se o jogador quer salvar; o porte salva sempre. Falta a descida da nave no começo do jogo, e ela não
+flutua parada. As luzes da nave não piscam. O vermelho escuro da escotilha é o mais próximo da PAL0.
+
+**Validação.** Núcleo e 20 grupos no BlastEm. Entrar com 60 de energia e sem mísseis leva 645 quadros; o jogo novo, 336. Nenhum quadro perdido,
+fora a gravação na SRAM, com a imagem parada. No quadro mais pesado do jogo (Crateria 4) a folga foi de 4 para 3 linhas. O som não foi ouvido. [Capturas](screenshots/portas-e-nave/nave.webp).
+
 ## 31/12/2026 — Portas vermelhas (B62)
 
 **Causa.** O desenho da porta era sempre o azul, e nada guardava que ela tinha sido aberta.

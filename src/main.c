@@ -21,7 +21,7 @@ int main(bool hardReset)
             } while ((choice = file_screen(&save)) != FILE_PLAY);
         }
         go_on = savefile_read(&save); /* The game chosen; without a save, a new one. */
-        if (!(go_on ? game_continue(&game, &save) : game_init(&game, ROOM_CRATERIA_1))) {
+        if (!(go_on ? game_continue(&game, &save) : game_new(&game))) {
             VDP_drawText("NAO FOI POSSIVEL ABRIR A SALA", 1, 1);
             while (1) SYS_doVBlankProcess();
         }

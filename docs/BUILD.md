@@ -233,7 +233,7 @@ A Crateria 2 (`93AA`) vem da ROM original ([ADR 0005](adr/0005-salas-lidas-da-ro
 `python scripts/build_original_rooms.py` gera a arte e a camada de colisão do mapa (`--check` roda em `scripts/test.ps1`).
 Para outra sala, acrescente o endereço em `ROOMS` do extrator e a paleta em `ROOMS` do gerador.
 
-Os rostos de pedra e o olho de Brinstar vêm de `python scripts/build_watchers.py`, a partir dos desenhos lidos por
+A escotilha da nave vem de `python scripts/build_ship_hatch.py`. Os rostos de pedra e o olho de Brinstar vêm de `python scripts/build_watchers.py`, a partir dos desenhos lidos por
 `extract_original_art.py`. Com `--check`, ele só confere os arquivos.
 
 O Bomb Torizo da Crateria 15 vem de `python scripts/build_torizo.py`, que lê a ROM original e gera a folha de tiles e

@@ -42,6 +42,7 @@ static void place(Game *g, int x, int y)
 
 /* Read by scripts/smoke_test.py through BlastEm's GDB protocol: 0 running, 1 pass, 2 fail. */
 volatile u16 mm_smoke_result;
+volatile u16 mm_smoke_doors, mm_smoke_ship[5]; /* Failures of the red doors and the ship; frames in it, of a new game and missed. */
 /* Groups of checks to run, written by the GDB runner at mm_smoke_begin so independent groups run in
    parallel emulators. Each group starts from a fresh game_init; 0 runs every group in sequence. */
 enum {
@@ -2231,7 +2232,7 @@ static int upgrades(Game *g)
 {
     MmEnemy *e;
     int frame, failed = 0, y, top, blast = 0;
-    if (!game_change_room(g, ROOM_CRATERIA_1, room_crateria_1.player_initial_pos, -1)) return 1;
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){256, 1176}, -1)) return 1; /* Off the hatch, that takes her in. */
     e = only_enemy(g, MM_ENEMY_RIPPER);
     g->progress.abilities |= 1 << MM_ITEM_MORPH_BALL;
     mm_progress_apply(&g->progress, &g->player, &g->weapon);
@@ -2523,7 +2524,9 @@ static int saving(Game *g)
     g->weapon.missiles_max = 10; g->weapon.missiles = 3;
     g->progress.abilities |= MM_CRATERIA_MAP;
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
-    if (g->health.energy != 199 || g->weapon.missiles != 10 || !g->item_message || !(g->sounds & MM_SOUND_ENERGY)) failed = 1;
+    for (i = 0; i < 900 && g->ship.state != MM_SHIP_IDLE && !g->item_message; ++i) idle(g, 1);
+    if (g->health.energy != 199 || g->weapon.missiles != 10 || !g->item_message || !(g->sounds & MM_SOUND_SAVE)) failed = 1;
+    for (; i < 900 && g->ship.state != MM_SHIP_IDLE; ++i) idle(g, 1);
     if (!savefile_read(&test_save) || test_save.energy_max != 199 || test_save.missiles_max != 10 || test_save.station != MM_STATION_SHIP ||
         test_save.progress.collected != before.collected || test_save.progress.abilities != (before.abilities | MM_CRATERIA_MAP)) failed = 1;
     g->progress = before;
@@ -2536,6 +2539,101 @@ static int saving(Game *g)
     if (!savefile_read(&test_save) || test_save.energy_max != 199) failed = 1;
     mm_health_init(&g->health);
     idle(g, 20);
+    return failed;
+}
+
+static u16 plane_a_tile(u16 x, u16 y);
+static bool door_colors(u16 entry, const u16 *want)
+{
+    return (PAL_getColor(entry) & 0xEEE) == want[0] && (PAL_getColor(entry + 1) & 0xEEE) == want[1] && (PAL_getColor(entry + 2) & 0xEEE) == want[2];
+}
+
+/* The red doors: five missiles, and blue from then on, in the save too. Then the ship, in and out, and the start of a new game. */
+static u16 doors_and_ship(Game *g)
+{
+    static const u16 red[3] = {0x20A, 0x82C, 0xEAE};
+    static MmProgress before; before = g->progress;
+    const u16 *blue;
+    u16 failed = 0, i, shots, missed = 0, was, saves = 0;
+    g->progress.doors = 0;
+    if (!game_change_room(g, ROOM_CRATERIA_14, (Vect2D_s16){700, 112}, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    blue = &g->room->palette_bg->data[9];
+    if (!door_colors(25, red)) failed |= 2;
+    idle(g, 20);
+    g->player.facing_left = FALSE;
+    video_dump(g, 72);
+    game_update(g, (MmInput){.shoot_pressed = 1}); /* The beam does nothing to it. */
+    idle(g, 30);
+    if (g->door_locks[1].hits || g->door_locks[1].flash) failed |= 4;
+    g->weapon.missiles = g->weapon.missiles_max = 10;
+    g->weapon.selected = MM_WEAPON_MISSILE;
+    for (i = shots = 0; i < 300 && g->door_locks[1].state == MM_DOOR_CLOSED; ++i) {
+        game_update(g, (MmInput){.shoot_pressed = i % 40 == 0});
+        SYS_doVBlankProcess();
+        if (g->door_locks[1].flash == 20) { SYS_doVBlankProcess(); shots += door_colors(25, blue); }
+    }
+    if (g->weapon.missiles != 5 || shots != 4 || g->progress.doors != 1) failed |= 8;
+    place(g, 40, 112); /* The blue door of the other end keeps its color. */
+    for (i = 0; i < 90; ++i) { game_update(g, (MmInput){0}); SYS_doVBlankProcess(); }
+    if (g->camera.x < 100 && !door_colors(25, blue)) failed |= 16;
+    if (!game_change_room(g, ROOM_CRATERIA_14, (Vect2D_s16){700, 112}, -1)) return 1;
+    for (i = 0; i < g->enemies.count; ++i) g->enemies.enemies[i].active = 0;
+    idle(g, 20);
+    g->player.facing_left = FALSE;
+    g->weapon.selected = MM_WEAPON_BEAM;
+    if (g->locked || !door_colors(25, blue) || shoot_door(g, 1) < 0) failed |= 32;
+    if (!game_change_room(g, ROOM_BRINSTAR_2, (Vect2D_s16){108, 78}, -1)) return 1;
+    idle(g, 20);
+    if (!door_colors(22, red) || !door_colors(25, &g->room->palette_bg->data[9])) failed |= 64;
+    video_dump(g, 73);
+    g->progress = before;
+    /* In the ship: no control, all refilled, saved, and back where she was. */
+    if (!game_change_room(g, ROOM_CRATERIA_1, (Vect2D_s16){1133, 1064}, -1)) return 1;
+    idle(g, 30);
+    g->health.energy = 60; g->weapon.missiles = 0;
+    game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
+    SYS_doVBlankProcess();
+    for (i = 0; i < 900 && g->ship.state != MM_SHIP_IDLE; ++i) {
+        u32 start;
+        if (g->ship.state == MM_SHIP_LOWERING && g->ship.sink == 24) video_dump(g, 74);
+        was = g->ship.state;
+        start = vtimer;
+        game_update(g, (MmInput){.axis = 1});
+        if (vtimer != start) { /* Writing the battery memory takes more than a frame; the picture stands still then. */
+            if (g->item_message_ticks == 180 || (was != g->ship.state && g->ship.state == MM_SHIP_IDLE)) ++saves;
+            else { ++missed; mm_smoke_ship[3] = was << 8 | g->ship.ticks; }
+        }
+        SYS_doVBlankProcess();
+        if (g->ship.state == MM_SHIP_INSIDE && g->sprite->visibility) failed |= 128;
+    }
+    mm_smoke_ship[0] = i;
+    if (i < 600 || i > 700 || g->health.energy != g->health.energy_max || g->weapon.missiles != g->weapon.missiles_max || g->hatch_sprite ||
+        !savefile_read(&test_save) || test_save.station != MM_STATION_SHIP || mm_pixel(g->player.x) != 1133 || mm_pixel(g->player.y) != 1064) failed |= 256;
+    if (plane_a_tile(1152 / 8, 1120 / 8) & TILE_ATTR_PRIORITY_MASK) failed |= 512;
+    idle(g, 3);
+    game_update(g, (MmInput){.axis = 1});
+    if (!g->player.vx) failed |= 1024;
+    /* A new game starts inside. */
+    game_close(g);
+    if (!game_new(g)) return failed | 2048;
+    if (g->sprite->visibility) failed |= 128;
+    for (i = 0; i < 500 && g->ship.state != MM_SHIP_IDLE; ++i) {
+        u32 start;
+        if (g->ship.state == MM_SHIP_RAISING && g->ship.sink == 20) video_dump(g, 75);
+        was = g->ship.state;
+        start = vtimer;
+        game_update(g, (MmInput){.axis = 1});
+        if (vtimer != start) { /* Writing the battery memory takes more than a frame; the picture stands still then. */
+            if (g->item_message_ticks == 180 || (was != g->ship.state && g->ship.state == MM_SHIP_IDLE)) ++saves;
+            else { ++missed; mm_smoke_ship[3] = was << 8 | g->ship.ticks; }
+        }
+        SYS_doVBlankProcess();
+    }
+    mm_smoke_ship[1] = i;
+    mm_smoke_ship[2] = missed;
+    mm_smoke_ship[4] = saves;
+    if (i != 336 || missed || !savefile_read(&test_save) || test_save.missiles_max || g->item_message) failed |= 4096;
     return failed;
 }
 
@@ -3422,6 +3520,8 @@ int main(bool hardReset)
         if (!game_init(&g, ROOM_CRATERIA_1)) mm_smoke_world_failure |= 4096;
         mm_smoke_brinstar = brinstar(&g);
         if (mm_smoke_brinstar) mm_smoke_world_failure |= 4096;
+        mm_smoke_doors = doors_and_ship(&g);
+        if (mm_smoke_doors) mm_smoke_world_failure |= 4096;
     }
     if (part(MM_SMOKE_TORIZO)) {
         game_close(&g);

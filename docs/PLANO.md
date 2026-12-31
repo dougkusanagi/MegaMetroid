@@ -6,6 +6,8 @@ continuar. O registro detalhado de cada etapa (medições, custos, validações)
 
 Última revisão: 2026-12-31.
 
+Concluído em 31/12 — Samus entra na nave para salvar e sai dela no jogo novo (B61, em parte).
+
 Concluído em 31/12 — As portas vermelhas têm a cor do original e ficam azuis depois de abertas (ADR 0018).
 
 Concluído em 31/12 — A luz do olho de Brinstar é a própria sala iluminada, pronta na ROM (B57).

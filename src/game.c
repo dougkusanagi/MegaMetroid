@@ -41,7 +41,7 @@ static bool occlusion_holes; /* Whether any of them is broken: a room may have d
 /* Window text while Samus is at an open door whose room is not built yet. */
 #define DOOR_NOT_BUILT_TEXT "SALA AINDA EM CONSTRUCAO"
 
-/* The ship and the save station save for whoever stands there and presses down; the ship refills her too. The original boards it instead. */
+/* Down at the ship takes her in: it refills her and saves. The save station only saves, with her standing there. */
 #define SAVED_TEXT "JOGO SALVO"
 #define NOT_SAVED_TEXT "NAO FOI POSSIVEL SALVAR"
 typedef struct { u16 room; s16 x, y, reach; } Station; /* x: its centre; y: Samus's top, standing there. */
@@ -269,7 +269,7 @@ static u16 lit_color(u16 color, u16 red, u16 green)
 static void sync_suit_palette(Game *g)
 {
     static u16 lit[16], light; /* Until the VBlank; what it was built with. */
-    int green, red = mm_eye_light(&g->eye, &green);
+    int green = 0, red = g->eye.state != MM_EYE_WAITING ? mm_eye_light(&g->eye, &green) : 0;
     u16 i, now = green << 4 | red;
     if (++g->screw_step >= 3) g->screw_step = 0;
     const u16 *colors = suit_colors(g);
@@ -834,11 +834,11 @@ static const u16 *lock_look(const Game *g)
     return &g->room->palette_bg->data[DOOR_COLOR];
 }
 
-static void sync_lock_colors(Game *g)
+static NO_INLINE void sync_lock_colors(Game *g)
 {
     static u16 colors[DOOR_COLORS]; /* Until the VBlank. */
     const u16 *look;
-    if (!g->locked || !g->lock_shown || PAL_isDoingFade() || (look = lock_look(g)) == g->lock_shown) return;
+    if (!g->lock_shown || PAL_isDoingFade() || (look = lock_look(g)) == g->lock_shown) return;
     g->lock_shown = look;
     memcpy(colors, look, sizeof colors);
     PAL_setColors(lock_entry(g), colors, DOOR_COLORS, DMA_QUEUE);
@@ -959,7 +959,7 @@ static void light_room(const Game *g, u16 red, u16 green)
     PAL_setColors(16 + LIT_FIRST, colors, LIT_COUNT, DMA_QUEUE);
 }
 
-static void render_eye(Game *g, bool *added)
+static NO_INLINE void render_eye(Game *g, bool *added)
 {
     const MmEye *eye = &g->eye;
     s16 x = eye->x - g->camera.x, y = eye->y - g->camera.y;
@@ -989,6 +989,19 @@ static void render_eye(Game *g, bool *added)
     SPR_setFrame(g->eye_beam, beam_shown);
     SPR_setVRAMTileIndex(g->eye_beam, beam_tile + beam_place * BEAM_TILES);
     SPR_setPosition(g->eye_beam, x - BEAM_X, y - BEAM_Y);
+}
+
+/* The hatch of the ship, in front of her. */
+#define HATCH_X 1137
+#define HATCH_Y 1102
+static NO_INLINE void render_hatch(Game *g)
+{
+    u16 drawing = mm_ship_hatch(&g->ship);
+    Sprite *sprite = passing_sprite(&g->hatch_sprite, &ship_hatch, drawing != 0, SPR_MAX_DEPTH - 2); /* Shut, it is the ship's own. */
+    if (!sprite) return;
+    SPR_setPalette(sprite, PAL0);
+    SPR_setFrame(sprite, drawing);
+    SPR_setPosition(sprite, HATCH_X - g->camera.x, HATCH_Y - g->camera.y);
 }
 
 static void render_watchers(Game *g, bool *added)
@@ -1368,14 +1381,14 @@ static void render(Game *g)
     sync_shot_palette(g);
     sync_suit_palette(g);
     /* Once she has control again, Samus blinks for as long as nothing can hurt her. */
-    SPR_setVisibility(g->sprite, g->health.invulnerable > 0 && !g->health.stun && (g->health.invulnerable & 1) ?
+    SPR_setVisibility(g->sprite, g->ship.sink == MM_SHIP_DEPTH || (g->health.invulnerable > 0 && !g->health.stun && (g->health.invulnerable & 1)) ?
                                  HIDDEN : VISIBLE);
     new_line = g->foreground->lastXT != g->camera.x >> 4 || g->foreground->lastYT != g->camera.y >> 4;
     MAP_scrollTo(g->foreground, g->camera.x, g->camera.y);
     if (g->room->water) render_water(g);
     else if (g->room->sky) render_sky(g);
     else render_cave(g, shake);
-    SPR_setPosition(g->sprite, x - g->camera.x - SAMUS_DRAW_X, y - g->camera.y - SAMUS_DRAW_Y);
+    SPR_setPosition(g->sprite, x - g->camera.x - SAMUS_DRAW_X, y + g->ship.sink - g->camera.y - SAMUS_DRAW_Y);
     if (animation != g->animation) {
         if (g->animation != 0xFFFF && walk_row(animation) && walk_row(g->animation))
             SPR_setAnimAndFrame(g->sprite, animation, g->sprite->frameInd);
@@ -1545,6 +1558,7 @@ static void render(Game *g)
     }
     render_platform(g);
     render_watchers(g, &added);
+    if (g->ship.state != MM_SHIP_IDLE || g->hatch_sprite) render_hatch(g);
     render_drops(g);
     render_effects(g);
     for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
@@ -1606,7 +1620,7 @@ static void render(Game *g)
         draw_hud(g, FALSE);
         draw_map(g, FALSE);
     }
-    sync_lock_colors(g);
+    if (g->locked) sync_lock_colors(g);
     SPR_update();
     if (stormy(g->room)) render_rain(g);
     if (torizo_room(g)) {
@@ -1699,6 +1713,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
         if (taken) { memset(g->broken_blocks, 1, room->block_count); occlusion_holes = TRUE; }
     }
     init_watchers(g);
+    mm_ship_init(&g->ship);
     g->sealed = g->unsealed = FALSE;
     g->torizo_colors = g->door_colors = 0; /* The palette of the room starts with them. */
     g->world.broken = g->broken_blocks;
@@ -1979,7 +1994,8 @@ static void release_room_sprites(Game *g)
         g->eye_sprites[i] = NULL;
     }
     if (g->eye_beam) SPR_releaseSprite(g->eye_beam);
-    g->eye_beam = NULL;
+    if (g->hatch_sprite) SPR_releaseSprite(g->hatch_sprite);
+    g->eye_beam = g->hatch_sprite = NULL;
     for (i = 0; i < MM_ENEMY_MAX; ++i) {
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
@@ -2062,7 +2078,7 @@ static bool create_room_sprites(Game *g)
     memset(g->face_sprites, 0, sizeof g->face_sprites);
     memset(g->glow_sprites, 0, sizeof g->glow_sprites);
     memset(g->eye_sprites, 0, sizeof g->eye_sprites);
-    g->eye_beam = NULL;
+    g->eye_beam = g->hatch_sprite = NULL;
     for (i = 0; i < MM_DROP_MAX; ++i) g->drop_sprites[i] = NULL;
     for (i = 0; i < MM_EFFECT_MAX; ++i) g->effect_sprites[i] = NULL;
     return complete;
@@ -2090,7 +2106,37 @@ static void start_music(Game *g)
     g->music_start = g->frame;
 }
 
-static bool start(Game *g, u16 room_index, const MmSave *save)
+/* Samus goes down behind the ship, that is part of the room's plane: the cells around the hatch take priority over the sprites. */
+static void ship_in_front(bool front)
+{
+    vu32 *control = (vu32 *)VDP_CTRL_PORT;
+    vu16 *data = (vu16 *)VDP_DATA_PORT;
+    u16 x, y, wide = VDP_getPlaneWidth() - 1, tall = VDP_getPlaneHeight() - 1;
+    SYS_disableInts();
+    VDP_setAutoInc(2);
+    for (y = 1104 / 8; y < 1168 / 8; ++y) for (x = 1128 / 8; x < 1184 / 8; ++x) {
+        u16 at = VDP_getBGAAddress() + (((y & tall) * (wide + 1) + (x & wide)) << 1), cell;
+        *control = VDP_READ_VRAM_ADDR((u32)at);
+        cell = *data & ~TILE_ATTR_PRIORITY_MASK;
+        *control = VDP_WRITE_VRAM_ADDR((u32)at);
+        *data = front ? cell | TILE_ATTR_PRIORITY_MASK : cell;
+    }
+    SYS_enableInts();
+}
+
+/* Samus still, on the hatch. */
+static void stand_on_ship(Game *g)
+{
+    bool facing_left = g->player.facing_left;
+    mm_samus_init(&g->player, stations[MM_STATION_SHIP].x - 20, stations[MM_STATION_SHIP].y);
+    mm_progress_apply(&g->progress, &g->player, &g->weapon);
+    g->player.grounded = 1;
+    g->player.facing_left = facing_left;
+    g->front = TRUE;
+}
+
+/* land: a new game, with Samus still in the ship. */
+static bool start(Game *g, u16 room_index, const MmSave *save, bool land)
 {
     int i, x, y;
     bool doors_ready, maps_ready;
@@ -2209,14 +2255,19 @@ static bool start(Game *g, u16 room_index, const MmSave *save)
     VDP_setTextPlane(WINDOW);
 #endif
     start_music(g);
+    if (land) { stand_on_ship(g); mm_ship_arrive(&g->ship); }
+    else if (save) g->front = TRUE;
     render(g);
     SYS_doVBlankProcess();
+    if (land) ship_in_front(TRUE);
     return TRUE;
 }
 
-bool game_init(Game *g, u16 room_index) { return start(g, room_index, NULL); }
+bool game_init(Game *g, u16 room_index) { return start(g, room_index, NULL, FALSE); }
 
-bool game_continue(Game *g, const MmSave *save) { return start(g, stations[save->station].room, save); }
+bool game_new(Game *g) { return start(g, stations[MM_STATION_SHIP].room, NULL, TRUE); }
+
+bool game_continue(Game *g, const MmSave *save) { return start(g, stations[save->station].room, save, FALSE); }
 
 void game_pause(Game *g)
 {
@@ -2685,14 +2736,10 @@ static void tick_torizo(Game *g)
     }
 }
 
-static void save_game(Game *g, int station)
+static void save_game(Game *g, int station, bool quiet)
 {
     static MmSave save; /* Too large for the stack. */
-    if (station == MM_STATION_SHIP) { /* The capsules only save, as in the original. */
-        g->health.energy = g->health.energy_max;
-        g->weapon.missiles = g->weapon.missiles_max;
-        g->weapon.supers = g->weapon.supers_max;
-    }
+    bool saved;
     save.progress = g->progress;
     save.energy = g->health.energy;
     save.missiles = g->weapon.missiles;
@@ -2703,10 +2750,31 @@ static void save_game(Game *g, int station)
     save.station = station;
     save.seconds = g->seconds + g->frame / 60;
     memcpy(save.explored, g->explored, sizeof save.explored);
-    g->item_message = savefile_write(&save) ? SAVED_TEXT : NOT_SAVED_TEXT;
+    saved = savefile_write(&save);
+    g->front = TRUE;
+    if (saved && quiet) return;
+    g->item_message = saved ? SAVED_TEXT : NOT_SAVED_TEXT;
     g->item_message_ticks = ITEM_MESSAGE_TICKS;
-    g->sounds |= station == MM_STATION_SHIP ? MM_SOUND_ENERGY : MM_SOUND_SAVE;
-    g->front = station > MM_STATION_SHIP;
+    g->sounds |= MM_SOUND_SAVE;
+}
+
+/* A tick of Samus getting in or out of the ship: she has no control and nothing else moves. */
+static NO_INLINE void tick_ship(Game *g)
+{
+    MmHealth *health = &g->health;
+    MmWeapon *weapon = &g->weapon;
+    bool arriving = g->ship.arriving, full = health->energy >= health->energy_max && weapon->missiles >= weapon->missiles_max &&
+        weapon->supers >= weapon->supers_max;
+    int events = mm_ship_tick(&g->ship, full);
+    if (events & MM_SHIP_EVENT_REFILL) {
+        health->energy = min(health->energy + MM_SHIP_REFILL, health->energy_max);
+        weapon->missiles = min(weapon->missiles + MM_SHIP_REFILL, weapon->missiles_max);
+        weapon->supers = min(weapon->supers + MM_SHIP_REFILL, weapon->supers_max);
+    }
+    if (events & MM_SHIP_EVENT_OPENS) XGM2_playPCMEx(hatch_open_sfx, sizeof(hatch_open_sfx), SOUND_PCM_CH3, 13, TRUE, FALSE);
+    if (events & MM_SHIP_EVENT_SHUTS) XGM2_playPCMEx(hatch_shut_sfx, sizeof(hatch_shut_sfx), SOUND_PCM_CH3, 13, TRUE, FALSE);
+    if (events & MM_SHIP_EVENT_SAVE) save_game(g, MM_STATION_SHIP, arriving); /* A new game is saved without a word, as in the original. */
+    if (g->ship.state == MM_SHIP_IDLE) ship_in_front(FALSE);
 }
 
 /* Samus touching an item takes it: its sprite goes, its name shows and its effect is immediate. */
@@ -2926,6 +2994,12 @@ void game_update(Game *g, MmInput input)
             input.down_pressed = input.up_pressed = 0;
             continue;
         }
+        if (g->ship.state != MM_SHIP_IDLE) {
+            tick_effects(g);
+            tick_ship(g);
+            play_sounds(g, pose_before, was_submerged);
+            continue;
+        }
         if (input.axis || input.aim_diagonal || input.jump_pressed || input.shoot_pressed || input.up_pressed ||
             input.down_pressed || g->health.stun) g->front = FALSE;
         station = input.down_pressed && !g->player.crouching ? station_near(g) : -1;
@@ -3006,7 +3080,13 @@ void game_update(Game *g, MmInput input)
             }
             collect_items(g, body);
         }
-        if (station >= 0 && !g->health.dead) save_game(g, station);
+        if (station == MM_STATION_SHIP && !g->health.dead) {
+            stand_on_ship(g);
+            mm_weapon_clear_shots(&g->weapon);
+            mm_bombs_init(&g->bombs);
+            mm_ship_board(&g->ship);
+            ship_in_front(TRUE);
+        } else if (station >= 0 && !g->health.dead) save_game(g, station, FALSE);
         door_shots(g);
         play_sounds(g, pose_before, was_submerged);
         /* Presses count once, even when a PAL frame runs two ticks. */

@@ -10,6 +10,7 @@
 #include "core/enemy.h"
 #include "core/torizo.h"
 #include "core/watcher.h"
+#include "core/ship.h"
 #include "core/item.h"
 #include "core/bomb.h"
 #include "core/worldmap.h"
@@ -131,6 +132,8 @@ typedef struct {
     MmEye eye; /* Of ROOM_BRINSTAR_1. */
     Sprite *face_sprites[MM_FACE_MAX], *glow_sprites[MM_FACE_MAX]; /* NULL off screen, or if they are part of the wall. */
     Sprite *eye_sprites[2], *eye_beam; /* The ball and its pupil; its light. */
+    MmShip ship; /* Samus in and out of it. */
+    Sprite *hatch_sprite; /* NULL unless it moves. */
     bool sealed; /* It keeps the doors shut, and grey, until it dies. */
     bool unsealed; /* It has died: the door blinks until she leaves. */
     u16 torizo_colors, door_colors; /* What PAL0 and PAL1 show of them. */
@@ -184,6 +187,7 @@ typedef struct {
 } Game;
 
 bool game_init(Game *game, u16 room_index); /* A new game, at the room's entrance. */
+bool game_new(Game *game); /* The same as the player sees it: she comes out of the ship. */
 bool game_continue(Game *game, const MmSave *save); /* A saved game, at the station it was saved at. */
 /* Fades out and gives back the maps, the sprites and the sound, so another screen can open. */
 void game_end(Game *game);
