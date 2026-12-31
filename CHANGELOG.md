@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 03:18:24 -03:00 (America/Sao_Paulo) — Proteção dos jogos gravados
+
+**Corrigido** — B cancela a cópia ou exclusão mesmo quando outro botão confirma no mesmo quadro.
+
+**Validação** — Suíte local e ROM completa no BlastEm via GDB. O teste releu os dois jogos na SRAM após cancelar.
+
 ## 2026-12-29 23:43:26 −03:00 (America/Sao_Paulo) — Cores do elevador, setas do mapa e efeitos do Bomb Torizo
 
 **Corrigido** — A plataforma do elevador tem as cores do original: marrom, e depois ouro, amarelo e lilás. Ela usava as cores do traje de Samus, com vermelho e creme.

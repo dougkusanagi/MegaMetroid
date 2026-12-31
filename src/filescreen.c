@@ -207,13 +207,14 @@ FileChoice file_step(FileScreen *s, u16 pressed)
         menu_animate();
         return s->ticks >= CHOSEN_TICKS ? FILE_PLAY : FILE_NONE;
     }
-    if (pressed & (BUTTON_START | BUTTON_A | BUTTON_C)) {
-        menu_sound_choose();
-        choice = confirm(s);
-    } else if (pressed & BUTTON_B) {
+    /* Cancel wins when both buttons arrive in the same frame. */
+    if (pressed & BUTTON_B) {
         menu_sound_move();
         if (s->mode == FILE_PICK) choice = FILE_BACK;
         else set_mode(s, FILE_PICK, s->mode == FILE_ERASE || s->mode == FILE_ERASE_SURE ? ROW_ERASE : ROW_COPY);
+    } else if (pressed & (BUTTON_START | BUTTON_A | BUTTON_C)) {
+        menu_sound_choose();
+        choice = confirm(s);
     } else if (pressed & (BUTTON_UP | BUTTON_DOWN)) {
         u16 row = s->selected;
         do {

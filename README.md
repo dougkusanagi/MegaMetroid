@@ -56,7 +56,8 @@ Update: simple tile collision system implemented.
 
 No título, **START**, **A**, **B** ou **C** pulam a abertura e, depois, abrem a tela DADOS DA SAMUS. Nela há três jogos: SAMUS A, B e C,
 com a energia, os tanques e o tempo de cada um. **↑/↓** escolhem, **START**, **A** ou **C** confirmam e **B** volta. Um lugar
-sem dados começa um jogo novo; os outros continuam do último save. COPIAR JOGO e APAGAR JOGO pedem confirmação. Um save de
+sem dados começa um jogo novo; os outros continuam do último save. COPIAR JOGO e APAGAR JOGO pedem confirmação.
+Se você apertar **B** junto com **START**, **A** ou **C**, o jogo cancela a operação mesmo com SIM selecionado. Um save de
 uma versão anterior aparece em SAMUS A.
 
 TESTE DE SOM, na mesma tela, toca as músicas e os efeitos do jogo: **↑/↓** trocam de lista, **←/→** escolhem, **A** ou **C**

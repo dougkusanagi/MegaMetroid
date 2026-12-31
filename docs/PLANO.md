@@ -4,7 +4,9 @@ Plano enxuto para os agentes: leia este arquivo e o [`BUGS.md`](BUGS.md) antes d
 continuar. O registro detalhado de cada etapa (medições, custos, validações) fica em
 [`HISTORICO.md`](HISTORICO.md): consulte só a seção da etapa em andamento.
 
-Última revisão: 2026-12-29.
+Última revisão: 2026-12-31.
+
+Concluído em 31/12 — Na seleção de jogos, B tem prioridade sobre a confirmação para proteger os dados gravados.
 
 ## Objetivo: o que é um porte decente
 

@@ -2532,6 +2532,18 @@ static u16 menus(Game *g)
     video_dump(g, 58);
     if (!s.games[0].used || !s.games[1].used || s.games[2].used || s.games[0].tanks != 3 || s.games[0].full_tanks != 2 ||
         s.games[0].energy != 50 || s.games[1].tanks != 14) failed |= 8;
+    /* Cancel and confirm together must never overwrite or erase a game. */
+    s.selected = 3;
+    file_press(&s, BUTTON_A); file_press(&s, BUTTON_A); file_press(&s, BUTTON_A);
+    file_press(&s, BUTTON_DOWN);
+    file_press(&s, BUTTON_B | BUTTON_START);
+    savefile_select(1);
+    if (s.mode != FILE_PICK || s.selected != 3 || !savefile_read(&test_save) || test_save.energy != 1499) failed |= 32;
+    savefile_select(0);
+    s.selected = 4;
+    file_press(&s, BUTTON_A); file_press(&s, BUTTON_A); file_press(&s, BUTTON_UP);
+    file_press(&s, BUTTON_B | BUTTON_C);
+    if (s.mode != FILE_PICK || s.selected != 4 || !savefile_read(&test_save) || test_save.energy != 250) failed |= 64;
     /* The first, over the second: the question starts at "no", and no does nothing. */
     for (i = 0; i < 2; ++i) {
         s.selected = 3;

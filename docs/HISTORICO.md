@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Cancelamento na seleção de jogos
+
+Com SIM selecionado, o menu aceitava a confirmação mesmo quando B chegava no mesmo quadro.
+Agora ele processa B primeiro. O teste da ROM combina B com START na cópia e B com C na exclusão,
+confere a posição do cursor e relê a energia de cada jogo na SRAM antes de testar as operações normais.
+
 ## 29/12/2026 — Cores do elevador, setas do mapa e efeitos do Bomb Torizo
 
 **Elevador.** No original, a plataforma usa a paleta 5 dos sprites (`$9A:81A0`): lilás, amarelo, ouro e marrom. O porte a desenhava
