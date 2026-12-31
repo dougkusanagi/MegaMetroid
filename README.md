@@ -16,6 +16,7 @@ Entrada no T3 Code: **Claude / Sonnet 5.5 / low** ou
 
 Os smoke tests usam BlastEm acelerado, sem áudio e headless por padrão.
 Use `python scripts/smoke_test.py --capture-scenes` para reconstruir capturas via GDB.
+Para conferir só o título e os menus, use `python scripts/smoke_test.py --menus --capture-scenes` após compilar com `-SmokeTest`.
 
 Pipeline de extração e importação de sprites: [`docs/SPRITES.md`](docs/SPRITES.md).
 

@@ -103,7 +103,7 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('RANDOM_3_',),
          65536: ('TORIZO_',), 131072: ('MENUS_',)}
 SCENE_PARTS = [64, 32768, 65536, 131072]  # The ones that read the video memory back, in the order of their scenes.
-LONGEST = [64, 32768, 65536, 131072, 8192, 4, 2048, 4096, 1024]  # They start first, so that none is left running alone at the end.
+LONGEST = [64, 65536, 8192, 4, 2048, 32768, 4096, 1024]  # Start the longest sessions first.
 PORT = 1234
 
 
@@ -129,10 +129,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--blastem', default='D:/emuladores/blastem/blastem-win64-1.0.0/blastem.exe')
     parser.add_argument('--timeout', type=float, default=120)
-    parser.add_argument('--gdb', default='D:/apps/sgdk/bin/gdb.exe')
+    parser.add_argument('--gdb', help='Use this GDB executable instead of the built-in BlastEm protocol client')
     parser.add_argument('--rom', default='tests/out/smoke.bin', help='ROM path relative to the project root')
     parser.add_argument('--symbols', default=None, help='SGDK symbol table relative to the project root (SmokeTest copy by default)')
     parser.add_argument('--capture-scenes', action='store_true', help='Read back VDP video memory through GDB')
+    parser.add_argument('--menus', action='store_true', help='Test only the title and menus, optionally capturing all eight screens')
     visibility = parser.add_mutually_exclusive_group()
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
@@ -152,6 +153,12 @@ def main():
             symbols[parts[2]] = parts[0]
     # Older smoke ROMs, the room variants, a visible window and realtime runs keep a single session.
     parallel = 'mm_smoke_part' in symbols and args.hidden and not args.realtime and not args.sequential
+    if args.menus:
+        if not parallel or args.part:
+            parser.error('--menus requires a grouped headless ROM without --part, --sequential or --realtime')
+        args.part = [131072]
+    if args.capture_scenes and parallel and args.part and not args.menus and not set(SCENE_PARTS) <= set(args.part):
+        parser.error('Use --menus or include all capture groups: ' + ' '.join(map(str, SCENE_PARTS)))
     parts = args.part if parallel and args.part else LONGEST + [p for p in PARTS if p not in LONGEST] if parallel else [0]
     installed = Path(args.blastem).resolve()
     jobs = [(part, PORT + i, emulator_for(installed, PORT + i, root)) for i, part in enumerate(parts)]
@@ -181,6 +188,9 @@ def main():
         for line in output.splitlines():
             if line.startswith(prefixes) or line.startswith('GROUP_'): print(line)
     if args.capture_scenes:
+        if args.menus:
+            subprocess.run([sys.executable, str(root/'scripts/check_room_video.py'), '--menus'], cwd=root, check=True)
+            return
         for name in ('vram', 'headers'):
             pieces = [root / f'tests/out/scene-{name}-{part}.bin' for part in ([0] if parts == [0] else SCENE_PARTS)]
             if not all(piece.is_file() for piece in pieces): raise SystemExit('The scenes need the groups ' + ' and '.join(map(str, SCENE_PARTS)))
@@ -208,7 +218,10 @@ def run_part(args, root, symbols, part, port, blastem):
     if not args.realtime:
         # BlastEm syncs emulation to audio output; SDL's disk driver with no delay removes the 60 fps
         # cap for this process only. Emulated timing (VInts, CPU/DMA budgets) is unchanged.
-        env.update(SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=os.devnull, SDL_DISKAUDIODELAY='0')
+        # This SDL2 build on Windows reuses the getenv buffer for file and delay.
+        # "nul" both names the null device and parses as zero milliseconds.
+        env.update(SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=os.devnull,
+                   SDL_DISKAUDIODELAY=os.devnull if os.name == 'nt' else '0')
     emulator_log = log_path.open('w')
     process = subprocess.Popen([str(blastem), '-D', str(root / args.rom)],
         cwd=blastem.parent, stdout=emulator_log, stderr=subprocess.STDOUT,
@@ -216,80 +229,89 @@ def run_part(args, root, symbols, part, port, blastem):
     if monitor:
         threading.Thread(target=show_test_window, args=(process, monitor), daemon=True).start()
     try:
-        # Wait for the listener without consuming its single accepted GDB connection.
-        time.sleep(1)
-        select = []
-        if part:
-            begin = int(symbols['mm_smoke_begin'], 16) & 0xFFFFFF
-            select = ['-ex', f'tbreak *0x{begin:x}', '-ex', 'continue', '-ex',
-                      f"set *(unsigned long*)0x{int(symbols['mm_smoke_part'], 16) & 0xFFFFFF:x} = {part}"]
-        # An exception stops here, with its frame on the stack, instead of waiting for the time limit.
-        crash = ['-ex', f"break *0x{int(symbols['__ErrorHandler'], 16) & 0xFFFFFF:x}"] if '__ErrorHandler' in symbols else []
-        commands = [args.gdb, '-nx', '-batch', '-ex', 'set confirm off',
-            '-ex', 'set remote supported-packets-packet off',
-            # BlastEm has no trace points, and its answer to this query at times fails the connection.
-            '-ex', 'set remote trace-status-packet off', '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
-            *crash, *select, '-ex', 'continue', '-ex', 'printf "STOPPED_AT=0x%x\\n", $pc', '-ex', 'x/40xw $sp',
-            '-ex', f'printf "MM_SMOKE_RESULT=%d\\n", *(unsigned short*)0x{result:x}',
-            ]
+        fields = [('MM_SMOKE_RESULT', result, 2, False)]
         if 'mm_smoke_failure' in symbols:
             failure = int(symbols['mm_smoke_failure'], 16) & 0xFFFFFF
-            commands += ['-ex', f'printf "MM_SMOKE_FAILURE=0x%x\\n", *(unsigned int*)0x{failure:x}']
+            fields.append(('MM_SMOKE_FAILURE', failure, 4, True))
         if 'mm_smoke_hud_failure' in symbols:
             hud = int(symbols['mm_smoke_hud_failure'], 16) & 0xFFFFFF
-            commands += ['-ex', f'printf "MM_SMOKE_HUD_FAILURE=0x%x\\n", *(unsigned short*)0x{hud:x}']
+            fields.append(('MM_SMOKE_HUD_FAILURE', hud, 2, True))
         if 'mm_smoke_enemy_failure' in symbols:
             enemy = int(symbols['mm_smoke_enemy_failure'], 16) & 0xFFFFFF
-            commands += ['-ex', f'printf "MM_SMOKE_ENEMY_FAILURE=0x%x\\n", *(unsigned short*)0x{enemy:x}']
+            fields.append(('MM_SMOKE_ENEMY_FAILURE', enemy, 2, True))
         if 'mm_smoke_world_failure' in symbols:
             address = int(symbols['mm_smoke_world_failure'], 16) & 0xFFFFFF
-            commands += ['-ex', f'printf "MM_SMOKE_WORLD_FAILURE=0x%x\\n", *(unsigned short*)0x{address:x}']
+            fields.append(('MM_SMOKE_WORLD_FAILURE', address, 2, True))
         if 'mm_smoke_perf' in symbols:
             perf = int(symbols['mm_smoke_perf'], 16) & 0xFFFFFF
             for index, label in enumerate(('NORMAL_CPU', 'NORMAL_DMA', 'NORMAL_MISSED', 'SPIN_CPU', 'SPIN_DMA', 'SPIN_MISSED',
                                            'NORMAL_Y0', 'NORMAL_YMIN', 'SPIN_Y0', 'SPIN_YMIN')):
-                commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{perf+index*2:x}']
+                fields.append((label, perf+index*2, 2, False))
         if 'mm_smoke_profile' in symbols:
             profile = int(symbols['mm_smoke_profile'], 16) & 0xFFFFFF
             for scenario in range(32):
+                if part and f'PROFILE_{scenario}_' not in PARTS[part]:
+                    continue
                 for index, label in enumerate(('LEFT_MIN', 'TIGHT', 'MISSED', 'DMA')):
-                    commands += ['-ex', f'printf "PROFILE_{scenario}_{label}=%d\\n", *(unsigned short*)0x{profile+(scenario*4+index)*2:x}']
+                    fields.append((f'PROFILE_{scenario}_{label}', profile+(scenario*4+index)*2, 2, False))
         if 'mm_smoke_climb' in symbols:
-            commands += ['-ex', f'printf "CLIMB_FAILURE=0x%x\\n", *(unsigned short*)0x{int(symbols["mm_smoke_climb"], 16) & 0xFFFFFF:x}']
+            fields.append(('CLIMB_FAILURE', int(symbols["mm_smoke_climb"], 16) & 0xFFFFFF, 2, True))
         if 'mm_smoke_routes' in symbols:
-            commands += ['-ex', f'printf "ROUTES_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_routes"], 16) & 0xFFFFFF:x}']
+            fields.append(('ROUTES_FAILURE', int(symbols["mm_smoke_routes"], 16) & 0xFFFFFF, 4, True))
         if 'mm_smoke_brinstar' in symbols:
-            commands += ['-ex', f'printf "BRINSTAR_FAILURE=0x%x\\n", *(unsigned long*)0x{int(symbols["mm_smoke_brinstar"], 16) & 0xFFFFFF:x}']
+            fields.append(('BRINSTAR_FAILURE', int(symbols["mm_smoke_brinstar"], 16) & 0xFFFFFF, 4, True))
         if 'mm_smoke_menus' in symbols:
-            commands += ['-ex', f'printf "MENUS_FAILURE=%d\\n", *(unsigned short*)0x{int(symbols["mm_smoke_menus"], 16) & 0xFFFFFF:x}']
+            fields.append(('MENUS_FAILURE', int(symbols["mm_smoke_menus"], 16) & 0xFFFFFF, 2, False))
         if 'mm_smoke_torizo' in symbols:
             torizo = int(symbols['mm_smoke_torizo'], 16) & 0xFFFFFF
             for index, label in enumerate(('FAILURE', 'FRAMES', 'LEFT_MIN', 'TIGHT', 'MISSED', 'SPRITES', 'SPRITES_LINE', 'SEEN', 'DMA', 'CROWDED')):
-                commands += ['-ex', f'printf "TORIZO_{label}=%d\\n", *(unsigned short*)0x{torizo+index*2:x}']
+                fields.append((f'TORIZO_{label}', torizo+index*2, 2, False))
         if 'mm_smoke_random' in symbols:
             played = int(symbols['mm_smoke_random'], 16) & 0xFFFFFF
             for group in range(4):
+                if part and f'RANDOM_{group}_' not in PARTS[part]:
+                    continue
                 for index, label in enumerate(('FRAMES', 'TIGHT', 'MISSED', 'WORST')):
-                    commands += ['-ex', f'printf "RANDOM_{group}_{label}=%d\\n", *(unsigned short*)0x{played+(group*4+index)*2:x}']
+                    fields.append((f'RANDOM_{group}_{label}', played+(group*4+index)*2, 2, False))
         if 'mm_smoke_memory' in symbols:
             memory = int(symbols['mm_smoke_memory'], 16) & 0xFFFFFF
             for index, label in enumerate(('VRAM_TILES_AVAILABLE', 'VRAM_TILES_ROOM_0', 'VRAM_TILES_ROOM_1', 'HEAP_FREE_START',
                                            'HEAP_FREE_TRIP_1', 'HEAP_FREE_TRIP_2', 'HEAP_FREE_TRIP_3', 'HEAP_LARGEST_BLOCK')):
-                commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{memory+index*2:x}']
+                fields.append((label, memory+index*2, 2, False))
         if 'mm_smoke_sprites' in symbols:
             sprites = int(symbols['mm_smoke_sprites'], 16) & 0xFFFFFF
             for index, label in enumerate(('SPRITES_FRAME_MAX', 'SPRITES_LINE_MAX', 'SPRITES_VRAM_FREE_MIN')):
-                commands += ['-ex', f'printf "{label}=%d\\n", *(unsigned short*)0x{sprites+index*2:x}']
-        if args.capture_scenes and (not part or part in SCENE_PARTS):
-            # Install capture commands before continuing to the final breakpoint.
-            video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF
-            header = int(symbols['mm_smoke_video_header'], 16) & 0xFFFFFF
-            chunk = int(symbols['mm_smoke_video_chunk'], 16) & 0xFFFFFF
-            ready = int(symbols['mm_smoke_video_ready'], 16) & 0xFFFFFF
-            for name in ('vram', 'headers'):
-                (root / f'tests/out/scene-{name}-{part}.bin').unlink(missing_ok=True)
-            script = root / f'tests/out/scene-capture-{part}.gdb'
-            script.write_text(f'''break *0x{ready:x}
+                fields.append((label, sprites+index*2, 2, False))
+        if args.gdb or args.capture_scenes:
+            # Wait for the listener without consuming its single accepted GDB connection.
+            time.sleep(1)
+            select = []
+            if part:
+                begin = int(symbols['mm_smoke_begin'], 16) & 0xFFFFFF
+                select = ['-ex', f'tbreak *0x{begin:x}', '-ex', 'continue', '-ex',
+                          f"set *(unsigned long*)0x{int(symbols['mm_smoke_part'], 16) & 0xFFFFFF:x} = {part}"]
+            # An exception stops here, with its frame on the stack, instead of waiting for the time limit.
+            crash = ['-ex', f"break *0x{int(symbols['__ErrorHandler'], 16) & 0xFFFFFF:x}"] if '__ErrorHandler' in symbols else []
+            commands = [args.gdb or 'D:/apps/sgdk/bin/gdb.exe', '-nx', '-batch', '-ex', 'set confirm off',
+                '-ex', 'set remote supported-packets-packet off',
+                # BlastEm has no trace points, and its answer to this query at times fails the connection.
+                '-ex', 'set remote trace-status-packet off', '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
+                *crash, *select, '-ex', 'continue', '-ex', 'printf "STOPPED_AT=0x%x\\n", $pc', '-ex', 'x/40xw $sp',
+                ]
+            for name, address, size, hex_value in fields:
+                fmt = '0x%x' if hex_value else '%d'
+                kind = 'short' if size == 2 else 'long'
+                commands += ['-ex', f'printf "{name}={fmt}\\n", *(unsigned {kind}*)0x{address:x}']
+            if args.capture_scenes and (not part or part in SCENE_PARTS):
+                # Install capture commands before continuing to the final breakpoint.
+                video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF
+                header = int(symbols['mm_smoke_video_header'], 16) & 0xFFFFFF
+                chunk = int(symbols['mm_smoke_video_chunk'], 16) & 0xFFFFFF
+                ready = int(symbols['mm_smoke_video_ready'], 16) & 0xFFFFFF
+                for name in ('vram', 'headers'):
+                    (root / f'tests/out/scene-{name}-{part}.bin').unlink(missing_ok=True)
+                script = root / f'tests/out/scene-capture-{part}.gdb'
+                script.write_text(f'''break *0x{ready:x}
 commands
 silent
 if *(unsigned short*)0x{chunk:x} == 0
@@ -299,19 +321,27 @@ append binary memory scene-vram-{part}.bin 0x{video:x} 0x{video+8192:x}
 continue
 end
 ''')
-            index = len(commands) - 1 - commands[::-1].index('continue') - 1
-            commands[index:index] = ['-ex', f'source scene-capture-{part}.gdb']
-        commands += ['-ex', 'disconnect']
-        try:
-            completed = subprocess.run(commands, capture_output=True, text=True, timeout=args.timeout,
-                                       creationflags=flags, cwd=root/'tests/out')
-        except subprocess.TimeoutExpired as expired:
-            (root / f'tests/out/timeout-{part}.log').write_text(f'{expired.stdout}\n{expired.stderr}')
-            return part, '', f'Group {part}: no result in {args.timeout:.0f}s'
-        output = completed.stdout + completed.stderr
+                index = len(commands) - 1 - commands[::-1].index('continue') - 1
+                commands[index:index] = ['-ex', f'source scene-capture-{part}.gdb']
+            commands += ['-ex', 'disconnect']
+            try:
+                completed = subprocess.run(commands, capture_output=True, text=True, timeout=args.timeout,
+                                           creationflags=flags, cwd=root/'tests/out')
+            except subprocess.TimeoutExpired as expired:
+                (root / f'tests/out/timeout-{part}.log').write_text(f'{expired.stdout}\n{expired.stderr}')
+                return part, '', f'Group {part}: no result in {args.timeout:.0f}s'
+            output = completed.stdout + completed.stderr
+            failed = completed.returncode
+        else:
+            from blastem_gdb import run
+            try:
+                output = run(port, process, symbols, part, fields, args.timeout)
+            except (OSError, ValueError) as error:
+                return part, '', f'Group {part}: {error}; BlastEm exit={process.poll()}'
+            failed = f'STOPPED_AT=0x{finish:x}' not in output.splitlines()
         emulator_log.flush()
         log = log_path.read_text(errors='replace')
-        if completed.returncode or 'MM_SMOKE_RESULT=1' not in output:
+        if failed or 'MM_SMOKE_RESULT=1' not in output.splitlines():
             return part, output, f'Group {part}:\n{output}\nBlastEm exit={process.poll()}: {log[-2000:]}'
         # The XGM2 driver only reads ROM through the Z80 bank. Writes there mean its memory was
         # corrupted (e.g. a PCM channel XGM2 does not have), which later froze BlastEm.

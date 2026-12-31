@@ -60,6 +60,17 @@ Neste ambiente o BlastEm 1.0.0 está em `D:\emuladores\blastem\blastem-win64-1.0
 python scripts/smoke_test.py
 ```
 
+Para conferir apenas o título e os menus durante uma edição, use
+`python scripts/smoke_test.py --menus`. Acrescente `--capture-scenes` para reconstruir
+as oito telas em `tests/out/blastem-menu-*.png` sem executar as salas. O script confere a
+quantidade e a ordem das cenas recebidas. A captura parcial fica em arquivos separados
+e não substitui a validação completa antes do commit.
+
+Ao repetir a compilação, o script compara os hashes dos objetos em ordem, bibliotecas,
+ferramentas, scripts e saídas da ligação. Se tudo continuar igual, reutiliza a ROM e
+os símbolos. Apagar `link.sha256` no diretório da build força uma nova ligação.
+O BlastEm sempre executa os testes solicitados.
+
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
@@ -77,13 +88,15 @@ O VDP continua renderizando para as leituras de VRAM/CRAM/SAT. `--hidden` é
 um alias explícito desse padrão. `--visible` mostra a janela somente no monitor
 secundário, sem ativação nem mudança de foco; sem ele, recusa iniciar essa sessão.
 `--realtime` fica reservado a verificações que precisam de áudio ou tempo de parede;
-não o use como contorno para falhas GDB. O script desativa a negociação opcional
-`qSupported`, que causava respostas fora de sequência com este stub do BlastEm,
-e usa IPv4 e timeout remoto de 10 s. Não é preciso alterar o emulador instalado.
+não o use como contorno para falhas GDB. Por padrão, `scripts/blastem_gdb.py` fala
+o protocolo remoto GDB diretamente por IPv4. Ele verifica o checksum dos pacotes,
+o endereço de parada e o resultado da ROM. Lê as métricas em blocos de até 160 bytes.
+Com `--capture-scenes` ou `--gdb CAMINHO`, o script usa o executável do GDB,
+sem a negociação opcional `qSupported`, com timeout remoto de 10 s.
 Não usa cliques, teclado ou captura da área de trabalho. Se a porta já estiver
 ocupada, recusa executar para não interferir em outra sessão. Ajuste os caminhos
-com `--blastem` e `--gdb`; `--timeout` limita a espera (padrão: 120 segundos; o
-smoke completo leva cerca de 50).
+com `--blastem` e `--gdb`. O limite de espera por sessão é de 120 segundos
+por padrão (`--timeout`).
 A build `-SmokeTest` copia `symbol.txt` para `tests/out/` junto com a ROM, então
 uma build padrão posterior não faz `smoke_test.py` ler símbolos de outro binário
 (antes isso podia produzir breakpoints e leitura de memória errados, com sprites

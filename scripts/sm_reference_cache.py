@@ -218,13 +218,19 @@ def check():
         expected.append(f'    {{{2*x}, {2*y}}}, /* {role}, pose {pose:02X}, modal observed radii */')
     out = ROOT / 'tests/out'
     out.mkdir(parents=True, exist_ok=True)
-    (out / 'sm_hitboxes.h').write_text('/* Generated from archived original RAM, not production constants. */\n'
+
+    def write_header(name, text):
+        path = out / name
+        if not path.exists() or path.read_text() != text:
+            path.write_text(text)
+
+    write_header('sm_hitboxes.h', '/* Generated from archived original RAM, not production constants. */\n'
         'static const int reference_hitboxes[][2] = {\n' + '\n'.join(expected) + '\n};\n')
     beam_header = '/* Exact Q8.8 projectile velocities sampled from original RAM. */\n'
     for name, vectors in sorted(beam_vectors.items()):
         beam_header += f'static const int reference_{name}[][2] = {{\n'
         beam_header += ''.join(f'    {{{x}, {y}}},\n' for x, y in vectors) + '};\n'
-    (out / 'sm_beams.h').write_text(beam_header)
+    write_header('sm_beams.h', beam_header)
     # The water traces, for the host tests to replay: buttons and the way gone since the water rose.
     water_header = '/* {left 1, right 2, up 4, down 8, jump 16, run 32; dx, dy of the centre in 1/256 px; original pose}. */\n'
     water_header += 'typedef struct { short buttons; int dx, dy; short pose; } WaterSample;\n'
@@ -239,14 +245,14 @@ def check():
             water_header += '    {%d, %d, %d, 0x%02X},\n' % (sum(bits[b] for b in r['buttons'].split('+') if b),
                 place(r, 'x') - place(start, 'x'), place(r, 'y') - place(start, 'y'), int(r['pose']))
         water_header += '};\n'
-    (out / 'sm_water.h').write_text(water_header)
+    write_header('sm_water.h', water_header)
     missile_header = '/* Exact Q8.8 missile velocities sampled from original RAM, first 16 live frames. */\n'
     for name, vectors in sorted(missile_vectors.items()):
         missile_header += f'static const int reference_{name}[][2] = {{\n'
         missile_header += ''.join(f'    {{{x}, {y}}},\n' for x, y in vectors) + '};\n'
     missile_header += ('\n/* Cooldown timer at spawn: missiles 10, supers 20; counted down every tick. */\n'
                        '#define REFERENCE_MISSILE_COOLDOWN 10\n#define REFERENCE_SUPER_COOLDOWN 20\n')
-    (out / 'sm_missiles.h').write_text(missile_header)
+    write_header('sm_missiles.h', missile_header)
     # Independent confirmation of the wall-kick's sustained horizontal speed.
     if 'wall_open' in manifest['scenarios']:
         wall = list(csv.DictReader(io.StringIO(gzip.decompress((DEST/'wall_open.csv.gz').read_bytes()).decode())))
@@ -254,7 +260,7 @@ def check():
         assert len(kick) >= 40 and min(int(r['y']) for r in kick) <= 621
         speeds = [int(r['vx_base'])*256 + int(r['vx_basesub'])//256 for r in kick]
         assert speeds[:4] == [0,192,352,352] and max(speeds) == 352
-        (out/'sm_wall.h').write_text('/* Original wall_open, kick away from an unobstructed wall. */\n'
+        write_header('sm_wall.h', '/* Original wall_open, kick away from an unobstructed wall. */\n'
             f'#define REFERENCE_WALL_SPEED {max(speeds)}\n'
             'static const int reference_wall_speeds[] = {' + ', '.join(map(str, speeds)) + '};\n'
             '/* Frames 342..421: right kick, held right+jump; mirrored timing is a port assumption. */\n'
@@ -271,7 +277,7 @@ def check():
             sign = -1 if side == 'right' else 1
             samples.append([(sign*(int(r['x'])*256 + int(r['xsub'])//256-origin), int(r['anim_frame'])) for r in sample])
         assert samples[0] == samples[1]
-        (out/'sm_moonwalk.h').write_text('/* Moonwalk option enabled; both directions, flat ground, held fire. */\n'
+        write_header('sm_moonwalk.h', '/* Moonwalk option enabled; both directions, flat ground, held fire. */\n'
             'static const int reference_moonwalk[][2] = {' + ', '.join('{%d, %d}' % r for r in samples[0]) + '};\n')
     # Normal jump landing while holding fire, independently measured in both facings.
     if all('land_shoot_' + side in manifest['scenarios'] for side in ('right', 'left')):
@@ -281,7 +287,7 @@ def check():
             landing = [r for r in rows if int(r['pose']) == pose]
             sequences.append([int(r['anim_frame']) for r in landing])
         assert sequences == [[0]*5 + [1]*2]*2
-        (out/'sm_land_shoot.h').write_text('/* Archived E6/E7: both facings, held fire, normal jump. */\n'
+        write_header('sm_land_shoot.h', '/* Archived E6/E7: both facings, held fire, normal jump. */\n'
             'static const int reference_land_shoot_frames[] = {' + ', '.join(map(str, sequences[0])) + '};\n')
     held = list(csv.DictReader(io.StringIO(gzip.decompress((DEST/'shoot_hold.csv.gz').read_bytes()).decode())))
     reloads = [int(r['frame']) for i,r in enumerate(held) if i and int(r['cooldown'])>int(held[i-1]['cooldown'])]

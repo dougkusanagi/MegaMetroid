@@ -4,6 +4,14 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Teste independente dos menus
+
+Com a CPU em 100%, três sessões do GDB externo ficaram sem resultado. Em uma delas o BlastEm estava em espera e o GDB consumia CPU. O teste comum agora usa o protocolo GDB direto e lê as métricas em blocos. As capturas continuam com o GDB externo. O B60 segue aberto porque a causa das paradas ainda não foi isolada.
+
+O gerador do título mantém as distâncias entre cores durante a redução de paleta. A comparação com os arquivos versionados passou. Os cabeçalhos das referências preservam a data quando o conteúdo é igual. A build confere os hashes antes de repetir a ligação. Duas compilações de teste sem mudanças levaram 15,4 s antes e 1,4 s depois nesta máquina.
+
+O modo de benchmark interno do BlastEm encerrou antes de conectar ao GDB. Mantivemos o VDP ativo e corrigimos a saída do SDL no Windows, que gravava áudio num arquivo chamado `0`. O log passou a indicar `nul`. Os grupos mais longos começam primeiro e o GDB consulta apenas os perfis e percursos aleatórios do grupo em execução. Com `--menus --capture-scenes`, o teste reconstrói oito telas diretamente da ROM sem depender das capturas de salas.
+
 ## 31/12/2026 — Cancelamento na seleção de jogos
 
 Com SIM selecionado, o menu aceitava a confirmação mesmo quando B chegava no mesmo quadro.

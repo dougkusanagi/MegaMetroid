@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 03:28:34 -03:00 (America/Sao_Paulo) — Teste independente dos menus
+
+**Melhorado** — O teste dos menus captura as oito telas sem carregar os demais grupos. A compilação repetida reaproveita a ligação quando os arquivos conferem.
+
+**Corrigido** — No Windows, o BlastEm gravava áudio no disco. Agora a saída vai para o dispositivo nulo.
+
+**Validação** — Suíte local, 18 sessões do BlastEm via GDB e captura isolada dos menus.
+
 ## 2026-12-31 03:18:24 -03:00 (America/Sao_Paulo) — Proteção dos jogos gravados
 
 **Corrigido** — B cancela a cópia ou exclusão mesmo quando outro botão confirma no mesmo quadro.

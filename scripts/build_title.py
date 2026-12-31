@@ -103,17 +103,25 @@ def distance(a, b):
 
 def reduce_colors(counts, size, fixed):
     """Up to size colors, besides the fixed ones, merging the pair that changes the picture least."""
-    left = {c: n for c, n in counts.items() if c not in fixed}
-    while len(left) > size:
-        colors = np.array(sorted(left))
-        others = np.concatenate([colors, fixed]).astype(int)
-        cost = distance(colors[:, None], others[None]) * np.array([left[c] for c in colors])[:, None].astype(float)
-        cost[np.arange(len(colors)), np.arange(len(colors))] = np.inf
+    colors = sorted(c for c in counts if c not in fixed)
+    if len(colors) <= size:
+        return colors
+    # Keep the original tie order. Only the two merged rows and the removed column change.
+    weights = np.array([counts[c] for c in colors], float)
+    others = np.array(colors + fixed)
+    distances = distance(others[:len(colors), None], others[None]).astype(float)
+    np.fill_diagonal(distances, np.inf)
+    cost = distances * weights[:, None]
+    for _ in range(len(colors) - size):
         gone, into = np.unravel_index(cost.argmin(), cost.shape)
-        if others[into] in left:
-            left[others[into]] += left[colors[gone]]
-        del left[colors[gone]]
-    return sorted(left)
+        weights_gone = weights[gone]
+        weights[gone] = 0
+        cost[gone] = np.inf
+        distances[:, gone] = cost[:, gone] = np.inf
+        if into < len(colors):
+            weights[into] += weights_gone
+            cost[into] = distances[into] * weights[into]
+    return [c for c, weight in zip(colors, weights) if weight]
 
 
 def share_colors(amounts, shades, weight, fixed, bank_of):

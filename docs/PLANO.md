@@ -6,6 +6,8 @@ continuar. O registro detalhado de cada etapa (medições, custos, validações)
 
 Última revisão: 2026-12-31.
 
+Concluído em 31/12 — O teste de título e menus captura as oito telas de forma independente.
+
 Concluído em 31/12 — Na seleção de jogos, B tem prioridade sobre a confirmação para proteger os dados gravados.
 
 ## Objetivo: o que é um porte decente

@@ -26,4 +26,4 @@ Impressões de playtest do usuário também entram aqui.
 | B43 | baixa | Pouca folga no quadro mais pesado de teste: pulos e tiros entre os Zoomers no fundo da Crateria 4 terminam a 6 linhas do limite. Nenhum quadro se perde | B | `PROFILE_11_LEFT_MIN` do smoke |
 | B39 | baixa | Na água da Crateria 8, as linhas claras não passam sobre a rocha e o pilar | B | ADR 0010 |
 | B59 | baixa | Na pausa falta a caixa RESERVA (os tanques de reserva não existem no porte). O botão TIRA/LIGA e a linha com o nome do item são do porte | B | `HISTORICO.md`, 29/12/2026 |
-| B60 | média | O smoke às vezes para sem resultado num grupo (o 4 duas vezes, o 64 uma) com o computador cheio; os mesmos grupos passam em outras rodadas. Causa não provada: conexão GDB ou espera na ROM. O que o GDB disse fica em `tests/out/timeout-<grupo>.log` | B | `HISTORICO.md`, 29/12/2026 |
+| B60 | média | Com a CPU em 100%, o GDB externo ficou sem resultado nos grupos 1, 64 e 65536. O teste comum agora usa o protocolo direto. Falta isolar a causa e verificar a estabilidade sob carga, inclusive nas capturas com GDB externo. | B | `HISTORICO.md`, 31/12/2026 |

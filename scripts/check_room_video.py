@@ -1,6 +1,7 @@
 """Verify room pixels from BlastEm VDP readback; render captures without desktop access."""
 from pathlib import Path
 import struct
+import argparse
 import numpy as np
 from PIL import Image
 
@@ -90,20 +91,28 @@ def cave_view(name,h,vram,colors):
 
 
 def main():
-    headers=(OUT/'scene-headers.bin').read_bytes()
-    data=(OUT/'scene-vram.bin').read_bytes()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--menus',action='store_true')
+    menus=parser.parse_args().menus
+    suffix='-131072' if menus else ''
+    headers=(OUT/f'scene-headers{suffix}.bin').read_bytes()
+    data=(OUT/f'scene-vram{suffix}.bin').read_bytes()
     caves=['shaft','moat','splash','bubbles','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue','west-maw','climb','climb-alcove','climb-floor',
            'save-room','bombway','flyway','bomb-torizo','terminator','old-brain','elevator','save-station','old-brain-pit',
            'shaft-ride','blue-brinstar','morph-ball','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top',
            'torizo-statue','torizo-crumbling','torizo-eye','torizo-awake','torizo-orbs','torizo-waves','torizo-claw',
            'torizo-belly','torizo-headless','torizo-dying','torizo-prizes','torizo-gone',
            'menu-title','menu-empty','menu-games','menu-copy','menu-sound','menu-over','menu-map','menu-equipment']
-    count=len(NAMES)+len(caves)
+    names=[name for name in caves if name.startswith('menu-')] if menus else NAMES+caves
+    count=len(names)
     assert len(headers)==count*152 and len(data)==count*65536,'Missing VDP readback'
-    fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')
-    bg=np.array(Image.open(ROOT/'res/images/maps/landing_site/background.png'))
-    for i,name in enumerate(NAMES+caves):
+    if not menus:
+        fg=Image.open(ROOT/'res/images/maps/landing_site/foreground.png')
+        bg=np.array(Image.open(ROOT/'res/images/maps/landing_site/background.png'))
+    for i,name in enumerate(names):
         h=struct.unpack('>76H',headers[i*152:(i+1)*152]);vram=data[i*65536:(i+1)*65536]
+        if menus:
+            assert h[71]==56+i, f'Unexpected scene {h[71]} for {name}'
         colors=np.array([tuple(((c>>s)&7)*32 for s in (1,5,9)) for c in h[:64]],dtype='uint8')
         if name in caves:
             cave_view(name,h,vram,colors)

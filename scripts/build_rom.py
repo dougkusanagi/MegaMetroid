@@ -6,6 +6,7 @@ through a shell. Objects are compiled in parallel and only when a source, header
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse
+import hashlib
 import os
 import shlex
 import shutil
@@ -123,7 +124,13 @@ head = Path('out/rom_head.bin')
 if stale(out / 'sega.o', [boot / 'rom_head.c', boot / 'sega.s', head]):
     head.parent.mkdir(exist_ok=True)
     run(f'{tools}/gcc.exe', *BASE, '-c', boot / 'rom_head.c', '-o', out / 'rom_head.o')
-    run(f'{tools}/objcopy.exe', '-O', 'binary', out / 'rom_head.o', head)
+    # The two builds share this include. Keep its timestamp when the bytes match.
+    pending = out / 'rom_head.pending.bin'
+    run(f'{tools}/objcopy.exe', '-O', 'binary', out / 'rom_head.o', pending)
+    if head.exists() and pending.read_bytes() == head.read_bytes():
+        pending.unlink()
+    else:
+        pending.replace(head)
     run(f'{tools}/gcc.exe', *ASM, *BASE, *OPTIMIZE, '-c', boot / 'sega.s', '-o', out / 'sega.o')
 
 with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
@@ -137,6 +144,24 @@ compiled = time.time()
 
 objects = [object_of(p).as_posix() for p in resources + sources]
 rom, image = out / 'rom.bin', out / 'rom.out'
+# LTO dominates a repeat build. Include the ordered inputs and verify every output before reuse.
+def fingerprint(paths):
+    digest = hashlib.sha256()
+    for path in map(Path, paths):
+        digest.update(str(path).encode() + b'\0')
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
+stamp = out / 'link.sha256'
+inputs = fingerprint([__file__, 'scripts/finalize_rom.py', 'src/boot/md.ld', flags, out / 'sega.o',
+                      *objects, f'{sdk}/lib/libmd.a', f'{sdk}/lib/libgcc.a',
+                      *(f'{tools}/{name}' for name in ('gcc.exe', 'ld.exe', 'lto1.exe', 'lto-wrapper.exe',
+                          'liblto_plugin.dll', 'nm.exe', 'objcopy.exe', 'sizebnd.jar'))])
+outputs = [image, out / 'symbol.txt', rom]
+if stamp.is_file() and all(p.is_file() for p in outputs) and stamp.read_text() == inputs + fingerprint(outputs):
+    print(f'Unchanged link inputs and outputs, reused {rom} in {time.time() - started:.1f}s')
+    sys.exit(0)
 # -flto=1: a parallel link makes the compiler call make and sh, the ones that no longer work.
 run(f'{tools}/gcc.exe', '-m68000', f'-B{tools}', '-n', '-T', 'src/boot/md.ld', '-nostdlib', out / 'sega.o', *objects,
     f'{sdk}/lib/libmd.a', f'{sdk}/lib/libgcc.a', '-o', image, '-Wl,--gc-sections', '-flto=1', '-ffat-lto-objects')
@@ -151,6 +176,7 @@ try:
     run(args.java, '-jar', f'{tools}/sizebnd.jar', candidate, '-sizealign', '131072', '-checksum')
     print(run(sys.executable, 'scripts/finalize_rom.py', candidate, str(used)))
     candidate.replace(rom)
+    stamp.write_text(inputs + fingerprint(outputs))
 finally:
     candidate.unlink(missing_ok=True)
 print(f'objects {compiled - started:.1f}s, link {time.time() - compiled:.1f}s')
