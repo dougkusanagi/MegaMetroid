@@ -17,6 +17,7 @@ CHECKS = [
     ('scripts/build_torizo.py', '--check'),
     ('scripts/build_menu.py', '--check'),
     ('scripts/build_title.py', '--check'),
+    ('scripts/build_opening.py', '--check'),
     ('scripts/build_item_sprite.py', '--check'),
     ('scripts/build_missile_drop.py', '--check'),
     ('scripts/build_bomb_sprite.py', '--check'),

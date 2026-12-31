@@ -151,3 +151,6 @@ TILESET pause_tiles "images/pause/pause_tiles.png" NONE NONE
 # Title screen (scripts/build_title.py): the original laboratory, its map in src/title_art.c, and the port's own lettering.
 TILESET title_scene "images/title/scene.png" NONE NONE
 IMAGE title_lettering "images/title/lettering.png" NONE ALL
+IMAGE title_notice "images/title/notice.png" NONE ALL
+# The opening of the title (scripts/build_opening.py), already packed: src/opening_art.c tells where each block is.
+BIN opening_blocks "images/title/opening.bin" 2

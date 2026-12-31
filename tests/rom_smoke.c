@@ -55,6 +55,7 @@ volatile u32 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
 volatile u16 mm_smoke_hud_failure; /* Status bar checks (7.1); the main mask has no bit left. */
 volatile u16 mm_smoke_menus; /* What failed in the menus outside the game. */
+volatile u16 mm_smoke_opening[2]; /* Frames of the opening, and the ones lost while a picture moves. */
 volatile u16 mm_smoke_enemy_failure; /* Enemy core and pool checks (5.1). */
 /* Chunked VDP readback stays within RAM. The GDB runner optionally saves these
    checkpoints to reconstruct video from the emulator's VRAM, CRAM and SAT. */
@@ -1987,7 +1988,7 @@ static int after_death(Game *g)
         if (menu.count != 2 || smoke_color(3) != menu_colors[3] || menu_step(&menu, BUTTON_DOWN) != -1 ||
             menu_step(&menu, BUTTON_B) != -1 || menu_step(&menu, BUTTON_START) != 1) failed = 1;
         screen_close(FALSE);
-        title_open();
+        title_open(FALSE);
         SYS_doVBlankProcess();
         for (frames = 1; !title_step(); ++frames) SYS_doVBlankProcess();
         idle_title();
@@ -2495,6 +2496,30 @@ static void file_press(FileScreen *s, u16 button)
 
 static u16 plane_a_tile(u16 x, u16 y);
 
+/* The opening, whole: how long it takes, whether a picture loses frames as it moves, and a view of each part. */
+static u16 opening_fails(Game *g)
+{
+    static const u16 views[] = {170, 370, 455, 783, 1233, 1412}, moves[][2] = {{71, 283}, {386, 532}, {634, 850}, {1034, 1417}};
+    u16 frame = 0, view = 0, i;
+    u32 before;
+    bool over = FALSE, read = FALSE; /* read: the video memory was just read, with the interrupts off. */
+    mm_smoke_opening[1] = 0;
+    title_open(TRUE);
+    SYS_doVBlankProcess();
+    while (!over && frame < 2000) {
+        before = vtimer;
+        over = title_step();
+        SYS_doVBlankProcess();
+        for (i = 0; i < sizeof(moves) / sizeof(moves[0]); ++i)
+            if (!read && frame >= moves[i][0] && frame <= moves[i][1]) mm_smoke_opening[1] += vtimer - before - 1;
+        read = view < sizeof(views) / sizeof(views[0]) && frame == views[view];
+        if (read) video_dump(g, 56 + view++);
+        ++frame;
+    }
+    mm_smoke_opening[0] = frame;
+    return (over ? 0 : 16384) | (mm_smoke_opening[1] ? 8192 : 0) | (XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK) ? 0 : 16384);
+}
+
 static u16 menus(Game *g)
 {
     static FileScreen s;
@@ -2504,21 +2529,26 @@ static u16 menus(Game *g)
     u16 failed = 0, i;
     for (i = 0; i < SAVE_SLOTS * SAVE_SLOT_SPACING; i += SAVE_COPY_SPACING) put_save_byte(i, 0);
     game_end(g);
-    title_open();
-    SYS_doVBlankProcess();
-    while (!title_step()) SYS_doVBlankProcess();
+    failed |= opening_fails(g);
     for (i = 0; i < 4; ++i) { title_step(); SYS_doVBlankProcess(); }
-    video_dump(g, 56);
+    video_dump(g, 62);
     if (!plane_a_tile(10, 23) || !plane_a_tile(10, 24)) failed |= 2048;
     for (i = 0; i < 32; ++i) { title_step(); SYS_doVBlankProcess(); }
-    if (plane_a_tile(10, 23) || plane_a_tile(10, 24) || !plane_a_tile(3, 26)) failed |= 2048;
+    if (plane_a_tile(10, 23) || plane_a_tile(10, 24) || !plane_a_tile(12, 26)) failed |= 2048;
+    screen_close(TRUE);
+    /* A button in the middle of it: straight to the title, which starts to blink at once. */
+    title_open(TRUE);
+    for (i = 0; i < 200; ++i) { title_step(); SYS_doVBlankProcess(); }
+    title_skip();
+    SYS_doVBlankProcess();
+    if (!title_step() || smoke_color(4) != title_colors[4] || !plane_a_tile(10, 23) || !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed |= 16384;
     screen_close(TRUE);
     /* Nothing saved: no copies to make, and a place is a new game. */
     savefile_select(0);
     file_open(&s, &test_save);
     PAL_waitFadeCompletion();
     file_press(&s, 0);
-    video_dump(g, 57);
+    video_dump(g, 63);
     for (i = 0; i < SAVE_SLOTS; ++i)
         if (plane_a_tile(26, 5 + i * 5) || !plane_a_tile(15, 5 + i * 5)) failed |= 4096;
     file_press(&s, BUTTON_UP);
@@ -2541,7 +2571,7 @@ static u16 menus(Game *g)
     file_open(&s, &test_save);
     PAL_waitFadeCompletion();
     file_press(&s, 0);
-    video_dump(g, 58);
+    video_dump(g, 64);
     if (!plane_a_tile(26, 5) || !plane_a_tile(26, 10) || plane_a_tile(26, 15)) failed |= 4096;
     if (!s.games[0].used || !s.games[1].used || s.games[2].used || s.games[0].tanks != 3 || s.games[0].full_tanks != 2 ||
         s.games[0].energy != 50 || s.games[1].tanks != 14) failed |= 8;
@@ -2567,7 +2597,7 @@ static u16 menus(Game *g)
         if (s.mode != FILE_COPY_TO || s.selected != 1) failed |= 16; /* Not onto itself. */
         file_press(&s, BUTTON_A);
         if (s.mode != FILE_COPY_SURE || s.selected != 5) failed |= 16;
-        if (!i) video_dump(g, 59);
+        if (!i) video_dump(g, 65);
         if (i) file_press(&s, BUTTON_DOWN);
         file_press(&s, BUTTON_A);
         if (s.mode != FILE_PICK || s.failed || s.games[1].tanks != (i ? 3 : 14)) failed |= 32;
@@ -2589,13 +2619,13 @@ static u16 menus(Game *g)
     sound_test_step(&test, BUTTON_DOWN);
     for (i = 0; i < 4; ++i) sound_test_step(&test, BUTTON_LEFT);
     SYS_doVBlankProcess();
-    video_dump(g, 60);
+    video_dump(g, 66);
     screen_close(FALSE);
     game_over_open(&menu, TRUE);
     PAL_waitFadeCompletion();
     menu_step(&menu, 0);
     SYS_doVBlankProcess();
-    video_dump(g, 61);
+    video_dump(g, 67);
     screen_close(FALSE);
     if (!game_init(g, ROOM_CRATERIA_1)) return failed | 512;
     idle(g, 30);
@@ -2613,13 +2643,13 @@ static u16 menus(Game *g)
     if (smoke_color(PAL2 * 16 + PAUSE_ARROW_COLOR) != 0x0EE || smoke_color(PAL2 * 16 + PAUSE_GLOW_COLOR) != 0x2EE) failed |= 1024;
     if ((vdpSpriteCache[8].x != 0x80 - 32) != (pause.left + 30 <= pause.last_column) || vdpSpriteCache[8].x == 0x80 - 32 ||
         vdpSpriteCache[14].x != 0x80 + 220) failed |= 1024;
-    video_dump(g, 62);
+    video_dump(g, 68);
     while (pause.turning) { SYS_doVBlankProcess(); pause_step(&pause, g, 0, 0); }
     SYS_doVBlankProcess();
     pause_step(&pause, g, 0, BUTTON_A);
     SYS_doVBlankProcess();
     if (vdpSpriteCache[8].x != 0x80 - 32) failed |= 1024;
-    video_dump(g, 63);
+    video_dump(g, 69);
     pause_close(&pause, g);
     mm_progress_init(&g->progress);
     return failed;

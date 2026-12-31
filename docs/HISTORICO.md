@@ -4,6 +4,29 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Abertura completa do título
+
+**Origem.** `scripts/sm_opening_reference.lua` lê no Mesen, a cada quadro, a escala, a posição e as cores da imagem. Os três
+passeios usam as escalas 72 e 96 (de 256) e andam 1,5 px por quadro; o recuo vai de 67 a 256, um ponto a cada 2 quadros. No
+primeiro e no terceiro, o original tira o vermelho e o verde. No recuo, ele soma a cada linha um degradê que muda com a escala.
+
+**Porte.** Os tempos dos textos e dos passeios são os do original ([ADR 0017](adr/0017-abertura-com-telas-prontas.md)). As telas dos
+computadores piscam a cada quadro nos passeios. O letreiro entra cerca de meio segundo depois da virada da música.
+
+**Adaptações.**
+
+- Os textos são do porte: 2026, PROJETO DE FÃ, APRESENTA e MEGA METROID. As letras saem a cada 6 quadros (8 a 9 no original), por serem mais.
+- O recuo mostra uma tela a cada 7 quadros, sem pontilhado, e usa a cor média das telas dos computadores.
+- A parte quieta da música toca 4 vezes mais alta, para ficar acima do ruído de 8 bits.
+- O logotipo da empresa e a linha de direitos continuam de fora.
+
+**Menus.** A entrega anterior escureceu o planeta e a conversão cortava as cores para baixo; ele ficou esverdeado e perdeu a
+sombra. Agora as cores são as do original, arredondadas. As letras têm sombra e continuam legíveis sobre ele.
+
+**Testes.** O grupo dos menus roda a abertura inteira (1.452 quadros, nenhum perdido nos trechos com imagem), captura seis momentos
+e confere o botão que a pula. A suíte local e os 18 grupos passaram; os percursos ao acaso tiveram dois quadros isolados e a luta com
+o Torizo, um, como em execuções anteriores. O som não foi ouvido, e a ROM não foi testada num console.
+
 ## 31/12/2026 — Leitura do título e dos menus
 
 O comando do título ocupa duas linhas com a fonte grande já carregada. A ROM confere as duas linhas visíveis e apagadas durante o piscar, além do aviso de fã. Na seleção, a coluna de tempo só aparece nos arquivos usados. Durante as operações, o espaço livre não oferece começar uma partida.

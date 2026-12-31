@@ -11,6 +11,8 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
+from build_pause import NAME_FONT
+
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / 'tests/reference/super_metroid/title/title.npz'
 OUT = ROOT / 'res/images/title'
@@ -24,6 +26,8 @@ PARTS = {'tank': (112, 104, 144, 168), 'left': (56, 136, 88, 168), 'right': (168
 # Entries of PAL0, PAL2 and PAL3 the scene can use. 0 is black everywhere; the text has 1 and 3 of the last two.
 BANKS = {0: range(1, 16), 2: [2, *range(4, 16)], 3: [2, *range(4, 16)]}
 LETTERING = (208, 80)
+NOTICE = 'PROJETO DE FÃ, NÃO OFICIAL'  # In narrow letters, to stay on the floor and off the scene.
+TEXT_DARK, TEXT_LIGHT = 1, 3
 SCALE = 8  # Supersampling of the lettering.
 # Centre lines of each letter in a 10x14 box.
 GLYPHS = {
@@ -241,6 +245,32 @@ def lettering():
     return save_ready(index, palette)
 
 
+def notice():
+    """The line at the foot, outlined: a picture of two rows of tiles, with the entries the text has."""
+    shapes, x = [], 1
+    for c in NOTICE:
+        if c == ',':
+            shape = np.array([[0, 0]] * 4 + [[0, 1], [1, 0]], bool)
+        else:
+            shape = np.array([[p == '#' for p in row] for row in NAME_FONT[{'Ã': 'A'}.get(c, c)].split()])
+        shapes.append((c, x, shape))
+        x += shape.shape[1] + 1
+    width = -(-(x + 1) // 8) * 8
+    light = np.zeros((16, width), bool)
+    for c, x, shape in shapes:
+        x += (width - shapes[-1][1] - shapes[-1][2].shape[1]) // 2
+        light[4:4 + shape.shape[0], x:x + shape.shape[1]] |= shape
+        if c == 'Ã':
+            light[2, x + 1] = light[2, x + 3] = light[1, x + 2] = True
+            light[2, x], light[1, x + 1], light[2, x + 1], light[1, x + 3], light[2, x + 3], light[2, x + 2], light[1, x + 2] = 1, 1, 0, 1, 0, 1, 0
+    padded = np.pad(light, 1)
+    around = np.zeros_like(light)
+    for dy in (0, 1, 2):
+        for dx in (0, 1, 2):
+            around |= padded[dy:dy + 16, dx:dx + width]
+    return save_ready(np.where(light, TEXT_LIGHT, np.where(around, TEXT_DARK, 0)).astype(np.uint8), [0, 0, 0, 0, 0, 0, 0, 0, 0, 252, 252, 252])
+
+
 def preview(tiles, words, palettes):
     image = np.zeros((*SIZE[::-1], 3), np.uint8)
     for i, word in enumerate(words[:896]):
@@ -296,7 +326,7 @@ def main():
     sheet = np.zeros((-(-len(tiles) // 32) * 32, 8, 8), np.uint8)
     sheet[:len(tiles)] = tiles
     sheet = save_ready(sheet.reshape(-1, 32, 8, 8).swapaxes(1, 2).reshape(-1, 256), [v * 17 for i in range(16) for v in (i, i, i)])
-    for name, image in (('scene', sheet), ('lettering', lettering())):
+    for name, image in (('scene', sheet), ('lettering', lettering()), ('notice', notice())):
         path = OUT / f'{name}.png'
         if args.check:
             old = Image.open(path)

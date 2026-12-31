@@ -296,6 +296,7 @@ A tela de título vem de uma execução do original no Mesen (abertura inteira, 
 
 ```powershell
 python scripts/build_title.py --preview tests/out/titulo.png
+python scripts/build_opening.py --java D:/apps/jre/bin/java.exe   # depois do título, cujas cores usa; --check confere sem gravar
 python scripts/build_title_music.py
 python scripts/build_menu.py          # menus fora do jogo; --check confere sem gravar
 python scripts/build_pause.py --preview tests/out/pausa.png
@@ -315,7 +316,8 @@ A ROM vai até 4 MB. Código e sons ficam abaixo de `$200000`, e a compilação 
 ([ADR 0016](adr/0016-rom-de-ate-4-mb-com-o-save-por-cima.md)).
 
 Para medir de novo, rode `scripts/sm_reference.ps1 -Script scripts/sm_title_reference.lua -Out tests/out/sm_title/title.csv`
-e passe a pasta com `--measure` aos dois scripts. O wrapper exige um save state existente, mas este coletor não o usa.
+e passe a pasta com `--measure` a `build_title.py` e `build_title_music.py`. Para a abertura, use
+`scripts/sm_opening_reference.lua`, com `-Out tests/out/sm_opening/opening.csv`, e `build_opening.py --measure`. O wrapper exige um save state existente, mas este coletor não o usa.
 
 Para preencher uma lacuna de referência de céu, o coletor específico é
 `scripts/sm_sky_reference.lua`, usando o mesmo wrapper headless. Os probes já

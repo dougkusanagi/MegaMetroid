@@ -13,9 +13,10 @@ int main(bool hardReset)
     (void)hardReset;
     while (1) {
         if (!titled) {
-            FileChoice choice = FILE_BACK;
+            /* The opening is not for who only comes back from the games. */
+            FileChoice choice = FILE_NONE;
             do {
-                if (choice == FILE_BACK) title_screen();
+                if (choice != FILE_SOUND_TEST) title_screen(choice == FILE_NONE);
                 else sound_test_screen();
             } while ((choice = file_screen(&save)) != FILE_PLAY);
         }

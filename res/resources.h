@@ -50,6 +50,7 @@ extern const u8 ammo_sfx[3328];
 extern const u8 music_crateria_arrival_intro[128000];
 extern const u8 music_title_loop[217344];
 extern const u8 music_crateria_arrival_loop[443392];
+extern const u8 opening_blocks[351796];
 extern const Palette pal_samus_power_suit;
 extern const Palette pal_samus_varia_suit;
 extern const Palette pal_samus_power_white_0;
@@ -124,5 +125,6 @@ extern const Palette pause_colors;
 extern const TileSet pause_tiles;
 extern const TileSet title_scene;
 extern const Image title_lettering;
+extern const Image title_notice;
 
 #endif // _RES_RESOURCES_H_

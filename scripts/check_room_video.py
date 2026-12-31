@@ -102,6 +102,7 @@ def main():
            'shaft-ride','blue-brinstar','morph-ball','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top',
            'torizo-statue','torizo-crumbling','torizo-eye','torizo-awake','torizo-orbs','torizo-waves','torizo-claw',
            'torizo-belly','torizo-headless','torizo-dying','torizo-prizes','torizo-gone',
+           'menu-opening-1','menu-opening-text','menu-opening-2','menu-opening-3','menu-opening-back','menu-opening-last',
            'menu-title','menu-empty','menu-games','menu-copy','menu-sound','menu-over','menu-map','menu-equipment']
     names=[name for name in caves if name.startswith('menu-')] if menus else NAMES+caves
     count=len(names)
@@ -114,6 +115,8 @@ def main():
         if menus:
             assert h[71]==56+i, f'Unexpected scene {h[71]} for {name}'
         colors=np.array([tuple(((c>>s)&7)*32 for s in (1,5,9)) for c in h[:64]],dtype='uint8')
+        if menus:
+            colors=colors//32*36  # The whole range, so that the pictures compare with the original's.
         if name in caves:
             cave_view(name,h,vram,colors)
             continue

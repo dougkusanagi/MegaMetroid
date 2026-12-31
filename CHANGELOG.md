@@ -10,6 +10,18 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 05:20:00 -03:00 (America/Sao_Paulo) — A abertura completa e os menus nas cores do original
+
+**Adicionado** — O jogo começa com a abertura do original: os textos em vermelho, os três passeios pelo laboratório e o recuo do tanque até a cena do título, com a parte quieta da música. Dura 24 segundos, e qualquer botão de ação a pula. Quem volta da tela dos jogos vai direto ao título.
+
+**Adicionado** — No TESTE DE SOM, segurar **←** ou **→** percorre a lista.
+
+**Corrigido** — O planeta dos menus voltou às cores do original. Ele estava apagado, esverdeado e sem a metade de baixo.
+
+**Melhorado** — A moldura dos títulos tem a margem do original. O aviso de projeto de fã usa letras menores e não cobre mais o cenário.
+
+**Validação** — Suíte local e 18 grupos no BlastEm, sem quadro perdido na abertura. O som não foi ouvido, nem a ROM testada num console. [Original e porte](docs/screenshots/titulo-abertura/abertura.webp), [antes e depois](docs/screenshots/titulo-abertura/antes-e-depois.webp) e [ADR 0017](docs/adr/0017-abertura-com-telas-prontas.md).
+
 ## 2026-12-31 03:38:45 -03:00 (America/Sao_Paulo) — Leitura do título e dos menus
 
 **Melhorado** — “APERTE START” usa letras maiores. Os espaços vazios mostram “NOVO JOGO” na seleção e “LIVRE” nas operações de arquivo. Só jogos gravados exibem o tempo. O planeta ficou menos claro atrás dos textos.

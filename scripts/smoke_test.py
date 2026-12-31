@@ -101,7 +101,7 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
          8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('RANDOM_3_',),
-         65536: ('TORIZO_',), 131072: ('MENUS_',)}
+         65536: ('TORIZO_',), 131072: ('MENUS_', 'OPENING_')}
 SCENE_PARTS = [64, 32768, 65536, 131072]  # The ones that read the video memory back, in the order of their scenes.
 LONGEST = [64, 65536, 8192, 4, 2048, 32768, 4096, 1024]  # Start the longest sessions first.
 PORT = 1234
@@ -133,7 +133,7 @@ def main():
     parser.add_argument('--rom', default='tests/out/smoke.bin', help='ROM path relative to the project root')
     parser.add_argument('--symbols', default=None, help='SGDK symbol table relative to the project root (SmokeTest copy by default)')
     parser.add_argument('--capture-scenes', action='store_true', help='Read back VDP video memory through GDB')
-    parser.add_argument('--menus', action='store_true', help='Test only the title and menus, optionally capturing all eight screens')
+    parser.add_argument('--menus', action='store_true', help='Test only the title and menus, optionally capturing all their screens')
     visibility = parser.add_mutually_exclusive_group()
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
@@ -262,6 +262,9 @@ def run_part(args, root, symbols, part, port, blastem):
             fields.append(('BRINSTAR_FAILURE', int(symbols["mm_smoke_brinstar"], 16) & 0xFFFFFF, 4, True))
         if 'mm_smoke_menus' in symbols:
             fields.append(('MENUS_FAILURE', int(symbols["mm_smoke_menus"], 16) & 0xFFFFFF, 2, False))
+        if 'mm_smoke_opening' in symbols:
+            fields.append(('OPENING_FRAMES', int(symbols["mm_smoke_opening"], 16) & 0xFFFFFF, 2, False))
+            fields.append(('OPENING_MISSED', (int(symbols["mm_smoke_opening"], 16) & 0xFFFFFF) + 2, 2, False))
         if 'mm_smoke_torizo' in symbols:
             torizo = int(symbols['mm_smoke_torizo'], 16) & 0xFFFFFF
             for index, label in enumerate(('FAILURE', 'FRAMES', 'LEFT_MIN', 'TIGHT', 'MISSED', 'SPRITES', 'SPRITES_LINE', 'SEEN', 'DMA', 'CROWDED')):

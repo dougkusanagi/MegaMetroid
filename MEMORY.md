@@ -31,4 +31,5 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - Cada retângulo testado por `mm_rect_blocked` custa 2 a 4 linhas (rampas custam mais) e percorre `world.solids`: mantenha a lista curta e evite testar pixel a pixel. Cronômetros no código também custam: meça a folga final sem eles.
 - Nos testes da ROM, quem teleporta um rastejante precisa zerar `flat`, `far`, `sink` e `gap`; senão ele segue com o trecho plano ou o sono antigos.
 - Com a CPU em 100% (jogo ou transmissão abertos), o smoke perde a conexão GDB ("Invalid hex digit", sem resultado no tempo): rode com `--jobs 2 --timeout 400` antes de suspeitar da ROM.
+- O save state padrão do `sm_reference.ps1` não está em `Documentos` nesta máquina: em coletores que ligam o console, passe `-State` com um arquivo qualquer. As capturas do `--testrunner` atrasam 1 a 3 quadros; os registradores e a memória não.
 - Depois de um fade assíncrono, leia a CRAM só após `PAL_waitFadeCompletion()` e mais um VBlank: as últimas cores ainda estão na fila.

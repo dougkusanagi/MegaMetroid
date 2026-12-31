@@ -2,7 +2,7 @@
 
 scripts/sm_title_reference.lua saves the memory and the registers of the sound processor during the opening;
 --measure packs them as an SPC file, which ffmpeg (with libgme) plays. After a quiet opening the track repeats every
-32.7 s: one whole turn of it is kept, at the half rate of XGM2, enough for a track with little above 3 kHz.
+32.7 s: the quiet opening is one file, and one whole turn of the rest another, at the half rate of XGM2, enough for a track with little above 3 kHz.
 """
 import argparse
 import gzip
@@ -15,9 +15,11 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / 'tests/reference/super_metroid/title/title.spc.gz'
 OUT = ROOT / 'res/sound/music/music_title_loop.wav'
+INTRO = OUT.with_name('music_title_intro.wav')
 STATE = 600  # Frame of the state: the track has just started.
 RATE, OUT_RATE, BLOCK = 32000, 6650, 256  # XGM2 wants samples of whole 256-byte blocks.
 PEAK = 0.95
+QUIET_GAIN = 4  # Of the opening, over the loop: as it is, 8 bits would leave little but noise. It comes down in the last second.
 
 
 def pack(folder):
@@ -78,13 +80,21 @@ def main():
     x = np.convolve(x, kernel / kernel.sum(), 'same')
     at = start + length + np.arange(count) * (length / count)
     y = np.interp(at, np.arange(len(x)), x)
-    y *= PEAK / np.abs(y).max()
-    with wave.open(str(OUT), 'wb') as out:
+    gain = PEAK / np.abs(y).max()
+    save(OUT, y * gain)
+    count = start * OUT_RATE // RATE // BLOCK * BLOCK
+    y = np.interp(np.arange(count) * RATE / OUT_RATE, np.arange(len(x)), x)
+    y *= gain * np.interp(np.arange(count), [count - OUT_RATE, count], [QUIET_GAIN, 1])
+    save(INTRO, y)
+
+
+def save(path, y):
+    with wave.open(str(path), 'wb') as out:
         out.setnchannels(1)
         out.setsampwidth(1)
         out.setframerate(OUT_RATE)
         out.writeframes(np.clip(np.round(y * 127 + 128), 0, 255).astype(np.uint8).tobytes())
-    print(f'{OUT.relative_to(ROOT)}: {count} bytes, {count / OUT_RATE:.2f} s, speed {length / RATE / (count / OUT_RATE):.4f}')
+    print(f'{path.relative_to(ROOT)}: {len(y)} bytes, {len(y) / OUT_RATE:.2f} s, peak {np.abs(y).max():.2f}, level {np.sqrt((y ** 2).mean()):.3f}')
 
 
 if __name__ == '__main__':
