@@ -126,7 +126,7 @@ void menu_clear(u16 row, u16 rows)
 /* Each piece of the frame has a line to the outside only, so it is drawn as the original does, piece by piece. */
 static void draw_heading(const char *text)
 {
-    u16 length = menu_length(text), left = (32 - length) / 2 - 1, right = left + length + 1, x;
+    u16 length = menu_length(text), left = (32 - length) / 2 - 2, right = left + length + 3, x;
     const u16 base = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, SPRITE_TILE);
     for (x = left + 1; x < right; ++x) {
         VDP_setTileMapXY(BG_A, base + MENU_SPRITE_ACROSS, x, 0);
@@ -140,7 +140,7 @@ static void draw_heading(const char *text)
     VDP_setTileMapXY(BG_A, base + MENU_SPRITE_TOP_RIGHT, right, 0);
     VDP_setTileMapXY(BG_A, base + MENU_SPRITE_BOTTOM_LEFT, left, 3);
     VDP_setTileMapXY(BG_A, base + MENU_SPRITE_BOTTOM_RIGHT, right, 3);
-    menu_text_big(text, left + 1, 1, PAL0);
+    menu_text_big(text, left + 2, 1, PAL0);
 }
 
 void menu_open(const char *heading)

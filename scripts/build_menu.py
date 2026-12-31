@@ -143,10 +143,7 @@ extern const u16 menu_backdrop_map[32 * 28];
 extern const u16 menu_colors[64]; /* Text, backdrop, sprites and nothing. */
 #endif
 '''
-    levels = [(int(r) >> 5, int(g) >> 5, int(b) >> 5) for p in colors4 for r, g, b in p]
-    # The planet sits behind the white labels. Compress only its highlights, keeping the stars.
-    for i in range(17, 24):
-        levels[i] = tuple((channel * 3 + 2) // 5 for channel in levels[i])
+    levels = [tuple(int(c) for c in np.rint(np.asarray(color) / 255 * 7)) for p in colors4 for color in p]
     for i in range(0, 64, 16):
         levels[i] = 0, 0, 0
     values = [f'0x{b << 9 | g << 5 | r << 1:03X}' for r, g, b in levels]
