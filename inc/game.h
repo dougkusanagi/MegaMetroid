@@ -161,6 +161,9 @@ typedef struct {
     int door_solid_count; /* The caps alone. */
     s16 arrival_door; /* Close only the entrance, once the player clears its cap. */
     u16 door_lock_count;
+    u8 lock_colors[MM_ROOM_MAX_DOORS]; /* ROOM_DOOR_*: blue once a coloured door has been opened. */
+    bool locked; /* One of them is not blue. */
+    const u16 *lock_shown; /* Its colors on screen; NULL before the fade of the room. */
     u16 animation;
     u16 spin_frame; /* Spin strip frame, driven from render() so a facing flip does not restart it (B8). */
     u16 spin_ticks; /* Render ticks in the current spin frame. */

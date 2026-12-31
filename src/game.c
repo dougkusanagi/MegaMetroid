@@ -807,6 +807,43 @@ static void sync_torizo_colors(Game *g)
     PAL_setColors(16 + DOOR_COLOR, door, DOOR_COLORS, DMA_QUEUE);
 }
 
+/* The coloured doors, by their number in the save (docs/adr/0018): never reused nor reordered. */
+static const struct { u8 room, door; } coloured_doors[] = {{ROOM_CRATERIA_14, 1}, {ROOM_BRINSTAR_2, 1}};
+static u16 door_flag(u16 room, u16 door)
+{
+    u16 i;
+    for (i = 0; i < sizeof(coloured_doors) / sizeof(coloured_doors[0]); ++i)
+        if (coloured_doors[i].room == room && coloured_doors[i].door == door) return 1 << i;
+    return 0;
+}
+
+/* The cap of a coloured door. In Brinstar 2 it shares the picture with a blue one, so it has entries of its own, that nothing
+   else there uses. In Crateria 14 none is free, but the two doors are far apart: the entries of the blue change with the picture. */
+#define LOCK_COLOR 6
+static u16 lock_entry(const Game *g) { return 16 + (g->room_index == ROOM_BRINSTAR_2 ? LOCK_COLOR : DOOR_COLOR); }
+
+static const u16 *lock_look(const Game *g)
+{
+    static const u16 looks[][DOOR_COLORS] = {[ROOM_DOOR_RED] = {0x20A, 0x82C, 0xEAE}, [ROOM_DOOR_GREEN] = {0x042, 0x2A4, 0x0E8}};
+    u16 i;
+    for (i = 0; i < g->door_lock_count; ++i) {
+        const RoomDoorDef *door = &g->room->doors[i];
+        if (g->lock_colors[i] == ROOM_DOOR_BLUE || mm_lock_flashes(&g->door_locks[i])) continue;
+        if (lock_entry(g) == 16 + LOCK_COLOR || on_screen(g, door->position.x, door->position.y)) return looks[g->lock_colors[i]];
+    }
+    return &g->room->palette_bg->data[DOOR_COLOR];
+}
+
+static void sync_lock_colors(Game *g)
+{
+    static u16 colors[DOOR_COLORS]; /* Until the VBlank. */
+    const u16 *look;
+    if (!g->locked || !g->lock_shown || PAL_isDoingFade() || (look = lock_look(g)) == g->lock_shown) return;
+    g->lock_shown = look;
+    memcpy(colors, look, sizeof colors);
+    PAL_setColors(lock_entry(g), colors, DOOR_COLORS, DMA_QUEUE);
+}
+
 /* Its eye, its belly and its head change by tiles: one set a frame. */
 static void sync_torizo_tiles(Game *g)
 {
@@ -1569,6 +1606,7 @@ static void render(Game *g)
         draw_hud(g, FALSE);
         draw_map(g, FALSE);
     }
+    sync_lock_colors(g);
     SPR_update();
     if (stormy(g->room)) render_rain(g);
     if (torizo_room(g)) {
@@ -1603,7 +1641,7 @@ static void sync_solids(Game *g)
     }
     for (i = 0; i < g->door_lock_count; ++i) {
         MmDoorLock *lock = &g->door_locks[i];
-        if (lock->state != MM_DOOR_CLOSED && lock->state != MM_DOOR_OPEN) mm_lock_tick(lock);
+        if ((lock->state != MM_DOOR_CLOSED && lock->state != MM_DOOR_OPEN) || lock->flash) mm_lock_tick(lock);
     }
     /* Only the caps around the picture: every collision test goes through this list, and nothing moves farther. */
     {
@@ -1669,10 +1707,14 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
     g->world.columns = room->map_width / MM_TILE;
     g->world.rows = room->map_height / MM_TILE;
     g->world.water = room->water;
+    g->locked = FALSE;
+    g->lock_shown = NULL;
     g->door_lock_count = room->door_count < MM_ROOM_MAX_DOORS ? room->door_count : MM_ROOM_MAX_DOORS;
     for (i = 0; i < g->door_lock_count; ++i) {
         const RoomDoorDef *door = &room->doors[i];
         mm_lock_init(&g->door_locks[i], i == open_door);
+        g->lock_colors[i] = g->progress.doors & door_flag(room_index, i) ? ROOM_DOOR_BLUE : door->color;
+        if (g->lock_colors[i] != ROOM_DOOR_BLUE) g->locked = TRUE;
         g->door_caps[i] = mm_door_cap(door->position.x, door->position.y, door->facing);
     }
     mm_samus_init(&g->player, x, y);
@@ -1979,7 +2021,8 @@ static bool create_room_sprites(Game *g)
         if (i < g->door_lock_count) {
             u8 facing = g->room->doors[i].facing;
             bool sideways = facing == ROOM_DOOR_FACING_UP || facing == ROOM_DOOR_FACING_DOWN;
-            door = SPR_addSprite(sideways ? &door_cap_vertical : &door_cap, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
+            door = SPR_addSprite(sideways ? &door_cap_vertical :
+                                 g->lock_colors[i] != ROOM_DOOR_BLUE && lock_entry(g) == 16 + LOCK_COLOR ? &door_cap_lock : &door_cap, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE));
             if (!door) complete = FALSE;
             else {
                 /* The non-destructible metal frame occludes Samus in the doorway. */
@@ -2346,6 +2389,10 @@ bool game_change_room(Game *g, u16 room_index, Vect2D_s16 spawn, int from_door)
     memcpy(&colors[16], room->palette_bg->data, 16 * sizeof(u16));
     memcpy(&colors[32], g->suit_colors, 16 * sizeof(u16));
     memcpy(&colors[48], g->shot_colors, 16 * sizeof(u16));
+    if (g->locked) {
+        g->lock_shown = lock_look(g);
+        memcpy(&colors[lock_entry(g)], g->lock_shown, DOOR_COLORS * sizeof(u16));
+    }
     fade_in(colors, ROOM_FADE_FRAMES);
     return TRUE;
 }
@@ -2371,7 +2418,9 @@ static int door_touched(const Game *g)
 /* Whether the hit opens a door. */
 static bool hit_door(Game *g, int door, int shot)
 {
-    return door >= 0 && !g->sealed && mm_lock_hit(&g->door_locks[door], g->room->doors[door].color, shot);
+    if (door < 0 || g->sealed || !mm_lock_hit(&g->door_locks[door], g->lock_colors[door], shot)) return FALSE;
+    g->progress.doors |= door_flag(g->room_index, door); /* The next time it takes any shot. */
+    return TRUE;
 }
 
 /* A shot that stopped on a door cap is its hit: blue opens with anything, red takes missiles

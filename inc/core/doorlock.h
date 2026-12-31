@@ -17,13 +17,16 @@ enum { MM_DOOR_CLOSED, MM_DOOR_OPENING, MM_DOOR_OPEN, MM_DOOR_CLOSING };
 #define MM_DOOR_FRAMES (MM_DOOR_STEPS + 1) /* Image of the fully open door. */
 #define MM_RED_DOOR_HITS 5 /* Missiles a red door takes. */
 
-typedef struct { int state, ticks, hits; } MmDoorLock;
+#define MM_DOOR_FLASH_TICKS 21 /* A missile that does not open it yet: three times blue for 3 ticks and its color for 4. */
+
+typedef struct { int state, ticks, hits, flash; } MmDoorLock;
 
 void mm_lock_init(MmDoorLock *lock, int open);
 /* A shot hit the cap. Returns 1 when it started the opening. Blue takes anything, red missiles
    (MM_RED_DOOR_HITS of them) and supers, green supers only; other shots are turned away. */
 int mm_lock_hit(MmDoorLock *lock, int color, int shot);
 void mm_lock_tick(MmDoorLock *lock);
+int mm_lock_flashes(const MmDoorLock *lock); /* Blue at this tick, from a hit. */
 /* Whether the cap still blocks: until the animation is done. */
 int mm_lock_solid(const MmDoorLock *lock);
 /* Image to show: 0 shut, 1..MM_DOOR_STEPS the shapes, MM_DOOR_FRAMES fully open. */

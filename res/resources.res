@@ -44,6 +44,7 @@ SPRITE bomb_blast_sprite "images/player/bomb_blast.png" 4 4 NONE 0 NONE
 # Door caps: frames 0 shut, 1-3 opening, 4 open jamb. Built by scripts/build_door_cap.py
 # from doors_door_r00 frames 0-4, columns 16..31, in the Landing Site PAL1 door colors.
 SPRITE door_cap "images/doors/door_cap.png" 4 8 NONE 0 NONE
+SPRITE door_cap_lock "images/doors/door_cap_lock.png" 4 8 NONE 0 NONE
 SPRITE door_cap_vertical "images/doors/door_cap_vertical.png" 8 4 NONE 0 NONE
 # Enemies of the Crateria caves, from the original's frames, in the PAL1 of their rooms
 # (scripts/build_cave_art.py). The Zoomer has one strip for floors and one for walls.

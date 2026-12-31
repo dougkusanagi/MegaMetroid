@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 16:45:00 -03:00 (America/Sao_Paulo) — Portas vermelhas
+
+**Corrigido** — As portas que pedem mísseis agora são vermelhas e piscam a cada acerto. Depois de abertas, ficam azuis, abrem com qualquer tiro, e o save guarda isso. Os saves antigos continuam válidos, com essas portas fechadas.
+
+**Validação** — Suíte local e 20 grupos no BlastEm. [Capturas](docs/screenshots/portas-e-nave/portas-vermelhas.webp).
+
 ## 2026-12-31 15:53:27 -03:00 (America/Sao_Paulo) — A luz do olho de Brinstar
 
 **Melhorado** — A luz do olho agora clareia o cenário e Samus, como no original, em vez de cobri-los com pontos amarelos. Ela vai mais longe e acende e apaga aos poucos.

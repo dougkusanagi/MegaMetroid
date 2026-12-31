@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'res/images/doors-original-sgdk/doors_door_r00.png'
 PALETTE = ROOT / 'res/images/maps/landing_site/background.png'
 OUT = ROOT / 'res/images/doors/door_cap.png'
+# The cap in entries of its own, for a coloured door that shares the picture with a blue one (LOCK_COLOR in src/game.c).
+OUT_LOCK = ROOT / 'res/images/doors/door_cap_lock.png'
+LOCK = {9: 6, 10: 7, 11: 8}
 OUT_VERTICAL = ROOT / 'res/images/doors/door_cap_vertical.png'
 FRAMES = 5
 # Pixels to the right that each drawing has in its cell of the sheet. The metal frame does not move in the game: without
@@ -54,6 +57,7 @@ def main():
         vertical.paste(image.transpose(Image.Transpose.ROTATE_90), (frame * 64, 0))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     result.save(OUT, transparency=0)
+    result.point([LOCK.get(i, i) for i in range(256)]).save(OUT_LOCK, transparency=0)
     vertical.save(OUT_VERTICAL, transparency=0)
     print(f'{OUT.relative_to(ROOT)}: {FRAMES} frames of 32x64, PAL1, transparent')
 

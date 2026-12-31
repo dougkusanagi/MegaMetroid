@@ -21,11 +21,12 @@ typedef struct {
 #define MM_SAVE_COPIES 2
 /* Version 2 added what is turned off (docs/adr/0009); a version 1 save is still read, with everything on.
    Version 3 added energy and ammo, which the older ones give back full, and the map of Brinstar (docs/adr/0012).
-   Version 4 added the time played, which starts from zero in the older ones (docs/adr/0014). */
-#define MM_SAVE_VERSION 4
+   Version 4 added the time played, which starts from zero in the older ones (docs/adr/0014).
+   Version 5 added the coloured doors opened, all shut in the older ones (docs/adr/0018). */
+#define MM_SAVE_VERSION 5
 /* Brinstar takes the first 22 rows of its map: with these, a copy fits in the 512 bytes the older versions gave it. */
 #define MM_SAVE_BRINSTAR_BYTES (24 * MM_MAP_COLUMNS / 8)
-#define MM_SAVE_BYTES (34 + MM_MAP_BYTES + MM_SAVE_BRINSTAR_BYTES)
+#define MM_SAVE_BYTES (36 + MM_MAP_BYTES + MM_SAVE_BRINSTAR_BYTES)
 
 void mm_save_pack(const MmSave *save, unsigned sequence, unsigned char *bytes);
 /* Returns 0, leaving save alone, when the bytes are not a whole save of a known version. */

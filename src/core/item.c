@@ -4,6 +4,7 @@ void mm_progress_init(MmProgress *p)
 {
     p->collected = 0;
     p->unequipped = 0;
+    p->doors = 0;
     p->abilities = 0;
 }
 

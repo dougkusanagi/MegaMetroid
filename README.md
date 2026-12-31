@@ -135,7 +135,7 @@ diagonal, acelerando 1/16 por eixo ativo a cada tick, como nas tabelas originais
 Há colisão com paredes, rampas e tetos inclinados, descarte ao sair da tela e o som de tiro original.
 Mísseis e super mísseis entram como armas selecionáveis pelo MODE (SELECT do SNES), com a arte original de 16×16
 nas oito direções e paleta própria (a PAL3 do beam é trocada enquanto a arma está ativa). Um jogo novo
-começa sem mísseis: eles vêm dos tanques. Um míssil abre porta azul, cinco (ou um super) abrem vermelha, e verde só aceita super.
+começa sem mísseis: eles vêm dos tanques. Um míssil abre porta azul, cinco (ou um super) abrem vermelha, e verde só aceita super. Uma porta vermelha ou verde já aberta fica azul e abre com qualquer tiro.
 A troca de arma espera o projétil e o impacto saírem da tela para não misturar as paletas. Os mísseis deixam fumaça e
 explodem. Inimigos mortos explodem e deixam energia, mísseis ou nada, com as chances do original.
 Os efeitos sonoros do Super Metroid ficam em `res/sound/Sound-Effects/`; o tiro, o giro (em loop

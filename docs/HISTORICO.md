@@ -4,6 +4,18 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Portas vermelhas (B62)
+
+**Causa.** O desenho da porta era sempre o azul, e nada guardava que ela tinha sido aberta.
+
+**Porte.** A tampa tem os três rosas do original. Na Brinstar 2, a porta vermelha divide a tela com uma azul e usa as entradas 6 a 8 da PAL1, sem
+uso ali. Na Crateria 14 os Mellows ocupam essas entradas, mas as duas portas estão a 736 px: as entradas 9 a 11 trocam de cor quando a
+vermelha está na tela. Oito pixels dos Mellows mudam de tom junto. Cada míssil que não abre a porta a faz piscar três vezes em azul
+(3 quadros azul, 4 vermelho), como no original. Depois de aberta, ela é azul na visita seguinte e abre com qualquer tiro (ADR 0018).
+
+**Validação.** No BlastEm: o tiro comum não conta, cinco mísseis abrem, e depois um tiro comum abre. As cores foram lidas da CRAM nas duas salas.
+[Capturas](screenshots/portas-e-nave/portas-vermelhas.webp).
+
 ## 31/12/2026 — A luz do olho é a própria sala iluminada (B57)
 
 **Ideia.** O original soma (16, 16, 0) à imagem e o VDP não soma cores. Mas o olho é fixo: a sala dentro do cone pode vir pronta da
@@ -17,6 +29,9 @@ os vermelhos, que o brilho dos rostos divide com ela.
 
 **VRAM e DMA.** O maior desenho tem 157 tiles, e a área dos sprites não os comportava. A sala usa 67 dos 945 tiles do cenário: dois
 desenhos ficam no fim dessa área, um na tela e outro a caminho, 40 tiles por quadro. A troca acontece quando o desenho está completo.
+
+**Custo na ROM.** Os desenhos ocupam 137 KB, 75 KB a mais que o cone de pontos. A música soma cerca de 1,8 MB, mais que qualquer outro recurso. Dobrar as
+direções custaria outros 137 KB para um efeito de uma só sala, e por isso ficaram em 46.
 
 **Limites.** O fundo anda a 3/4 da sala e foi desenhado para Samus em pé no fim do cone; num pulo ele desloca alguns pixels dentro
 da luz (cerca de 17 num pulo alto a 60 px do olho, por cálculo). Samus fica clara por inteiro, e os rostos e os tiros não clareiam.

@@ -84,6 +84,7 @@ extern const SpriteDefinition missile_sprite;
 extern const SpriteDefinition bomb_sprite;
 extern const SpriteDefinition bomb_blast_sprite;
 extern const SpriteDefinition door_cap;
+extern const SpriteDefinition door_cap_lock;
 extern const SpriteDefinition door_cap_vertical;
 extern const SpriteDefinition zoomer_sprite;
 extern const SpriteDefinition zoomer_wall_sprite;

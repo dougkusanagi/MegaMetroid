@@ -3,7 +3,7 @@
 void mm_lock_init(MmDoorLock *lock, int open)
 {
     lock->state = open ? MM_DOOR_OPEN : MM_DOOR_CLOSED;
-    lock->ticks = lock->hits = 0;
+    lock->ticks = lock->hits = lock->flash = 0;
 }
 
 int mm_lock_hit(MmDoorLock *lock, int color, int shot)
@@ -19,14 +19,16 @@ int mm_lock_hit(MmDoorLock *lock, int color, int shot)
     /* A super opens a red door at once; missiles are counted. */
     if (needed == 1 || ++lock->hits >= needed) {
         lock->state = MM_DOOR_OPENING;
-        lock->ticks = 0;
+        lock->ticks = lock->flash = 0;
         return 1;
     }
+    lock->flash = MM_DOOR_FLASH_TICKS;
     return 0;
 }
 
 void mm_lock_tick(MmDoorLock *lock)
 {
+    if (lock->flash) --lock->flash;
     if (lock->state == MM_DOOR_CLOSING) {
         if (++lock->ticks >= MM_DOOR_OPEN_TICKS) mm_lock_init(lock, 0);
         return;
@@ -34,6 +36,8 @@ void mm_lock_tick(MmDoorLock *lock)
     if (lock->state != MM_DOOR_OPENING) return;
     if (++lock->ticks >= MM_DOOR_OPEN_TICKS) lock->state = MM_DOOR_OPEN;
 }
+
+int mm_lock_flashes(const MmDoorLock *lock) { return lock->flash && (lock->flash - 1) % 7 >= 4; }
 
 int mm_lock_solid(const MmDoorLock *lock) { return lock->state != MM_DOOR_OPEN; }
 

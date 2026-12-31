@@ -24,6 +24,7 @@ typedef struct {
     unsigned long collected;
     unsigned short abilities;
     unsigned short unequipped; /* Abilities turned off in the equipment screen. */
+    unsigned short doors; /* Coloured doors opened: blue from then on. The numbers are in src/game.c. */
 } MmProgress;
 
 typedef struct { int kind, flag, x, y; } MmItem; /* x, y: top-left pixel. */
