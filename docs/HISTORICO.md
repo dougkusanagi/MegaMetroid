@@ -4,6 +4,12 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Leitura do título e dos menus
+
+O comando do título ocupa duas linhas com a fonte grande já carregada. A ROM confere as duas linhas visíveis e apagadas durante o piscar, além do aviso de fã. Na seleção, a coluna de tempo só aparece nos arquivos usados. Durante as operações, o espaço livre não oferece começar uma partida.
+
+As áreas claras do planeta coincidiam com os dados do segundo jogo, os nomes do teste de som e as opções de fim de jogo. Reduzimos a intensidade das sete cores do planeta na paleta do Mega Drive, preservando as estrelas, as letras e os sprites. A comparação de capturas em [titulo-menus](screenshots/titulo-menus/) cobre as seis telas alteradas. Mapa e equipamento permaneceram idênticos. A abertura completa continua pendente (B32).
+
 ## 31/12/2026 — Teste independente dos menus
 
 Com a CPU em 100%, três sessões do GDB externo ficaram sem resultado. Em uma delas o BlastEm estava em espera e o GDB consumia CPU. O teste comum agora usa o protocolo GDB direto e lê as métricas em blocos. As capturas continuam com o GDB externo. O B60 segue aberto porque a causa das paradas ainda não foi isolada.

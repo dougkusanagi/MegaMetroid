@@ -2488,6 +2488,8 @@ static void file_press(FileScreen *s, u16 button)
     SYS_doVBlankProcess();
 }
 
+static u16 plane_a_tile(u16 x, u16 y);
+
 static u16 menus(Game *g)
 {
     static FileScreen s;
@@ -2502,6 +2504,9 @@ static u16 menus(Game *g)
     while (!title_step()) SYS_doVBlankProcess();
     for (i = 0; i < 4; ++i) { title_step(); SYS_doVBlankProcess(); }
     video_dump(g, 56);
+    if (!plane_a_tile(10, 23) || !plane_a_tile(10, 24)) failed |= 2048;
+    for (i = 0; i < 32; ++i) { title_step(); SYS_doVBlankProcess(); }
+    if (plane_a_tile(10, 23) || plane_a_tile(10, 24) || !plane_a_tile(3, 26)) failed |= 2048;
     screen_close(TRUE);
     /* Nothing saved: no copies to make, and a place is a new game. */
     savefile_select(0);
@@ -2509,6 +2514,8 @@ static u16 menus(Game *g)
     PAL_waitFadeCompletion();
     file_press(&s, 0);
     video_dump(g, 57);
+    for (i = 0; i < SAVE_SLOTS; ++i)
+        if (plane_a_tile(26, 5 + i * 5) || !plane_a_tile(15, 5 + i * 5)) failed |= 4096;
     file_press(&s, BUTTON_UP);
     if (s.selected != 6) failed |= 1;
     file_press(&s, BUTTON_UP); file_press(&s, BUTTON_UP);
@@ -2530,11 +2537,15 @@ static u16 menus(Game *g)
     PAL_waitFadeCompletion();
     file_press(&s, 0);
     video_dump(g, 58);
+    if (!plane_a_tile(26, 5) || !plane_a_tile(26, 10) || plane_a_tile(26, 15)) failed |= 4096;
     if (!s.games[0].used || !s.games[1].used || s.games[2].used || s.games[0].tanks != 3 || s.games[0].full_tanks != 2 ||
         s.games[0].energy != 50 || s.games[1].tanks != 14) failed |= 8;
     /* Cancel and confirm together must never overwrite or erase a game. */
     s.selected = 3;
-    file_press(&s, BUTTON_A); file_press(&s, BUTTON_A); file_press(&s, BUTTON_A);
+    file_press(&s, BUTTON_A); file_press(&s, BUTTON_A);
+    if (plane_a_tile(15, 15) != TILE_USER_INDEX + MENU_BACKDROP_TILES + MENU_SPRITE_TILES + MENU_BIG + ('L' - MENU_FIRST) * 2)
+        failed |= 4096;
+    file_press(&s, BUTTON_A);
     file_press(&s, BUTTON_DOWN);
     file_press(&s, BUTTON_B | BUTTON_START);
     savefile_select(1);

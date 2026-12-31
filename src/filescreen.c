@@ -58,8 +58,8 @@ static void draw_games(const FileScreen *s)
         u32 minutes = s->games[i].seconds / 60;
         menu_text_big(names[i], 3, row, PAL0);
         menu_helmet(i, HELMET_X, helmet_y(i), 0);
+        if (!s->games[i].used) continue;
         menu_text("TEMPO", TIME_COLUMN, row, PAL0);
-        if (!s->games[i].used) { menu_text("SEM DADOS", DATA_COLUMN, row + 1, PAL0); continue; }
         sprintf(text, "ENERGIA %02u", s->games[i].energy);
         menu_text(text, DATA_COLUMN, row, PAL0);
         for (k = 0; k < s->games[i].tanks; ++k)
@@ -128,9 +128,13 @@ static void point(const FileScreen *s)
 
 static void set_mode(FileScreen *s, u16 mode, u16 selected)
 {
+    u16 i;
     s->mode = mode;
     s->selected = selected;
     while (!can_choose(s, s->selected)) s->selected = s->selected + 1 < ROW_COUNT ? s->selected + 1 : 0;
+    for (i = 0; i < SAVE_SLOTS; ++i)
+        if (!s->games[i].used)
+            menu_text_big(mode == FILE_PICK ? "NOVO JOGO" : "LIVRE    ", DATA_COLUMN, GAME_ROW + i * GAME_ROWS, PAL0);
     draw_below(s);
     point(s);
 }

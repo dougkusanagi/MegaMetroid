@@ -33,8 +33,9 @@ static void draw_lettering(void)
 
 static void draw_start(bool shown)
 {
-    if (shown) menu_text_centred("APERTE START", START_ROW, PAL2);
-    else menu_clear(START_ROW, 1);
+    const char *prompt = "APERTE START";
+    if (shown) menu_text_big(prompt, (32 - menu_length(prompt)) / 2, START_ROW, PAL2);
+    else menu_clear(START_ROW, 2);
 }
 
 static void draw_title_text(void)

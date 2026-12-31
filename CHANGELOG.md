@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 03:38:45 -03:00 (America/Sao_Paulo) — Leitura do título e dos menus
+
+**Melhorado** — “APERTE START” usa letras maiores. Os espaços vazios mostram “NOVO JOGO” na seleção e “LIVRE” nas operações de arquivo. Só jogos gravados exibem o tempo. O planeta ficou menos claro atrás dos textos.
+
+**Validação** — Suíte local, 18 grupos no BlastEm e comparação das oito telas por leitura da memória de vídeo.
+
 ## 2026-12-31 03:28:34 -03:00 (America/Sao_Paulo) — Teste independente dos menus
 
 **Melhorado** — O teste dos menus captura as oito telas sem carregar os demais grupos. A compilação repetida reaproveita a ligação quando os arquivos conferem.
