@@ -3,7 +3,7 @@ import socket
 import time
 
 
-def run(port, process, symbols, part, fields, timeout):
+def run(port, process, symbols, part, fields, timeout, capture_dir=None):
     deadline = time.monotonic() + timeout
 
     def remaining():
@@ -16,9 +16,11 @@ def run(port, process, symbols, part, fields, timeout):
         if process.poll() is not None:
             raise OSError('BlastEm exited before connecting')
         try:
-            sock = socket.create_connection(('127.0.0.1', port), timeout=min(remaining(), .1))
+            # BlastEm accepts one connection. Never abandon a pending handshake
+            # just because the client did not get scheduled within 100 ms.
+            sock = socket.create_connection(('127.0.0.1', port), timeout=remaining())
             break
-        except (ConnectionRefusedError, TimeoutError):
+        except ConnectionRefusedError:
             remaining()
             time.sleep(.02)
 
@@ -71,7 +73,29 @@ def run(port, process, symbols, part, fields, timeout):
                 raise ValueError(f'Unexpected stop before group selection: PC={pc:x} SP={sp:x}')
             packet(f'z0,{begin:x},2', b'OK')
             packet(f'M{address("mm_smoke_part"):x},4:{part:08x}', b'OK')
-        pc, sp = resume()
+        if capture_dir is not None:
+            ready = address('mm_smoke_video_ready')
+            packet(f'Z0,{ready:x},2', b'OK')
+            with (capture_dir / f'scene-headers-{part}.bin').open('wb') as headers, \
+                 (capture_dir / f'scene-vram-{part}.bin').open('wb') as video:
+                expected = 0
+                while True:
+                    pc, sp = resume()
+                    if pc != ready:
+                        break
+                    chunk = int.from_bytes(read(address('mm_smoke_video_chunk'), 2), 'big')
+                    if chunk != expected:
+                        raise ValueError(f'Expected VRAM chunk {expected}, got {chunk}')
+                    if chunk == 0:
+                        headers.write(read(address('mm_smoke_video_header'), 152))
+                    # Leave room for framing in the stub's hex response.
+                    for offset in range(0, 8192, 240):
+                        video.write(read(address('mm_smoke_video') + offset, min(240, 8192 - offset)))
+                    expected = (chunk + 1) % 8
+                if expected and pc == address('mm_smoke_finish'):
+                    raise ValueError('Incomplete VRAM capture')
+        else:
+            pc, sp = resume()
         lines = [f'STOPPED_AT=0x{pc:x}']
         stack = read(sp, 160)
         for i in range(0, len(stack), 16):

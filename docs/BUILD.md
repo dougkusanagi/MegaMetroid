@@ -74,7 +74,7 @@ O BlastEm sempre executa os testes solicitados.
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
-tudo em uma sessão, assim como `--visible` e `--realtime`. Com o computador ocupado, use `--jobs 2` e um `--timeout` maior: com a CPU em 100%, as sessões perdem a conexão com o depurador. Uma exceção do 68000 encerra o grupo na hora, com `STOPPED_AT` e a pilha. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64, 32768, 65536 e 131072 juntos. O script abre no máximo
+tudo em uma sessão, assim como `--visible` e `--realtime`. Com o computador ocupado, use `--jobs 2`. Uma exceção do 68000 encerra o grupo na hora, com `STOPPED_AT` e a pilha. `--part N [N…]` roda só esses grupos; as capturas exigem os grupos 64, 32768, 65536 e 131072 juntos. Para verificar também os limites de sprites em todas as salas, inclua 262144. Recompile com `-SmokeTest` após atualizar os grupos. O script abre no máximo
 metade dos processadores lógicos, até seis emuladores por vez, com prioridade abaixo do normal. Uma verificação nova entra no grupo a que
 pertence e não pode depender do estado deixado por outro grupo.
 
@@ -91,7 +91,8 @@ secundário, sem ativação nem mudança de foco; sem ele, recusa iniciar essa s
 não o use como contorno para falhas GDB. Por padrão, `scripts/blastem_gdb.py` fala
 o protocolo remoto GDB diretamente por IPv4. Ele verifica o checksum dos pacotes,
 o endereço de parada e o resultado da ROM. Lê as métricas em blocos de até 160 bytes.
-Com `--capture-scenes` ou `--gdb CAMINHO`, o script usa o executável do GDB,
+Com `--capture-scenes`, o cliente direto confere a ordem dos oito blocos de cada cena
+e lê a VRAM em pacotes de até 240 bytes. Só `--gdb CAMINHO` usa o executável do GDB,
 sem a negociação opcional `qSupported`, com timeout remoto de 10 s.
 Não usa cliques, teclado ou captura da área de trabalho. Se a porta já estiver
 ocupada, recusa executar para não interferir em outra sessão. Ajuste os caminhos

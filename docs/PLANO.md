@@ -6,6 +6,8 @@ continuar. O registro detalhado de cada etapa (medições, custos, validações)
 
 Última revisão: 2026-12-31.
 
+Concluído em 31/12 — Capturas pelo protocolo GDB direto e teste de sprites em sessão própria. A pendência do GDB externo opcional está em B60.
+
 Concluído em 31/12 — Abertura completa do título (B32) e menus nas cores do original (ADR 0017).
 
 Concluído em 31/12 — Comando maior no título, melhor contraste nos menus e identificação de espaços vazios.

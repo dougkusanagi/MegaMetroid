@@ -15,7 +15,7 @@ Entrada no T3 Code: **Claude / Sonnet 5.5 / low** ou
 **Codex / GPT-6.1 Sol / low / service tier default**, conforme a assinatura usada.
 
 Os smoke tests usam BlastEm acelerado, sem áudio e headless por padrão.
-Use `python scripts/smoke_test.py --capture-scenes` para reconstruir capturas via GDB.
+Use `python scripts/smoke_test.py --capture-scenes` para reconstruir capturas pelo protocolo GDB direto, sem instalar o depurador. Com a CPU ocupada, acrescente `--jobs 2`.
 Para conferir só o título e os menus, use `python scripts/smoke_test.py --menus --capture-scenes` após compilar com `-SmokeTest`.
 
 Pipeline de extração e importação de sprites: [`docs/SPRITES.md`](docs/SPRITES.md).

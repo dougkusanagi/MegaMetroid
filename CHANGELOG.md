@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 13:41:01 -03:00 (America/Sao_Paulo) — Capturas no BlastEm sob carga
+
+**Melhorado** — As capturas usam o protocolo GDB direto e verificam a sequência da VRAM. O teste de sprites roda separado das cenas para reduzir o tempo de cada sessão.
+
+**Validação** — Núcleo e 19 grupos no BlastEm com 70 cenas, dois emuladores e limite de 120 s por sessão. Os grupos 1, 64 e 65536 também passaram com o GDB externo opcional.
+
 ## 2026-12-31 05:20:00 -03:00 (America/Sao_Paulo) — A abertura completa e os menus nas cores do original
 
 **Adicionado** — O jogo começa com a abertura do original: os textos em vermelho, os três passeios pelo laboratório e o recuo do tanque até a cena do título, com a parte quieta da música. Dura 24 segundos, e qualquer botão de ação a pula. Quem volta da tela dos jogos vai direto ao título.

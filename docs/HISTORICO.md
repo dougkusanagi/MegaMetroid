@@ -4,6 +4,14 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Testes sob carga (B60)
+
+O grupo 64 excedeu 120 s nos dois clientes. O BlastEm continuava consumindo CPU após a seleção do grupo. A varredura de sprites (120 quadros por sala) passou para o grupo 262144. A divisão sozinha não bastou sob saturação. O GDB externo também falhou antes da seleção com `Invalid hex digit 111`. O modo de benchmark encerrou a conexão e o driver de vídeo dummy não respondeu. Mantivemos a renderização do VDP.
+
+O cliente direto agora espera a conexão dentro do prazo da sessão, sem abandonar uma tentativa pendente após 100 ms. Ele lê o cabeçalho de cada cena e confere os oito blocos da VRAM em ordem. Leituras de 512 bytes falharam. Com 128 bytes, uma sessão terminou por tempo após oito cenas. Com até 240 bytes, cada bloco de 8 KiB requer 35 leituras em vez de 64.
+
+Núcleo aprovado. As 70 cenas passaram em 87,6 s nos quatro grupos de captura e novamente na suíte completa de 19 grupos em 317,3 s, com dois emuladores e limite de 120 s por sessão. Grupos 1, 64, 65536 e 262144 em 10, 55, 111 e 51 s. Máximos de 44 sprites por quadro e 10 por linha, mínimo de 71 tiles livres. Com GDB externo explícito, 1, 64 e 65536 passaram em 7, 25 e 51 s. Essa rodada não explica o erro intermitente da negociação externa.
+
 ## 31/12/2026 — Abertura completa do título
 
 **Origem.** `scripts/sm_opening_reference.lua` lê no Mesen, a cada quadro, a escala, a posição e as cores da imagem. Os três

@@ -96,14 +96,14 @@ def show_test_window(process, monitor):
 
 # Groups of checks (MM_SMOKE_* in tests/rom_smoke.c) and the metrics each one measures.
 PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_'), 8: (), 16: ('NORMAL_', 'SPIN_'),
-         32: tuple(f'PROFILE_{i}_' for i in range(5, 11)), 64: ('SPRITES_',), 128: (),
+         32: tuple(f'PROFILE_{i}_' for i in range(5, 11)), 64: (), 128: (),
          256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
          8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('RANDOM_3_',),
-         65536: ('TORIZO_',), 131072: ('MENUS_', 'OPENING_')}
+         65536: ('TORIZO_',), 131072: ('MENUS_', 'OPENING_'), 262144: ('SPRITES_',)}
 SCENE_PARTS = [64, 32768, 65536, 131072]  # The ones that read the video memory back, in the order of their scenes.
-LONGEST = [64, 65536, 8192, 4, 2048, 32768, 4096, 1024]  # Start the longest sessions first.
+LONGEST = [65536, 262144, 64, 8192, 4, 2048, 32768, 4096, 1024]  # Start the longest sessions first.
 PORT = 1234
 
 
@@ -285,7 +285,8 @@ def run_part(args, root, symbols, part, port, blastem):
             sprites = int(symbols['mm_smoke_sprites'], 16) & 0xFFFFFF
             for index, label in enumerate(('SPRITES_FRAME_MAX', 'SPRITES_LINE_MAX', 'SPRITES_VRAM_FREE_MIN')):
                 fields.append((label, sprites+index*2, 2, False))
-        if args.gdb or args.capture_scenes:
+        capture = args.capture_scenes and (not part or part in SCENE_PARTS)
+        if args.gdb:
             # Wait for the listener without consuming its single accepted GDB connection.
             time.sleep(1)
             select = []
@@ -295,7 +296,7 @@ def run_part(args, root, symbols, part, port, blastem):
                           f"set *(unsigned long*)0x{int(symbols['mm_smoke_part'], 16) & 0xFFFFFF:x} = {part}"]
             # An exception stops here, with its frame on the stack, instead of waiting for the time limit.
             crash = ['-ex', f"break *0x{int(symbols['__ErrorHandler'], 16) & 0xFFFFFF:x}"] if '__ErrorHandler' in symbols else []
-            commands = [args.gdb or 'D:/apps/sgdk/bin/gdb.exe', '-nx', '-batch', '-ex', 'set confirm off',
+            commands = [args.gdb, '-nx', '-batch', '-ex', 'set confirm off',
                 '-ex', 'set remote supported-packets-packet off',
                 # BlastEm has no trace points, and its answer to this query at times fails the connection.
                 '-ex', 'set remote trace-status-packet off', '-ex', 'set remotetimeout 10', '-ex', f'target remote 127.0.0.1:{port}', '-ex', f'break *0x{finish:x}',
@@ -305,7 +306,7 @@ def run_part(args, root, symbols, part, port, blastem):
                 fmt = '0x%x' if hex_value else '%d'
                 kind = 'short' if size == 2 else 'long'
                 commands += ['-ex', f'printf "{name}={fmt}\\n", *(unsigned {kind}*)0x{address:x}']
-            if args.capture_scenes and (not part or part in SCENE_PARTS):
+            if capture:
                 # Install capture commands before continuing to the final breakpoint.
                 video = int(symbols['mm_smoke_video'], 16) & 0xFFFFFF
                 header = int(symbols['mm_smoke_video_header'], 16) & 0xFFFFFF
@@ -338,7 +339,8 @@ end
         else:
             from blastem_gdb import run
             try:
-                output = run(port, process, symbols, part, fields, args.timeout)
+                output = run(port, process, symbols, part, fields, args.timeout,
+                             root / 'tests/out' if capture else None)
             except (OSError, ValueError) as error:
                 return part, '', f'Group {part}: {error}; BlastEm exit={process.poll()}'
             failed = f'STOPPED_AT=0x{finish:x}' not in output.splitlines()
