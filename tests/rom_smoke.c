@@ -780,11 +780,12 @@ static u16 watchers(Game *g)
     }
     out[1] = frame;
     if (out[3]) failed |= 8;
-    /* Away from it: no light, and the gold of the platform is back. */
+    /* Away from it: no light, and the colors of the doors are back. */
     place(g, 1300, 656);
     idle(g, 90);
     if (g->eye.state != MM_EYE_WAITING || g->eye_beam || g->eye_sprites[0]) failed |= 16;
-    if ((PAL_getColor(16 + 7) & 0xEEE) != (g->room->palette_bg->data[7] & 0xEEE)) failed |= 32;
+    for (i = 1; i < 16; ++i) /* 8 is the platform, that changes it. */
+        if (i != 8 && (PAL_getColor(16 + i) & 0xEEE) != (g->room->palette_bg->data[i] & 0xEEE)) failed |= 32;
     /* The upper faces, from between them. */
     place(g, 1370, 600);
     for (i = 0; i < 3; ++i) { game_update(g, (MmInput){0}); SYS_doVBlankProcess(); }

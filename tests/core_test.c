@@ -3270,13 +3270,13 @@ static void watchers(void) {
     assert(mm_eye_tick(&eye, 1100, 600) == 1 && eye.state == MM_EYE_ACTIVE && mm_eye_drawing(&eye) == 6);
     assert(mm_eye_light(&eye, &green) == 1 && green == 1);
     for (i = 0; i < 6; ++i) mm_eye_tick(&eye, 1175, 500);
-    assert(mm_eye_light(&eye, &green) == 7 && green == 7 && mm_eye_drawing(&eye) == 4);
+    assert(mm_eye_light(&eye, &green) == 4 && green == 4 && mm_eye_drawing(&eye) == 4);
     for (i = 0; i < 8; ++i) mm_eye_tick(&eye, 1175, 500);
-    assert(mm_eye_light(&eye, &green) == 7 && green == 4);
+    assert(mm_eye_light(&eye, &green) == 4 && green == 2);
     for (i = 0; i < 8; ++i) mm_eye_tick(&eye, 1175, 500);
-    assert(mm_eye_light(&eye, &green) == 7 && green == 7);
-    assert(mm_eye_tick(&eye, 1176, 500) == -1 && mm_eye_light(&eye, &green) == 7);
-    for (i = 0; i < 16; ++i) { assert(mm_eye_light(&eye, &green)); mm_eye_tick(&eye, 1300, 500); }
+    assert(mm_eye_light(&eye, &green) == 4 && green == 4);
+    assert(mm_eye_tick(&eye, 1176, 500) == -1 && mm_eye_light(&eye, &green) == 4);
+    for (i = 0; i < 16; ++i) { assert(mm_eye_light(&eye, &green) == (18 - i) / 4); mm_eye_tick(&eye, 1300, 500); }
     assert(!mm_eye_light(&eye, &green));
     for (i = 16; i < 32; ++i) { assert(eye.state == MM_EYE_LOSING && mm_eye_drawing(&eye) == 4); mm_eye_tick(&eye, 1300, 500); }
     assert(eye.state == MM_EYE_WAITING && mm_eye_drawing(&eye) == 4); /* Its lids are slower. */

@@ -4,6 +4,28 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — A luz do olho é a própria sala iluminada (B57)
+
+**Ideia.** O original soma (16, 16, 0) à imagem e o VDP não soma cores. Mas o olho é fixo: a sala dentro do cone pode vir pronta da
+ROM, já nas cores somadas. O lugar tem só sete cores depois da soma, e elas cabem nas entradas 3, 7, 8 e 11–14 da PAL1, das portas e
+da plataforma, que nunca aparecem junto. A CPU não calcula pixels.
+
+**Desenho.** `scripts/build_watchers.py` compõe o cenário sobre o fundo em 46 direções (40 a 130, de 2 em 2), até 240 px. À esquerda
+do olho só há rocha, então as outras direções não ocorrem. Os pulsos, a abertura e o apagar são 12 cores por DMA; sem luz, as
+cores iluminadas são iguais às da sala, e por isso o cone aparece e some aos poucos. A roupa de Samus recebe a mesma soma, menos
+os vermelhos, que o brilho dos rostos divide com ela.
+
+**VRAM e DMA.** O maior desenho tem 157 tiles, e a área dos sprites não os comportava. A sala usa 67 dos 945 tiles do cenário: dois
+desenhos ficam no fim dessa área, um na tela e outro a caminho, 40 tiles por quadro. A troca acontece quando o desenho está completo.
+
+**Limites.** O fundo anda a 3/4 da sala e foi desenhado para Samus em pé no fim do cone; num pulo ele desloca alguns pixels dentro
+da luz (cerca de 17 num pulo alto a 60 px do olho, por cálculo). Samus fica clara por inteiro, e os rostos e os tiros não clareiam.
+O bloco quebrável de (1216, 704) fica fora da luz.
+
+**Validação.** Na cena capturada, os 3.431 pixels visíveis do cone, sem Samus nem os rostos, são iguais à soma (4, 4, 0) nos níveis
+do VDP, no cenário e no fundo. No teste de 420 quadros: nenhum perdido, 80 linhas de folga no pior (eram 88) e 2.192 bytes de DMA no
+máximo (eram 3.225). O alvo é a soma calculada, não uma captura do original. [Antes e depois](screenshots/brinstar-olho/luz-do-olho.webp).
+
 ## 31/12/2026 — Rostos de pedra e olho de Brinstar (B57)
 
 **Origem.** Código e dados dos objetos `EA7F` e `E6BF` (banco `A8`) e do feixe (banco `88`), pelo disassembly público e pela ROM.
@@ -16,13 +38,7 @@ direções e a perde a 176 px na horizontal ou 128 na vertical. O feixe oscila d
 outras salas só o brilho é um sprite. O brilho usa os vermelhos da roupa (PAL2) e a pupila, a entrada 6 da PAL1. O olho fechado
 estava virado para a parede; agora olha para a sala, como no original. O zumbido do feixe repete no canal dos tiros e volta depois deles.
 
-**Adaptação da luz.** O original soma amarelo à imagem, por cima de tudo, até a borda da tela. O Mega Drive não soma cores: a luz é um
-cone de pontos com 158 px, mais ralo no fim, desenhado em 33 direções de um quarto de volta e espelhado. Usa até 85 tiles, trocados a
-cada 4 quadros, e a entrada 7 da PAL1, o dourado da plataforma, que nunca aparece junto. O feixe fica atrás de Samus.
-
-**Alternativa em aberto.** O modo Shadow/Highlight sozinho deixa a luz cinza, porque clareia rumo ao branco. Com pontos amarelos por
-cima, a [simulação](screenshots/brinstar-olho/luz-do-olho-opcoes.webp) fica mais próxima do original. Para usá-lo sem escurecer a sala, o plano A inteiro
-precisa de prioridade alta, assim como os sprites sobre ele, e as cores 14 e 15 da PAL3 viram operadores, inclusive nos tiros.
+**Luz.** A primeira versão era um cone de pontos amarelos com 158 px, substituída no mesmo dia (seção acima).
 
 **Validação.** Núcleo e 20 grupos no BlastEm. No teste do olho, 420 quadros com corrida, pulos e tiros: nenhum perdido, 88 linhas de
 folga no pior e 3.225 bytes de DMA no máximo. As duas perdas de um quadro nas simulações aleatórias já existiam no commit anterior, medido com os mesmos

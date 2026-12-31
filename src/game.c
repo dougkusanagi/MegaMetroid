@@ -258,12 +258,28 @@ static const u16 *suit_colors(const Game *g)
     return varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
 }
 
+static u16 lit_color(u16 color, u16 red, u16 green)
+{
+    u16 r = (color & 0xE) + (red << 1), g = (color & 0xE0) + (green << 5);
+    return (color & 0xE00) | (g > 0xE0 ? 0xE0 : g) | (r > 0xE ? 0xE : r);
+}
+
+/* The light of the eye of Brinstar always falls on her. The reds stay as they are: the glow of the faces shares them. */
+#define SUIT_REDS (1 << 9 | 1 << 14 | 1 << 15)
 static void sync_suit_palette(Game *g)
 {
+    static u16 lit[16], light; /* Until the VBlank; what it was built with. */
+    int green, red = mm_eye_light(&g->eye, &green);
+    u16 i, now = green << 4 | red;
     if (++g->screw_step >= 3) g->screw_step = 0;
     const u16 *colors = suit_colors(g);
-    if (colors == g->suit_colors) return;
+    if (colors == g->suit_colors && now == light) return;
     g->suit_colors = colors;
+    light = now;
+    if (light) {
+        for (i = 0; i < 16; ++i) lit[i] = SUIT_REDS >> i & 1 ? colors[i] : lit_color(colors[i], red, green);
+        colors = lit;
+    }
     PAL_setPalette(PAL2, colors, DMA_QUEUE);
 }
 
@@ -809,10 +825,16 @@ static void sync_torizo_tiles(Game *g)
 #define EYE_ROOM ROOM_BRINSTAR_1
 #define EYE_X 1032
 #define EYE_Y 584
-#define BEAM_COLOR 7 /* Of PAL1: the gold of the platform, that is never on screen with the light. */
-#define BEAM_ORIGIN_X 16
-#define BEAM_ORIGIN_Y 160
-#define BEAM_SIZE 176
+/* Its light is the room itself in lit colors, drawn for each direction (scripts/build_watchers.py). */
+#define BEAM_X 16
+#define BEAM_Y 40
+#define BEAM_WIDTH 248
+#define BEAM_FIRST 40 /* Directions with a drawing, every 2 units. */
+#define BEAM_LAST 130
+#define BEAM_TILES 160 /* Of the largest drawing. */
+#define BEAM_CHUNK 40 /* Tiles sent each frame. */
+#define LIT_FIRST 3 /* The entries of PAL1 from the first lit color to the last; some in between belong to the room. */
+#define LIT_COUNT 12
 static const struct { u16 room; s16 x, y, side; } faces[] = { /* Their centres; side: where they can turn, 0 if they cannot. */
     {ROOM_BRINSTAR_1, 1352, 576, 1}, {ROOM_BRINSTAR_1, 1464, 576, -1}, {ROOM_BRINSTAR_1, 1160, 696, -1}, {ROOM_BRINSTAR_1, 1064, 696, 1},
     {ROOM_BRINSTAR_2, 72, 136, 0}, {ROOM_BRINSTAR_2, 184, 136, 0}, {ROOM_BRINSTAR_2, 232, 278, 0},
@@ -855,14 +877,58 @@ static Sprite *watcher_sprite(Sprite **slot, const SpriteDefinition *definition,
     return passing_sprite(slot, definition, shown, depth);
 }
 
+/* The room has few tiles of its own, so two drawings of the light fit after them: one on screen and the next one on its way,
+   a piece each frame. Returns the one to show, or -1 before the first is whole. */
+static u16 beam_tile, beam_place;
+static s16 beam_shown, beam_coming;
+static u16 beam_sent;
+static s16 stream_beam(const MmEye *eye)
+{
+    const TileSet *set;
+    u16 count, angle = eye->angle;
+    if (beam_coming < 0) {
+        if (angle < BEAM_FIRST || angle > 192) angle = BEAM_FIRST;
+        else if (angle > BEAM_LAST) angle = BEAM_LAST;
+        angle = (angle - BEAM_FIRST) >> 1;
+        if (angle == beam_shown) return beam_shown;
+        beam_coming = angle;
+        beam_sent = 0;
+    }
+    set = eye_beam_sprite.animations[0]->frames[beam_coming]->tileset;
+    count = set->numTile - beam_sent;
+    if (count > BEAM_CHUNK) count = BEAM_CHUNK;
+    VDP_loadTileData(set->tiles + beam_sent * 8, beam_tile + (beam_place ^ 1) * BEAM_TILES + beam_sent, count, DMA_QUEUE);
+    beam_sent += count;
+    if (beam_sent >= set->numTile) {
+        beam_place ^= 1;
+        beam_shown = beam_coming;
+        beam_coming = -1;
+    }
+    return beam_shown;
+}
+
+/* The colors of the place, plus the light, in the entries of the doors and the platform: they are never on screen with it. */
+static void light_room(const Game *g, u16 red, u16 green)
+{
+    static const struct { u8 to, from; } slots[] = {{3, 16 + 1}, {7, 16 + 4}, {8, 16 + 2}, {11, 16 + 5}, {12, 7}, {13, 6}, {14, 5}};
+    static u16 colors[LIT_COUNT], light; /* Until the VBlank; what they were built with. */
+    const u16 *rock = g->room->palette_fg->data, *cave = g->room->palette_bg->data;
+    u16 i, now = green << 4 | red;
+    if (now == light || PAL_isDoingFade()) return;
+    light = now;
+    memcpy(colors, &cave[LIT_FIRST], sizeof colors);
+    if (light) for (i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i)
+        colors[slots[i].to - LIT_FIRST] = lit_color(slots[i].from < 16 ? rock[slots[i].from] : cave[slots[i].from - 16], red, green);
+    PAL_setColors(16 + LIT_FIRST, colors, LIT_COUNT, DMA_QUEUE);
+}
+
 static void render_eye(Game *g, bool *added)
 {
-    static u16 color; /* Until the VBlank. */
     const MmEye *eye = &g->eye;
     s16 x = eye->x - g->camera.x, y = eye->y - g->camera.y;
     bool shown = on_screen(g, eye->x, eye->y);
     int green, red = mm_eye_light(eye, &green);
-    u16 i, drawing = mm_eye_drawing(eye), next;
+    u16 i, drawing = mm_eye_drawing(eye);
     Sprite *sprite;
     for (i = 0; i < 2; ++i) {
         sprite = watcher_sprite(&g->eye_sprites[i], i ? &eye_pupil_sprite : &eye_sprite, shown, SPR_MAX_DEPTH - (i ? 1 : 0), added);
@@ -871,32 +937,21 @@ static void render_eye(Game *g, bool *added)
         SPR_setFrame(sprite, drawing);
         SPR_setPosition(sprite, x - 16, y - 8);
     }
+    light_room(g, red, green);
     /* The light reaches into the picture from outside it. */
-    sprite = watcher_sprite(&g->eye_beam, &eye_beam_sprite, red != 0 && x > -BEAM_SIZE && x < VIEW_WIDTH + BEAM_SIZE &&
-                            y > -BEAM_SIZE && y < VIEW_HEIGHT + BEAM_SIZE, SPR_MAX_DEPTH, added);
-    next = red ? green << 5 | red << 1 : g->room->palette_bg->data[BEAM_COLOR];
-    if (next != color && !PAL_isDoingFade()) {
-        color = next;
-        PAL_setColors(16 + BEAM_COLOR, &color, 1, DMA_QUEUE);
+    shown = red != 0 && x > -BEAM_WIDTH && x < VIEW_WIDTH + BEAM_X;
+    if (!shown) beam_shown = beam_coming = -1;
+    else if (stream_beam(eye) < 0) shown = FALSE;
+    if (shown && !g->eye_beam && !*added) {
+        *added = TRUE;
+        g->eye_beam = SPR_addSpriteEx(&eye_beam_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE), 0);
+        if (g->eye_beam) { SPR_setDepth(g->eye_beam, SPR_MAX_DEPTH); SPR_setAutoAnimation(g->eye_beam, FALSE); }
     }
-    if (!sprite) return;
-    {
-        /* Drawn from up to right, every 2 units; mirrored for the rest. A new direction is up to 85 tiles: not every frame. */
-        u16 angle = eye->angle;
-        bool left = angle > 128, down;
-        if (left) angle = 256 - angle;
-        down = angle > 64;
-        if (down) angle = 128 - angle;
-        if (!(g->frame & 3) || !eye->light) {
-            SPR_setPalette(sprite, PAL1);
-            SPR_setFrame(sprite, (angle + 1) >> 1);
-            SPR_setHFlip(sprite, left);
-            SPR_setVFlip(sprite, down);
-        }
-        left = (sprite->attribut & TILE_ATTR_HFLIP_MASK) != 0;
-        down = (sprite->attribut & TILE_ATTR_VFLIP_MASK) != 0;
-        SPR_setPosition(sprite, x - (left ? BEAM_SIZE - BEAM_ORIGIN_X : BEAM_ORIGIN_X), y - (down ? BEAM_SIZE - BEAM_ORIGIN_Y : BEAM_ORIGIN_Y));
-    }
+    if (!g->eye_beam) return;
+    if (!shown) { SPR_releaseSprite(g->eye_beam); g->eye_beam = NULL; return; }
+    SPR_setFrame(g->eye_beam, beam_shown);
+    SPR_setVRAMTileIndex(g->eye_beam, beam_tile + beam_place * BEAM_TILES);
+    SPR_setPosition(g->eye_beam, x - BEAM_X, y - BEAM_Y);
 }
 
 static void render_watchers(Game *g, bool *added)
@@ -1654,7 +1709,8 @@ u16 game_room_tiles(void)
 bool game_room_fits_vram(const room_def *room)
 {
     return room->tileset_fg->numTile + room->tileset_bg->numTile + (stormy(room) ? rain_tiles.numTile : 0) +
-        (room_has_mellows(room) ? MELLOW_TILES : 0) + (room == room_get(TORIZO_ROOM) ? MM_TORIZO_TILES : 0) <= game_room_tiles();
+        (room_has_mellows(room) ? MELLOW_TILES : 0) + (room == room_get(TORIZO_ROOM) ? MM_TORIZO_TILES : 0) +
+        (room == room_get(EYE_ROOM) ? 2 * BEAM_TILES : 0) <= game_room_tiles();
 }
 
 /* The full 32x64 frame of a horizontal door is foreground, including the
@@ -1843,6 +1899,8 @@ static bool load_room_maps(Game *g)
             VDP_loadTileData(set->tiles, mellow_tile + i * 4, set->numTile, CPU);
         }
     }
+    beam_tile = TILE_USER_INDEX + game_room_tiles() - 2 * BEAM_TILES;
+    beam_shown = beam_coming = -1;
     if (g->torizo.state != MM_TORIZO_ABSENT) {
         torizo_tile = TILE_USER_INDEX + game_room_tiles() - MM_TORIZO_TILES;
         VDP_loadTileSet(&torizo_tiles, torizo_tile, CPU);

@@ -36,7 +36,7 @@ void mm_eye_init(MmEye *eye, int x, int y);
 /* Returns 1 when its ray starts, -1 when it stops and 0 otherwise. */
 int mm_eye_tick(MmEye *eye, int x, int y);
 int mm_eye_drawing(const MmEye *eye);
-/* Red and green of its light, 0 to 7; both 0 without light. */
+/* Red and green its light adds to the picture, 0 to 4 levels of the VDP; both 0 without light. */
 int mm_eye_light(const MmEye *eye, int *green);
 /* Direction of a vector, y down: 0 up, clockwise, 256 a turn. */
 int mm_angle(int dx, int dy);

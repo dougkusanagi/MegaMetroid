@@ -98,10 +98,10 @@ int mm_eye_light(const MmEye *e, int *green)
 {
     if (e->state == MM_EYE_ACTIVE) {
         short swing = e->light - MM_EYE_LIGHT_TICKS;
-        if (swing < 0) return *green = e->light + 1;
+        if (swing < 0) return *green = (e->light >> 1) + 1;
         if (swing > 8) swing = 16 - swing;
-        *green = 7 - (swing * 3 >> 3);
-        return 7;
+        *green = 4 - ((swing + 2) >> 2);
+        return 4;
     }
-    return *green = (e->dimming * 7 + 15) >> 4;
+    return *green = (e->dimming + 2) >> 2;
 }

@@ -6,6 +6,8 @@ continuar. O registro detalhado de cada etapa (medições, custos, validações)
 
 Última revisão: 2026-12-31.
 
+Concluído em 31/12 — A luz do olho de Brinstar é a própria sala iluminada, pronta na ROM (B57).
+
 Concluído em 31/12 — Os rostos de pedra e o olho de Brinstar reagem a Samus depois da Morph Ball (B57).
 
 Concluído em 31/12 — Modos rápido, direcionado e completo no BlastEm, com verificação da cobertura dos grupos.

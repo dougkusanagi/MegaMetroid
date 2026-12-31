@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 15:53:27 -03:00 (America/Sao_Paulo) — A luz do olho de Brinstar
+
+**Melhorado** — A luz do olho agora clareia o cenário e Samus, como no original, em vez de cobri-los com pontos amarelos. Ela vai mais longe e acende e apaga aos poucos.
+
+**Validação** — Suíte local e 20 grupos no BlastEm. Na cena do olho, nenhum quadro perdido e um terço a menos de dados por quadro no pico. Na captura, os pixels do cone são iguais à soma de cores calculada; não houve comparação em jogo com o original. [Antes e depois](docs/screenshots/brinstar-olho/luz-do-olho.webp).
+
 ## 2026-12-31 14:46:49 -03:00 (America/Sao_Paulo) — Os rostos e o olho de Brinstar
 
 **Adicionado** — Depois da Morph Ball, os rostos de pedra de Brinstar e da Crateria 13 brilham em vermelho, e os quatro da Brinstar 1 viram para Samus. O olho da Brinstar 1 acorda, segue Samus e joga nela um feixe de luz, com o som do original.
