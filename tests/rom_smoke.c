@@ -1958,6 +1958,11 @@ static int sound_test_fails(void)
     sound_test_step(&test, BUTTON_DOWN);
     sound_test_step(&test, BUTTON_LEFT);
     if (test.row != 1 || test.choice[1] != sound_test_effects - 1) failed = 1;
+    /* Held since before the screen opened, it does nothing; held for 36 frames, it counts once and then at 24, 30 and 36. */
+    for (i = 0; i < 8; ++i) if (sound_test_buttons(&test, BUTTON_A)) failed = 1;
+    sound_test_buttons(&test, 0);
+    for (i = 0; i <= 36; ++i) sound_test_step(&test, sound_test_buttons(&test, BUTTON_RIGHT));
+    if (test.choice[1] != 3) failed = 1;
     if (!sound_test_step(&test, BUTTON_START)) failed = 1;
     screen_close(FALSE);
     return failed || !plane_black();

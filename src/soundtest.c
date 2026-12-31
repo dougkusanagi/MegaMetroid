@@ -7,6 +7,8 @@
 #define LIST_ROWS 7
 #define NAME_ROW 3
 #define HELP_ROW 22
+#define REPEAT_AFTER 24 /* Frames left or right is held before it goes on by itself, and then between one and the next. */
+#define REPEAT_EVERY 6
 #define START_FRAMES 30 /* The driver takes a moment to report a new sample as playing. */
 
 typedef struct { const char *name; const u8 *data; u32 size; } Effect;
@@ -86,7 +88,7 @@ static void stop(SoundTest *t)
 
 void sound_test_open(SoundTest *t)
 {
-    *t = (SoundTest){0};
+    *t = (SoundTest){.held = 0xFFFF, .repeat = REPEAT_AFTER}; /* What is already down does not count. */
     menu_open("TESTE DE SOM");
     menu_text("A TOCA    B PARA", 4, HELP_ROW, PAL0);
     menu_text("START VOLTA", 4, HELP_ROW + 2, PAL0);
@@ -120,17 +122,26 @@ bool sound_test_step(SoundTest *t, u16 pressed)
     return FALSE;
 }
 
+u16 sound_test_buttons(SoundTest *t, u16 buttons)
+{
+    u16 pressed = buttons & ~t->held, side = buttons & (BUTTON_LEFT | BUTTON_RIGHT);
+    if (!side || pressed) t->repeat = REPEAT_AFTER;
+    else if (!--t->repeat) {
+        t->repeat = REPEAT_EVERY;
+        pressed |= side;
+    }
+    t->held = buttons;
+    return pressed;
+}
+
 void sound_test_screen(void)
 {
     SoundTest test;
-    u16 held = 0xFFFF, buttons;
     bool leave = FALSE;
     sound_test_open(&test);
     while (!leave) {
         SYS_doVBlankProcess();
-        buttons = JOY_readJoypad(JOY_1);
-        leave = sound_test_step(&test, buttons & ~held);
-        held = buttons;
+        leave = sound_test_step(&test, sound_test_buttons(&test, JOY_readJoypad(JOY_1)));
     }
     screen_close(FALSE);
 }
