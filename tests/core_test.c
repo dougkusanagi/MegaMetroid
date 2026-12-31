@@ -11,6 +11,7 @@
 #include "core/enemy.h"
 #include "core/drop.h"
 #include "core/torizo.h"
+#include "core/watcher.h"
 #include "core/effect.h"
 #include "core/item.h"
 #include "core/save.h"
@@ -3238,6 +3239,53 @@ static void torizo(void)
     mm_effects_tick(&effects); assert(!effects.live);
 }
 
+/* The faces and the eye of Brinstar, with the times of the original's lists. */
+static void watchers(void) {
+    MmGlow glow;
+    MmFace face = {100, 100, -1, 0};
+    MmEye eye;
+    int i, green, red;
+    static const int steps[] = {0, 1, 2, 3, 3, 2, 1, 0, 0};
+    mm_glow_init(&glow);
+    for (i = 1; i < 16; ++i) { mm_glow_tick(&glow); assert(glow.step == -1); }
+    for (i = 0; i < 9 * 16; ++i) { mm_glow_tick(&glow); assert(glow.step == steps[i / 16]); }
+    /* It turns only to its side, near her on both axes, and once. */
+    assert(!mm_face_tick(&face, 130, 100) && !mm_face_tick(&face, 36, 100) && !mm_face_tick(&face, 90, 164) && !face.ticks);
+    assert(mm_face_tick(&face, 37, 163));
+    for (i = 1; i <= 48; ++i) { assert(mm_face_drawing(&face) == 0); assert(!mm_face_tick(&face, 200, 100)); }
+    for (i = 0; i < 16; ++i) { assert(mm_face_drawing(&face) == 1); mm_face_tick(&face, 200, 100); }
+    for (i = 0; i < 40000; ++i) { assert(mm_face_drawing(&face) == 2); mm_face_tick(&face, 200, 100); }
+    face.ticks = 0; face.side = 1;
+    assert(!mm_face_tick(&face, 90, 100) && mm_face_tick(&face, 130, 100));
+    /* Directions: exact on the axes and diagonals, and always growing around the turn. */
+    assert(mm_angle(0, -9) == 0 && mm_angle(9, -9) == 32 && mm_angle(9, 0) == 64 && mm_angle(9, 9) == 96);
+    assert(mm_angle(0, 9) == 128 && mm_angle(-9, 9) == 160 && mm_angle(-9, 0) == 192 && mm_angle(-9, -9) == 224 && mm_angle(0, 0) == 0);
+    for (i = 1, red = 0; i <= 128; ++i) { int a = mm_angle(i, -128); assert(a >= red && a <= 32); red = a; }
+    /* The eye: awake 32 ticks after it finds her, 128 px away; it loses her at 176. */
+    mm_eye_init(&eye, 1000, 500);
+    assert(mm_eye_drawing(&eye) == MM_EYE_CLOSED && !mm_eye_light(&eye, &green) && !green);
+    mm_eye_tick(&eye, 1128, 500); assert(eye.state == MM_EYE_WAITING);
+    mm_eye_tick(&eye, 1127, 500); assert(eye.state == MM_EYE_WAKING);
+    for (i = 1; i < 32; ++i) { assert(!mm_eye_tick(&eye, 1100, 600)); assert(mm_eye_drawing(&eye) == MM_EYE_CLOSED); }
+    assert(mm_eye_tick(&eye, 1100, 600) == 1 && eye.state == MM_EYE_ACTIVE && mm_eye_drawing(&eye) == 6);
+    assert(mm_eye_light(&eye, &green) == 1 && green == 1);
+    for (i = 0; i < 6; ++i) mm_eye_tick(&eye, 1175, 500);
+    assert(mm_eye_light(&eye, &green) == 7 && green == 7 && mm_eye_drawing(&eye) == 4);
+    for (i = 0; i < 8; ++i) mm_eye_tick(&eye, 1175, 500);
+    assert(mm_eye_light(&eye, &green) == 7 && green == 4);
+    for (i = 0; i < 8; ++i) mm_eye_tick(&eye, 1175, 500);
+    assert(mm_eye_light(&eye, &green) == 7 && green == 7);
+    assert(mm_eye_tick(&eye, 1176, 500) == -1 && mm_eye_light(&eye, &green) == 7);
+    for (i = 0; i < 16; ++i) { assert(mm_eye_light(&eye, &green)); mm_eye_tick(&eye, 1300, 500); }
+    assert(!mm_eye_light(&eye, &green));
+    for (i = 16; i < 32; ++i) { assert(eye.state == MM_EYE_LOSING && mm_eye_drawing(&eye) == 4); mm_eye_tick(&eye, 1300, 500); }
+    assert(eye.state == MM_EYE_WAITING && mm_eye_drawing(&eye) == 4); /* Its lids are slower. */
+    for (i = 32; i < 56; ++i) mm_eye_tick(&eye, 1300, 500);
+    assert(mm_eye_drawing(&eye) == MM_EYE_HALF);
+    for (i = 56; i < 61; ++i) mm_eye_tick(&eye, 1300, 500);
+    assert(mm_eye_drawing(&eye) == MM_EYE_CLOSED);
+}
+
 int main(void) {
     int i;
     PLAIN(rows_16, 16); PLAIN(rows_64, 64); PLAIN(rows_160, 160); PLAIN(rows_256, 256); PLAIN(rows_288, 288);
@@ -3255,6 +3303,6 @@ int main(void) {
     missile_loadout();
     movement(); air_steering(); collisions(); jump_and_ledge(); states(); physics(); variable_jump(); ledge_jump();
     slopes(); ceilings(); ceilings_real(); slope_sweep(); tunnels(); wall_climb(); wall_jump_rules(); wall_jump_animation(); moonwalk(); poses(); crouch_poses(); crouch_tap(); double_tap(); ball_poses(); aiming(); beam_from_muzzle(); cannon_trace_matches_formula(); beam_flight_matches_pixel_walk(); morph_rules(); ball_stands_on_slope();
-    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); torizo(); real_levels();
+    ball_stand_real(); camera_and_input(); doors(); world_map(); door_locks(); hud_cells(); minimap(); health_rules(); knockback(); items(); saves(); equipment(); beam_upgrades(); space_jump(); bombs(); water(); blocks(); drops(); effects(); enemy_walker(); enemy_crawler(); enemy_skree(); enemy_ripper(); enemy_waver(); enemy_alcoon(); enemy_maw(); enemy_shaft(); torizo(); watchers(); real_levels();
     puts("All core regression tests passed."); return 0;
 }

@@ -45,8 +45,8 @@ SAVE_COLORS = {(56, 32, 0): 2, (48, 24, 0): 4, (40, 16, 0): 5, (32, 8, 0): 5, (1
 PLATFORM = {7: (160, 128, 0), 8: (128, 64, 0)}  # The gold and the brown of its platform, in both rooms it links.
 ELEVATOR = {2: (96, 0, 96), 4: (64, 0, 64), 5: (64, 0, 32), 6: (32, 0, 32), **PLATFORM, 15: (224, 224, 0)}
 ELEVATOR_COLORS = {(120, 0, 104): 2, (88, 0, 72): 4, (64, 0, 48): 5, (32, 0, 16): 6, (0, 0, 0): 1}
-# 9E9F, 9F11 and A107: the far blue rock of Brinstar.
-BLUE_CAVE = {2: (0, 32, 64), 4: (0, 0, 32), 5: (32, 32, 96), **PLATFORM, 15: (224, 224, 0)}
+# 9E9F, 9F11 and A107: the far blue rock of Brinstar, and the pupil of the eye on its wall.
+BLUE_CAVE = {2: (0, 32, 64), 4: (0, 0, 32), 5: (32, 32, 96), 6: (0, 224, 224), **PLATFORM, 15: (224, 224, 0)}
 BLUE_CAVE_COLORS = {(48, 48, 96): 5, (16, 24, 72): 2, (8, 8, 40): 4, (0, 0, 16): 1, (0, 0, 0): 1}
 CLIMB_COLORS = {(0, 0, 0): 1, (0, 0, 8): 1, (0, 0, 24): 2, (8, 8, 40): 4, (32, 16, 48): 8, (48, 0, 88): 8,
                 (64, 16, 136): 7, (144, 0, 0): 6, (200, 0, 0): 5}

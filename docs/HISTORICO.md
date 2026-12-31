@@ -4,6 +4,31 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Rostos de pedra e olho de Brinstar (B57)
+
+**Origem.** Código e dados dos objetos `EA7F` e `E6BF` (banco `A8`) e do feixe (banco `88`), pelo disassembly público e pela ROM.
+Depois da Morph Ball, todos os rostos brilham em vermelho, em quatro tons, um passo a cada 16 quadros. Só os quatro da `9E9F`
+viram, uma vez, quando Samus chega a menos de 64 px do lado certo: 48 quadros parados, 16 no meio da volta. Os da `9F11` e da `9A44`
+nunca viram, ao contrário do que o `BUGS.md` dizia. O olho acorda a menos de 128 px, abre em 32 quadros, segue Samus em 16
+direções e a perde a 176 px na horizontal ou 128 na vertical. O feixe oscila de amarelo a laranja a cada 16 quadros e apaga em 16.
+
+**Porte.** `src/core/watcher.c` tem as regras e os tempos. Na `9E9F` os rostos e o olho saíram do cenário e viraram sprites; nas
+outras salas só o brilho é um sprite. O brilho usa os vermelhos da roupa (PAL2) e a pupila, a entrada 6 da PAL1. O olho fechado
+estava virado para a parede; agora olha para a sala, como no original. O zumbido do feixe repete no canal dos tiros e volta depois deles.
+
+**Adaptação da luz.** O original soma amarelo à imagem, por cima de tudo, até a borda da tela. O Mega Drive não soma cores: a luz é um
+cone de pontos com 158 px, mais ralo no fim, desenhado em 33 direções de um quarto de volta e espelhado. Usa até 85 tiles, trocados a
+cada 4 quadros, e a entrada 7 da PAL1, o dourado da plataforma, que nunca aparece junto. O feixe fica atrás de Samus.
+
+**Alternativa em aberto.** O modo Shadow/Highlight sozinho deixa a luz cinza, porque clareia rumo ao branco. Com pontos amarelos por
+cima, a [simulação](screenshots/brinstar-olho/luz-do-olho-opcoes.webp) fica mais próxima do original. Para usá-lo sem escurecer a sala, o plano A inteiro
+precisa de prioridade alta, assim como os sprites sobre ele, e as cores 14 e 15 da PAL3 viram operadores, inclusive nos tiros.
+
+**Validação.** Núcleo e 20 grupos no BlastEm. No teste do olho, 420 quadros com corrida, pulos e tiros: nenhum perdido, 88 linhas de
+folga no pior e 3.225 bytes de DMA no máximo. As duas perdas de um quadro nas simulações aleatórias já existiam no commit anterior, medido com os mesmos
+grupos. A folga caiu de 5 para 4 linhas no fundo da Crateria 4 e de 13 para 8 no perfil 21, em salas sem rostos; a causa não foi isolada. O som não foi ouvido e o comportamento
+não foi comparado em jogo com o original. [Capturas](screenshots/brinstar-olho/antes-e-depois-da-morph-ball.webp).
+
 ## 31/12/2026 — Tempo dos testes e cobertura
 
 O modo rápido cobre personagem, combate e movimento. O direcionado une grupos por arquivo e volta ao completo em caso de dúvida. O completo lê as 70 cenas. O teste do núcleo confere a correspondência dos grupos com a ROM, os 32 perfis e as quatro simulações. A travessia de Brinstar já reinicializava o jogo, por isso a simulação aleatória anterior passou para outra sessão. As quatro simulações mantiveram 3546, 4266, 4971 e 2133 quadros.

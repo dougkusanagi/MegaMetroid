@@ -804,6 +804,128 @@ static void sync_torizo_tiles(Game *g)
     }
 }
 
+/* The stone faces and the eye that look for Samus once she has the Morph Ball. Only the faces of the first room of Brinstar
+   turn, so only there they are sprites; the others are drawn on the wall and get a glow over them. */
+#define EYE_ROOM ROOM_BRINSTAR_1
+#define EYE_X 1032
+#define EYE_Y 584
+#define BEAM_COLOR 7 /* Of PAL1: the gold of the platform, that is never on screen with the light. */
+#define BEAM_ORIGIN_X 16
+#define BEAM_ORIGIN_Y 160
+#define BEAM_SIZE 176
+static const struct { u16 room; s16 x, y, side; } faces[] = { /* Their centres; side: where they can turn, 0 if they cannot. */
+    {ROOM_BRINSTAR_1, 1352, 576, 1}, {ROOM_BRINSTAR_1, 1464, 576, -1}, {ROOM_BRINSTAR_1, 1160, 696, -1}, {ROOM_BRINSTAR_1, 1064, 696, 1},
+    {ROOM_BRINSTAR_2, 72, 136, 0}, {ROOM_BRINSTAR_2, 184, 136, 0}, {ROOM_BRINSTAR_2, 232, 278, 0},
+    {ROOM_BRINSTAR_2, 232, 358, 0}, {ROOM_BRINSTAR_2, 24, 278, 0},
+    {ROOM_CRATERIA_13, 256, 72, 0}, {ROOM_CRATERIA_13, 128, 72, 0}, {ROOM_CRATERIA_13, 384, 72, 0},
+    {ROOM_CRATERIA_13, 128, 184, 0}, {ROOM_CRATERIA_13, 256, 184, 0}, {ROOM_CRATERIA_13, 384, 184, 0}
+};
+
+static void init_watchers(Game *g)
+{
+    u16 i;
+    g->face_count = 0;
+    for (i = 0; i < sizeof(faces) / sizeof(faces[0]); ++i) if (faces[i].room == g->room_index && g->face_count < MM_FACE_MAX)
+        g->faces[g->face_count++] = (MmFace){faces[i].x, faces[i].y, faces[i].side, 0};
+    mm_glow_init(&g->glow);
+    mm_eye_init(&g->eye, EYE_X, EYE_Y);
+}
+
+static void tick_watchers(Game *g)
+{
+    s16 x, y;
+    u16 i;
+    if (!g->face_count || !mm_has(&g->progress, MM_ITEM_MORPH_BALL)) return;
+    mm_glow_tick(&g->glow);
+    if (g->room_index != EYE_ROOM) return;
+    x = mm_pixel(g->player.x) + 20;
+    y = mm_pixel(g->player.y) + ((g->player.hitbox.top + g->player.hitbox.bottom) >> 1);
+    for (i = 0; i < g->face_count; ++i)
+        if (mm_face_tick(&g->faces[i], x, y)) g->glow.ticks = MM_GLOW_TICKS;
+    if (mm_eye_tick(&g->eye, x, y) < 0) g->sounds |= MM_SOUND_EYE_OFF;
+}
+
+/* One new sprite a frame, as each costs up to a tenth of it. */
+static Sprite *watcher_sprite(Sprite **slot, const SpriteDefinition *definition, bool shown, u16 depth, bool *added)
+{
+    if (shown && !*slot) {
+        if (*added) return NULL;
+        *added = TRUE;
+    }
+    return passing_sprite(slot, definition, shown, depth);
+}
+
+static void render_eye(Game *g, bool *added)
+{
+    static u16 color; /* Until the VBlank. */
+    const MmEye *eye = &g->eye;
+    s16 x = eye->x - g->camera.x, y = eye->y - g->camera.y;
+    bool shown = on_screen(g, eye->x, eye->y);
+    int green, red = mm_eye_light(eye, &green);
+    u16 i, drawing = mm_eye_drawing(eye), next;
+    Sprite *sprite;
+    for (i = 0; i < 2; ++i) {
+        sprite = watcher_sprite(&g->eye_sprites[i], i ? &eye_pupil_sprite : &eye_sprite, shown, SPR_MAX_DEPTH - (i ? 1 : 0), added);
+        if (!sprite) continue;
+        SPR_setPalette(sprite, i ? PAL1 : PAL0);
+        SPR_setFrame(sprite, drawing);
+        SPR_setPosition(sprite, x - 16, y - 8);
+    }
+    /* The light reaches into the picture from outside it. */
+    sprite = watcher_sprite(&g->eye_beam, &eye_beam_sprite, red != 0 && x > -BEAM_SIZE && x < VIEW_WIDTH + BEAM_SIZE &&
+                            y > -BEAM_SIZE && y < VIEW_HEIGHT + BEAM_SIZE, SPR_MAX_DEPTH, added);
+    next = red ? green << 5 | red << 1 : g->room->palette_bg->data[BEAM_COLOR];
+    if (next != color && !PAL_isDoingFade()) {
+        color = next;
+        PAL_setColors(16 + BEAM_COLOR, &color, 1, DMA_QUEUE);
+    }
+    if (!sprite) return;
+    {
+        /* Drawn from up to right, every 2 units; mirrored for the rest. A new direction is up to 85 tiles: not every frame. */
+        u16 angle = eye->angle;
+        bool left = angle > 128, down;
+        if (left) angle = 256 - angle;
+        down = angle > 64;
+        if (down) angle = 128 - angle;
+        if (!(g->frame & 3) || !eye->light) {
+            SPR_setPalette(sprite, PAL1);
+            SPR_setFrame(sprite, (angle + 1) >> 1);
+            SPR_setHFlip(sprite, left);
+            SPR_setVFlip(sprite, down);
+        }
+        left = (sprite->attribut & TILE_ATTR_HFLIP_MASK) != 0;
+        down = (sprite->attribut & TILE_ATTR_VFLIP_MASK) != 0;
+        SPR_setPosition(sprite, x - (left ? BEAM_SIZE - BEAM_ORIGIN_X : BEAM_ORIGIN_X), y - (down ? BEAM_SIZE - BEAM_ORIGIN_Y : BEAM_ORIGIN_Y));
+    }
+}
+
+static void render_watchers(Game *g, bool *added)
+{
+    u16 i;
+    if (!g->face_count) return;
+    for (i = 0; i < g->face_count; ++i) {
+        const MmFace *face = &g->faces[i];
+        u16 drawing = mm_face_drawing(face);
+        s16 x = face->x - 8, y = face->y - 8;
+        bool shown = on_screen(g, x, y);
+        Sprite *sprite = watcher_sprite(&g->face_sprites[i], &face_sprite, shown && face->side, SPR_MAX_DEPTH, added);
+        x -= g->camera.x; y -= g->camera.y;
+        if (sprite) {
+            SPR_setPalette(sprite, PAL0);
+            SPR_setFrame(sprite, drawing);
+            SPR_setHFlip(sprite, face->side > 0);
+            SPR_setPosition(sprite, x, y);
+        }
+        sprite = watcher_sprite(&g->glow_sprites[i], &face_glow_sprite, shown && g->glow.step >= 0, SPR_MAX_DEPTH - 1, added);
+        if (sprite) {
+            SPR_setAnimAndFrame(sprite, drawing, g->glow.step);
+            SPR_setHFlip(sprite, face->side > 0);
+            SPR_setPosition(sprite, x, y);
+        }
+    }
+    if (g->room_index == EYE_ROOM) render_eye(g, added);
+}
+
 /* The glow grows at the cannon tip and blinks; a tap never shows it. */
 #define CHARGE_SHOWN_TICKS 16
 static void render_charge(Game *g, u16 row)
@@ -1330,6 +1452,7 @@ static void render(Game *g)
         SPR_setPosition(sprite, x, y);
     }
     render_platform(g);
+    render_watchers(g, &added);
     render_drops(g);
     render_effects(g);
     for (i = 0; i < g->room->item_count && i < MM_ROOM_MAX_ITEMS; ++i) {
@@ -1482,6 +1605,7 @@ static void enter_room(Game *g, const room_def *room, u16 room_index, int x, int
         mm_torizo_init(&g->torizo, room_index == TORIZO_ROOM && !taken);
         if (taken) { memset(g->broken_blocks, 1, room->block_count); occlusion_holes = TRUE; }
     }
+    init_watchers(g);
     g->sealed = g->unsealed = FALSE;
     g->torizo_colors = g->door_colors = 0; /* The palette of the room starts with them. */
     g->world.broken = g->broken_blocks;
@@ -1745,6 +1869,17 @@ static void release_room_sprites(Game *g)
     }
     if (g->platform_sprite) SPR_releaseSprite(g->platform_sprite);
     g->platform_sprite = NULL;
+    for (i = 0; i < MM_FACE_MAX; ++i) {
+        if (g->face_sprites[i]) SPR_releaseSprite(g->face_sprites[i]);
+        if (g->glow_sprites[i]) SPR_releaseSprite(g->glow_sprites[i]);
+        g->face_sprites[i] = g->glow_sprites[i] = NULL;
+    }
+    for (i = 0; i < 2; ++i) {
+        if (g->eye_sprites[i]) SPR_releaseSprite(g->eye_sprites[i]);
+        g->eye_sprites[i] = NULL;
+    }
+    if (g->eye_beam) SPR_releaseSprite(g->eye_beam);
+    g->eye_beam = NULL;
     for (i = 0; i < MM_ENEMY_MAX; ++i) {
         if (g->enemy_sprites[i]) SPR_releaseSprite(g->enemy_sprites[i]);
         g->enemy_sprites[i] = NULL;
@@ -1823,6 +1958,10 @@ static bool create_room_sprites(Game *g)
     for (i = 0; i < MM_FIREBALL_MAX; ++i) g->fireball_sprites[i] = NULL;
     memset(g->maw_sprites, 0, sizeof g->maw_sprites);
     memset(g->wing_sprites, 0, sizeof g->wing_sprites);
+    memset(g->face_sprites, 0, sizeof g->face_sprites);
+    memset(g->glow_sprites, 0, sizeof g->glow_sprites);
+    memset(g->eye_sprites, 0, sizeof g->eye_sprites);
+    g->eye_beam = NULL;
     for (i = 0; i < MM_DROP_MAX; ++i) g->drop_sprites[i] = NULL;
     for (i = 0; i < MM_EFFECT_MAX; ++i) g->effect_sprites[i] = NULL;
     return complete;
@@ -2535,6 +2674,10 @@ static void sound_alarm(Game *g, MmPose pose_before)
 static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
 {
     MmPose pose = g->player.pose;
+    /* The ray hums until the eye loses her. Any other sound takes its channel; it is polled only now and then. */
+    if (g->sounds & MM_SOUND_EYE_OFF) XGM2_stopPCM(SOUND_PCM_CH3);
+    else if (g->room_index == EYE_ROOM && g->eye.state == MM_EYE_ACTIVE && !(g->frame & 15) && !XGM2_isPlayingPCM(SOUND_PCM_CH3_MSK))
+        XGM2_playPCMEx(eye_ray_sfx, sizeof(eye_ray_sfx), SOUND_PCM_CH3, 5, FALSE, TRUE);
     if (g->sounds & MM_SOUND_BUBBLES) {
         if (next_random(g) & 1) XGM2_playPCMEx(bubble_1_sfx, sizeof(bubble_1_sfx), SOUND_PCM_CH3, 14, FALSE, FALSE);
         else XGM2_playPCMEx(bubble_2_sfx, sizeof(bubble_2_sfx), SOUND_PCM_CH3, 14, FALSE, FALSE);
@@ -2733,6 +2876,7 @@ void game_update(Game *g, MmInput input)
         /* A beam that stopped on a door cap is that door's shot. */
         shot_enemies(g);
         if (torizo_room(g)) tick_torizo(g);
+        tick_watchers(g);
         tick_effects(g);
         {
             int live = g->drops.live;

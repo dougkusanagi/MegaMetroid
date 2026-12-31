@@ -100,7 +100,7 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
-         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('BRINSTAR_',),
+         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('BRINSTAR_', 'WATCHERS_'),
          65536: ('TORIZO_',), 131072: ('MENUS_', 'OPENING_'), 262144: ('SPRITES_',), 524288: ('RANDOM_3_',)}
 SCENE_PARTS = [64, 32768, 65536, 131072]  # The ones that read the video memory back, in the order of their scenes.
 LONGEST = [65536, 4096, 8192, 64, 262144, 1024, 4, 2048, 524288, 32768]
@@ -342,6 +342,10 @@ def run_part(args, root, symbols, part, port, blastem):
             fields.append(('ROUTES_FAILURE', int(symbols["mm_smoke_routes"], 16) & 0xFFFFFF, 4, True))
         if 'mm_smoke_brinstar' in symbols:
             fields.append(('BRINSTAR_FAILURE', int(symbols["mm_smoke_brinstar"], 16) & 0xFFFFFF, 4, True))
+        if 'mm_smoke_watchers' in symbols:
+            watchers = int(symbols['mm_smoke_watchers'], 16) & 0xFFFFFF
+            for index, label in enumerate(('FAILURE', 'FRAMES', 'LEFT_MIN', 'MISSED', 'DMA', 'WORST')):
+                fields.append((f'WATCHERS_{label}', watchers+index*2, 2, False))
         if 'mm_smoke_menus' in symbols:
             fields.append(('MENUS_FAILURE', int(symbols["mm_smoke_menus"], 16) & 0xFFFFFF, 2, False))
         if 'mm_smoke_opening' in symbols:

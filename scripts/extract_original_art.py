@@ -57,18 +57,24 @@ SHEETS.update({
     'acid': (0xEABF, (24, 8), (48, 16), spritemaps(0x8D, 0x9925, 0x992C, 0x9938, 0x993F, 0x9957, 0x995E, 0x9965, 0x9976,
                                                    0x998C, 0x99A2)),
 })
+SHEETS.update({
+    # A stone face looking ahead, half way and to its right; the other side is the mirror image.
+    'face': (0xEA7F, (8, 8), (16, 16), spritemaps(0xA8, 0xE92C, 0xE942, 0xE958)),
+    # The eye that finds Samus looking up and on, clockwise (16), then closed and half open; and its base, at its own place.
+    'eye': (0xE6BF, (16, 8), (24, 16), spritemaps(0xA8, 0x9210, 0x9210, 0x9217, 0x921E, 0x9225, 0x922C, 0x9233, 0x923A,
+                                                0x9209, 0x9202, 0x91FB, 0x91F4, 0x91ED, 0x91E6, 0x91DF, 0x91DF, 0x926D, 0x9283)),
+    'eye_base': (0xE6BF, (8, 8), (24, 16), spritemaps(0xA8, 0x92B1)),
+})
 # Parts drawn apart from the enemy: tiles of its set, with their flips.
 PARTS = {'fireball': (0xE9BF, [[0x2C, 0xA02D, 0xE02C, 0x602D]]), 'maw_body': (0xE7BF, [[0x0A, 0x0B], [0x1A, 0x1B]]),
          'skree_chip': (0xDB7F, [[0x15]])}
 ROOMS = [0x93AA, 0x95D4, 0x98E2, 0x948C, 0x95FF, 0x9994, 0x965B, 0x96BA, 0x93D5, 0x9A44, 0x9879, 0x9804, 0x990D, 0x975C, 0x97B5,
          0x9E9F, 0x9F11, 0xA107]
-# Enemies that only stand on the wall until Samus has the Morph Ball: part of the art here. Header, drawing (its
-# spritemap) and centre. EA7F: stone faces. E6BF: the eye that finds her, on its base.
+# Enemies that never move: part of the art here. Header, drawing (its spritemap) and centre. EA7F: stone faces. The ones of
+# 9E9F turn to Samus, so the game draws them (scripts/build_watchers.py), and the eye too.
 FACE = 0xEA7F, 0xE92C
 STAMPS = {0x9A44: [(*FACE, x, y) for x in (0x80, 0x100, 0x180) for y in (0x48, 0xB8)],
-          0x9F11: [(*FACE, x, y) for x, y in ((0x48, 0x88), (0xB8, 0x88), (0xE8, 0x116), (0xE8, 0x166), (0x18, 0x116))],
-          0x9E9F: [(*FACE, x, y) for x, y in ((0x548, 0x240), (0x5B8, 0x240), (0x488, 0x2B8), (0x428, 0x2B8))] +
-                  [(0xE6BF, 0x92B1, 0x400, 0x248), (0xE6BF, 0x9241, 0x408, 0x248)]}
+          0x9F11: [(*FACE, x, y) for x, y in ((0x48, 0x88), (0xB8, 0x88), (0xE8, 0x116), (0xE8, 0x166), (0x18, 0x116))]}
 # Blocks that an object of the room puts over the level when she enters: the statue that holds the bombs.
 OBJECTS = {0x9804: {(13, 10): 0x8045, (14, 10): 0x8046, (12, 11): 0x8064, (13, 11): 0x8065, (14, 11): 0x8066,
                     (12, 12): 0x8047, (13, 12): 0x8048, (14, 12): 0x8049}}

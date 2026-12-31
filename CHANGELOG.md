@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 14:46:49 -03:00 (America/Sao_Paulo) — Os rostos e o olho de Brinstar
+
+**Adicionado** — Depois da Morph Ball, os rostos de pedra de Brinstar e da Crateria 13 brilham em vermelho, e os quatro da Brinstar 1 viram para Samus. O olho da Brinstar 1 acorda, segue Samus e joga nela um feixe de luz, com o som do original.
+
+**Corrigido** — O olho fechado olhava para a parede. Agora olha para a sala, como no original.
+
+**Validação** — Suíte local e 20 grupos no BlastEm, sem quadro perdido na cena do olho. O som não foi ouvido. [Capturas](docs/screenshots/brinstar-olho/antes-e-depois-da-morph-ball.webp).
+
 ## 2026-12-31 14:13:48 -03:00 (America/Sao_Paulo) — Modos de teste no BlastEm
 
 **Adicionado** — Modos rápido, direcionado pelas alterações locais e completo com capturas. Uma nova verificação confere os grupos da ROM, os perfis e as simulações aleatórias.

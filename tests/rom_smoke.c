@@ -749,6 +749,53 @@ static int ride(Game *g, bool down, u16 to, int scene)
     return failed;
 }
 
+volatile u16 mm_smoke_watchers[6]; /* What failed, frames, fewest lines left, VInts missed, most bytes of DMA and the worst frame. */
+
+/* The faces and the eye of 9E9F: she has just taken the Morph Ball between the two lower faces, under the eye. */
+static u16 watchers(Game *g)
+{
+    volatile u16 *out = mm_smoke_watchers;
+    u16 failed = 0, frame, i;
+    u16 left;
+    out[2] = 224;
+    if (g->faces[0].ticks || g->faces[1].ticks) failed |= 1;
+    for (frame = 0; frame < 420; ++frame) {
+        u32 start = vtimer;
+        /* Runs and jumps to both sides of the pedestal, under the light. */
+        game_update(g, (MmInput){.axis = mm_pixel(g->player.x) < 1080 ? 1 : mm_pixel(g->player.x) > 1130 ? -1 : g->player.facing_left ? -1 : 1,
+                                 .jump_pressed = frame % 50 == 0, .jump_held = frame % 50 < 20, .shoot_pressed = frame % 24 == 0});
+        left = vtimer > start ? 0 : scanlines_left();
+        if (frame > 4 && frame != 151) { /* A capture before it takes longer than a frame. */
+            if (left < out[2]) { out[2] = left; out[5] = frame; }
+            if (DMA_getQueueTransferSize() > out[4]) out[4] = DMA_getQueueTransferSize();
+        }
+        SYS_doVBlankProcess();
+        if (frame > 4 && frame != 151 && vtimer > start + 1) out[3] += vtimer - start - 1;
+        if (frame == 60 && (g->eye.state != MM_EYE_ACTIVE || !g->eye_beam || !g->eye_sprites[0] || !g->eye_sprites[1])) failed |= 2;
+        if (frame == 150) {
+            for (i = 2; i < 4; ++i)
+                if (mm_face_drawing(&g->faces[i]) != 2 || !g->face_sprites[i] || !g->glow_sprites[i]) failed |= 4;
+            video_dump(g, 70);
+        }
+    }
+    out[1] = frame;
+    if (out[3]) failed |= 8;
+    /* Away from it: no light, and the gold of the platform is back. */
+    place(g, 1300, 656);
+    idle(g, 90);
+    if (g->eye.state != MM_EYE_WAITING || g->eye_beam || g->eye_sprites[0]) failed |= 16;
+    if ((PAL_getColor(16 + 7) & 0xEEE) != (g->room->palette_bg->data[7] & 0xEEE)) failed |= 32;
+    /* The upper faces, from between them. */
+    place(g, 1370, 600);
+    for (i = 0; i < 3; ++i) { game_update(g, (MmInput){0}); SYS_doVBlankProcess(); }
+    if (!g->faces[0].ticks || g->faces[1].ticks) failed |= 64;
+    place(g, 1420, 600);
+    idle(g, 80);
+    if (mm_face_drawing(&g->faces[0]) != 2 || mm_face_drawing(&g->faces[1]) != 2) failed |= 128;
+    video_dump(g, 71);
+    return failed;
+}
+
 /* Down to Brinstar, the Morph Ball, the first missiles and back up. */
 static u32 brinstar(Game *g)
 {
@@ -763,6 +810,7 @@ static u32 brinstar(Game *g)
     place(g, 1140, 656);
     idle(g, 30);
     video_dump(g, 37);
+    if (g->glow.step >= 0 || mm_eye_drawing(&g->eye) != MM_EYE_CLOSED || g->eye.state) failed |= 1UL << 11; /* Nothing moves before it. */
     if (mm_has(&g->progress, MM_ITEM_MORPH_BALL) || !g->item_sprites[0]) failed |= 1UL << 11;
     for (i = 0; i < 120 && !mm_has(&g->progress, MM_ITEM_MORPH_BALL); ++i) { /* A jump onto its pedestal. */
         game_update(g, (MmInput){.axis = mm_pixel(g->player.x) > 1084 ? -1 : 0, .jump_pressed = i == 1, .jump_held = i < 20});
@@ -770,6 +818,8 @@ static u32 brinstar(Game *g)
     }
     if (!mm_has(&g->progress, MM_ITEM_MORPH_BALL) || g->item_sprites[0]) failed |= 1UL << 12;
     idle(g, ITEM_NAME_WAIT);
+    mm_smoke_watchers[0] = watchers(g);
+    if (mm_smoke_watchers[0]) mm_smoke_world_failure |= 4096;
     /* The right end of the corridor and the room past it. */
     place(g, 1950, 624);
     idle(g, 30);

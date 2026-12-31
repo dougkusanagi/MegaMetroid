@@ -29,6 +29,7 @@ SOUNDS = {
     'torizo_cry': (2, 0x27, 2, 13300, 0.9),
     'torizo_step': (2, 0x4B, 1, 13300, 0.8),
     'torizo_wave': (2, 0x48, 1, 13300, 0.8),
+    'eye_ray': (2, 0x17, 3, 13300, 0.6),
     'water_enter': (2, 0x0D, 1, 13300, 0.7),
     'water_leave': (2, 0x0E, 1, 13300, 0.7),
     'bubble_1': (2, 0x0F, 1, 13300, 0.5),
@@ -41,7 +42,7 @@ SOUNDS = {
     'death_music': (0, 5, 5.3, 6650, 0.9),
 }
 # Name: turns of the repeated part to keep, shortest period to look for (samples at RATE).
-LOOPS = {'low_energy': (4, 1600), 'elevator': (4, 1600)}
+LOOPS = {'low_energy': (4, 1600), 'elevator': (4, 1600), 'eye_ray': (4, 1600)}
 # Tracks that are not among the common ones: their music set, for the table at $8F:E7E1.
 MUSIC_SETS = {'death_music': 0x39}
 

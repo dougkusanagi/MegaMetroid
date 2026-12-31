@@ -60,6 +60,13 @@ SPRITE mellow_sprite "images/enemies/mellow.png" 2 2 NONE 0 NONE
 SPRITE zebbo_sprite "images/enemies/zebbo.png" 2 2 NONE 0 NONE
 # The parts of the Bomb Torizo, in the order of scripts/build_torizo.py.
 TILESET torizo_tiles "images/enemies/torizo.png" NONE NONE
+# Faces and eye of Brinstar (scripts/build_watchers.py). The light of the eye is cut into as few tiles as possible: each of its
+# directions goes to VRAM as she moves.
+SPRITE face_sprite "images/enemies/face.png" 2 2 NONE 0 NONE
+SPRITE face_glow_sprite "images/enemies/face_glow.png" 2 2 NONE 0 NONE
+SPRITE eye_sprite "images/enemies/eye.png" 3 2 NONE 0 NONE
+SPRITE eye_pupil_sprite "images/enemies/eye_pupil.png" 3 2 NONE 0 NONE
+SPRITE eye_beam_sprite "images/enemies/eye_beam.png" 22 22 NONE 0 NONE
 SPRITE rio_sprite "images/enemies/rio.png" 4 4 NONE 0 NONE
 SPRITE sciser_sprite "images/enemies/sciser.png" 4 4 NONE 0 NONE
 SPRITE sciser_wall_sprite "images/enemies/sciser_wall.png" 4 4 NONE 0 NONE
@@ -113,6 +120,7 @@ WAV				kihunter_spit_sfx		"sound/original/kihunter_spit.wav"							XGM2
 WAV				torizo_cry_sfx		"sound/original/torizo_cry.wav"							XGM2
 WAV				torizo_step_sfx		"sound/original/torizo_step.wav"							XGM2
 WAV				torizo_wave_sfx		"sound/original/torizo_wave.wav"							XGM2
+WAV				eye_ray_sfx			"sound/original/eye_ray.wav"							XGM2
 WAV				water_enter_sfx			"sound/original/water_enter.wav"							XGM2
 WAV				water_leave_sfx			"sound/original/water_leave.wav"							XGM2
 WAV				bubble_1_sfx			"sound/original/bubble_1.wav"								XGM2

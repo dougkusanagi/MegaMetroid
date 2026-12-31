@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECKS = [
     ('scripts/build_original_rooms.py', '--check'),  # The slowest first.
     ('scripts/build_cave_art.py', '--check'),
+    ('scripts/build_watchers.py', '--check'),
     ('scripts/build_crateria_west.py', '--check'),
     ('scripts/ceilings.py', '--check'),
     ('scripts/build_torizo.py', '--check'),

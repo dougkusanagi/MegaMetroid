@@ -9,6 +9,7 @@
 #include "core/effect.h"
 #include "core/enemy.h"
 #include "core/torizo.h"
+#include "core/watcher.h"
 #include "core/item.h"
 #include "core/bomb.h"
 #include "core/worldmap.h"
@@ -68,6 +69,8 @@
 #define KIHUNTER_LOOSE_DRAW_Y (-10)
 #define KIHUNTER_ROOM_MAX 2
 
+#define MM_FACE_MAX 6 /* Of a room. */
+
 /* What happened in a tick that makes a sound (Game.sounds). */
 enum {
     MM_SOUND_DOOR = 1, MM_SOUND_HURT = 2, MM_SOUND_ENEMY_HURT = 4, MM_SOUND_ENEMY_DEATH = 8,
@@ -75,7 +78,8 @@ enum {
     MM_SOUND_BOMB_LAID = 128, MM_SOUND_BLAST = 256, MM_SOUND_BLOCK = 512, MM_SOUND_CHARGE = 1024,
     MM_SOUND_WATER_IN = 2048, MM_SOUND_WATER_OUT = 4096, MM_SOUND_BUBBLES = 8192,
     MM_SOUND_ENEMIES = 16384, /* The first of the seven MM_ENEMY_* of core/enemy.h, in their order. */
-    MM_SOUND_SAVE = 1 << 21, MM_SOUND_TORIZO_CRY = 1 << 22, MM_SOUND_TORIZO_STEP = 1 << 23, MM_SOUND_TORIZO_WAVE = 1 << 24
+    MM_SOUND_SAVE = 1 << 21, MM_SOUND_TORIZO_CRY = 1 << 22, MM_SOUND_TORIZO_STEP = 1 << 23, MM_SOUND_TORIZO_WAVE = 1 << 24,
+    MM_SOUND_EYE_OFF = 1 << 25
 };
 
 /* Samus on the platform of an elevator: on her way out of the room, or in. */
@@ -121,6 +125,12 @@ typedef struct {
     bool held; /* By a Yapping Maw. */
     MmEnemyPool enemies; /* Simulated enemies; art and animation arrive in 5.2. */
     MmTorizo torizo; /* The boss of ROOM_CRATERIA_15; absent in the others. */
+    MmGlow glow; /* Of the stone faces, once she has the Morph Ball. */
+    MmFace faces[MM_FACE_MAX];
+    u16 face_count;
+    MmEye eye; /* Of ROOM_BRINSTAR_1. */
+    Sprite *face_sprites[MM_FACE_MAX], *glow_sprites[MM_FACE_MAX]; /* NULL off screen, or if they are part of the wall. */
+    Sprite *eye_sprites[2], *eye_beam; /* The ball and its pupil; its light. */
     bool sealed; /* It keeps the doors shut, and grey, until it dies. */
     bool unsealed; /* It has died: the door blinks until she leaves. */
     u16 torizo_colors, door_colors; /* What PAL0 and PAL1 show of them. */
