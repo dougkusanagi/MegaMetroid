@@ -49,7 +49,8 @@ enum {
     MM_SMOKE_MOVES = 16, MM_SMOKE_PROFILE_B = 32, MM_SMOKE_VIDEO = 64, MM_SMOKE_WORLD = 128, MM_SMOKE_PROFILE_C = 256,
     MM_SMOKE_PROFILE_D = 512, MM_SMOKE_PROFILE_E = 1024, MM_SMOKE_RANDOM_A = 2048, MM_SMOKE_RANDOM_B = 4096,
     MM_SMOKE_RANDOM_C = 8192, MM_SMOKE_PROFILE_F = 16384, MM_SMOKE_BRINSTAR = 32768,
-    MM_SMOKE_TORIZO = 65536, MM_SMOKE_MENUS = 131072, MM_SMOKE_SPRITES = 262144
+    MM_SMOKE_TORIZO = 65536, MM_SMOKE_MENUS = 131072, MM_SMOKE_SPRITES = 262144,
+    MM_SMOKE_RANDOM_D = 524288
 };
 volatile u32 mm_smoke_part;
 volatile u32 mm_smoke_failure; /* Failure bitmask, printed through the GDB API. */
@@ -3364,8 +3365,8 @@ int main(bool hardReset)
         mm_smoke_routes = routes(&g);
         if (mm_smoke_climb || mm_smoke_routes) mm_smoke_world_failure |= 4096;
     }
+    if (part(MM_SMOKE_RANDOM_D) && random_play(&g, 18, ROOM_COUNT, mm_smoke_random[3])) mm_smoke_world_failure |= 16384;
     if (part(MM_SMOKE_BRINSTAR)) {
-        if (random_play(&g, 18, ROOM_COUNT, mm_smoke_random[3])) mm_smoke_world_failure |= 16384;
         game_close(&g);
         if (!game_init(&g, ROOM_CRATERIA_1)) mm_smoke_world_failure |= 4096;
         mm_smoke_brinstar = brinstar(&g);

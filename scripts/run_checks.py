@@ -26,6 +26,7 @@ CHECKS = [
     ('tests/check_assets.py',),
     ('tests/check_rooms.py',),
     ('tests/check_world.py',),
+    ('tests/check_smoke_groups.py',),
 ]
 
 

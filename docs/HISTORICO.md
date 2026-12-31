@@ -4,6 +4,14 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Tempo dos testes e cobertura
+
+O modo rápido cobre personagem, combate e movimento. O direcionado une grupos por arquivo e volta ao completo em caso de dúvida. O completo lê as 70 cenas. O teste do núcleo confere a correspondência dos grupos com a ROM, os 32 perfis e as quatro simulações. A travessia de Brinstar já reinicializava o jogo, por isso a simulação aleatória anterior passou para outra sessão. As quatro simulações mantiveram 3546, 4266, 4971 e 2133 quadros.
+
+O cliente envia a confirmação GDB junto do pedido seguinte. Reduzir apenas a janela oculta deixou quatro grupos acima de 120 s sob carga. Com 320 × 240 e OpenGL da janela desligado, esses quatro passaram em sessões de 16 a 42 s. O VDP continuou ativo. Os cabeçalhos das 70 cenas coincidiram. A VRAM bruta mudou nas nove cenas de Brinstar, mas os 69 PNGs ficaram idênticos (duas vistas usam o mesmo nome de saída).
+
+O núcleo passou. O modo rápido levou 17,9 s com dois emuladores e o completo 97,6 s com três, em 20 sessões. O tempo do smoke informado pelo script exclui a reconstrução posterior dos PNGs. A carga e o paralelismo variaram em relação à medição anterior de 317,3 s.
+
 ## 31/12/2026 — Testes sob carga (B60)
 
 O grupo 64 excedeu 120 s nos dois clientes. O BlastEm continuava consumindo CPU após a seleção do grupo. A varredura de sprites (120 quadros por sala) passou para o grupo 262144. A divisão sozinha não bastou sob saturação. O GDB externo também falhou antes da seleção com `Invalid hex digit 111`. O modo de benchmark encerrou a conexão e o driver de vídeo dummy não respondeu. Mantivemos a renderização do VDP.

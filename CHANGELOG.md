@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 14:13:48 -03:00 (America/Sao_Paulo) — Modos de teste no BlastEm
+
+**Adicionado** — Modos rápido, direcionado pelas alterações locais e completo com capturas. Uma nova verificação confere os grupos da ROM, os perfis e as simulações aleatórias.
+
+**Melhorado** — O teste ajusta o paralelismo pela CPU e memória disponíveis, reduz o trabalho da janela oculta e agrupa envios GDB. A simulação de Brinstar roda separada da travessia.
+
+**Validação** — Núcleo aprovado. Execução rápida em 17,9 s e completa em 97,6 s no BlastEm, além da reconstrução das 70 cenas. Os PNGs coincidiram com os anteriores.
+
 ## 2026-12-31 13:41:01 -03:00 (America/Sao_Paulo) — Capturas no BlastEm sob carga
 
 **Melhorado** — As capturas usam o protocolo GDB direto e verificam a sequência da VRAM. O teste de sprites roda separado das cenas para reduzir o tempo de cada sessão.

@@ -24,10 +24,13 @@ def run(port, process, symbols, part, fields, timeout, capture_dir=None):
             remaining()
             time.sleep(.02)
 
+    ack = b''
+
     def packet(command, expected=None):
+        nonlocal ack
         body = command.encode()
         sock.settimeout(remaining())
-        sock.sendall(b'$' + body + b'#%02x' % (sum(body) & 255))
+        sock.sendall(ack + b'$' + body + b'#%02x' % (sum(body) & 255))
         data = bytearray()
         while len(data) < 5 or data[-3] != ord('#'):
             sock.settimeout(remaining())
@@ -38,7 +41,8 @@ def run(port, process, symbols, part, fields, timeout, capture_dir=None):
         payload = data[2:-3]
         if data[:2] != b'+$' or sum(payload) & 255 != int(data[-2:], 16):
             raise ValueError(f'Bad GDB packet for {command}')
-        sock.sendall(b'+')
+        # Acknowledge the previous response together with the next request.
+        ack = b'+'
         if expected is not None and payload != expected:
             raise ValueError(f'GDB {command}: {payload!r}')
         return payload.decode('ascii')
@@ -111,4 +115,5 @@ def run(port, process, symbols, part, fields, timeout, capture_dir=None):
         for name, _, _, hex_value in fields:
             value = values[name]
             lines.append(f'{name}={hex(value) if hex_value else value}')
+        sock.sendall(ack)
         return '\n'.join(lines) + '\n'

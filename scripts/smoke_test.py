@@ -100,11 +100,66 @@ PARTS = {1: (), 2: tuple(f'PROFILE_{i}_' for i in range(5)), 4: ('VRAM_', 'HEAP_
          256: tuple(f'PROFILE_{i}_' for i in range(11, 13)),
          512: tuple(f'PROFILE_{i}_' for i in range(13, 16)), 1024: tuple(f'PROFILE_{i}_' for i in range(16, 24)),
          2048: ('RANDOM_0_',), 4096: ('RANDOM_1_',),
-         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('RANDOM_3_',),
-         65536: ('TORIZO_',), 131072: ('MENUS_', 'OPENING_'), 262144: ('SPRITES_',)}
+         8192: ('RANDOM_2_',), 16384: tuple(f'PROFILE_{i}_' for i in range(24, 32)), 32768: ('BRINSTAR_',),
+         65536: ('TORIZO_',), 131072: ('MENUS_', 'OPENING_'), 262144: ('SPRITES_',), 524288: ('RANDOM_3_',)}
 SCENE_PARTS = [64, 32768, 65536, 131072]  # The ones that read the video memory back, in the order of their scenes.
-LONGEST = [65536, 262144, 64, 8192, 4, 2048, 32768, 4096, 1024]  # Start the longest sessions first.
+LONGEST = [65536, 4096, 8192, 64, 262144, 1024, 4, 2048, 524288, 32768]
 PORT = 1234
+
+
+def affected(paths):
+    groups = set()
+    for path in paths:
+        if path in {f'src/{name}.c' for name in ('title', 'title_art', 'opening', 'opening_art',
+                                                  'filescreen', 'menu', 'menu_art', 'soundtest')}:
+            groups.add(131072)
+        elif path in ('src/core/torizo.c', 'src/core/torizo_data.c'):
+            groups.update((65536, 8192, 262144))
+        elif path in ('src/savefile.c', 'src/core/save.c'):
+            groups.update((128, 131072, 32768))
+        elif path in ('src/pause.c', 'src/pause_art.c', 'src/world_map.c', 'src/core/worldmap.c'):
+            groups.update((128, 131072, 64, 32768))
+        elif path == 'src/water.c':
+            groups.update((64, 4096, 256, 262144))
+        else:
+            return set(PARTS)
+    return groups or set(PARTS)
+
+
+def changed_paths(root):
+    paths = set()
+    for command in (['diff', '--no-renames', '--name-only', '-z', 'HEAD', '--'],
+                    ['ls-files', '--others', '--exclude-standard', '-z']):
+        data = subprocess.check_output(['git', *command], cwd=root)
+        paths.update(os.fsdecode(p) for p in data.split(b'\0') if p)
+    return paths
+
+
+def worker_count(limit):
+    cores = os.cpu_count() or 2
+    cap = min(limit, 6, max(1, cores // 2))
+    if cap == 1 or os.name != 'nt':
+        return min(cap, 2)
+    import ctypes as ct
+    kernel = ct.windll.kernel32
+    # MEMORYSTATUSEX starts with two DWORDs followed by seven DWORDLONGs.
+    memory = (ct.c_ulonglong * 8)()
+    memory[0] = ct.sizeof(memory)
+    if not kernel.GlobalMemoryStatusEx(ct.byref(memory)):
+        return 1
+    cap = min(cap, max(1, memory[2] // (700 * 1024 * 1024)))
+    if cap <= 2:
+        return cap
+    def sample():
+        idle, system, user = (ct.c_ulonglong() for _ in range(3))
+        if not kernel.GetSystemTimes(ct.byref(idle), ct.byref(system), ct.byref(user)):
+            return 0, 0
+        return idle.value, system.value + user.value
+    idle, total = sample()
+    time.sleep(.2)
+    end_idle, end_total = sample()
+    free = cores * (end_idle - idle) // max(1, end_total - total)
+    return min(cap, max(2, free))
 
 
 def emulator_for(installed, port, root):
@@ -138,10 +193,15 @@ def main():
     visibility.add_argument('--hidden', dest='hidden', action='store_true', default=True, help='Headless execution (default; VDP rendering remains enabled for readback)')
     visibility.add_argument('--visible', dest='hidden', action='store_false', help='Show the test only on a secondary monitor, without activation')
     parser.add_argument('--part', type=int, nargs='+', choices=list(PARTS), help='Run only these groups of checks')
-    parser.add_argument('--jobs', type=int, default=6, help='Emulators at the same time, at most: fewer on a busy computer')
+    parser.add_argument('--jobs', type=int, default=6, help='Upper limit for automatic concurrency')
+    parser.add_argument('--mode', choices=('quick', 'affected', 'full'), help='Development subset or all checks with VDP capture')
     parser.add_argument('--sequential', action='store_true', help='One emulator runs every group of checks in order')
     parser.add_argument('--realtime', action='store_true', help='Run at 60 fps with audio instead of unthrottled')
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be positive')
+    if args.mode and (args.part or args.menus):
+        parser.error('--mode cannot be combined with --part or --menus')
     root = Path(__file__).resolve().parents[1]
     if args.symbols is None:
         smoke_symbols = root / 'tests/out/symbol.txt'
@@ -153,6 +213,23 @@ def main():
             symbols[parts[2]] = parts[0]
     # Older smoke ROMs, the room variants, a visible window and realtime runs keep a single session.
     parallel = 'mm_smoke_part' in symbols and args.hidden and not args.realtime and not args.sequential
+    if args.mode == 'full':
+        args.capture_scenes = True
+    elif args.mode:
+        if not parallel:
+            parser.error('Development modes require a grouped headless ROM')
+        selected = {1, 8, 16}
+        if args.mode == 'affected':
+            try:
+                selected = affected(changed_paths(root))
+            except (OSError, subprocess.CalledProcessError):
+                selected = set(PARTS)
+            if selected == set(PARTS):
+                args.capture_scenes = True
+        if args.capture_scenes:
+            selected.update(SCENE_PARTS)
+        args.part = [p for p in dict.fromkeys([*LONGEST, *PARTS]) if p in selected]
+        print('Selected groups:', *args.part, flush=True)
     if args.menus:
         if not parallel or args.part:
             parser.error('--menus requires a grouped headless ROM without --part, --sequential or --realtime')
@@ -174,7 +251,9 @@ def main():
                 raise SystemExit(f'Port {port} already in use; close that debug session before running this test.')
     started = time.monotonic()
     # Leave half of the machine, and the first turn, to whoever is using it.
-    with ThreadPoolExecutor(min(len(jobs), max(1, args.jobs), 6, max(1, (os.cpu_count() or 2) // 2))) as pool:
+    workers = worker_count(min(len(jobs), args.jobs))
+    print(f'BlastEm workers: {workers}', flush=True)
+    with ThreadPoolExecutor(workers) as pool:
         results = sorted(pool.map(lambda job: run_part(args, root, symbols, *job), jobs), key=lambda result: result[0])
     (root / 'tests/out/smoke-gdb.log').write_text(''.join(output for _, output, _ in results))
     errors = [error for _, _, error in results if error]
@@ -223,7 +302,10 @@ def run_part(args, root, symbols, part, port, blastem):
         env.update(SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=os.devnull,
                    SDL_DISKAUDIODELAY=os.devnull if os.name == 'nt' else '0')
     emulator_log = log_path.open('w')
-    process = subprocess.Popen([str(blastem), '-D', str(root / args.rom)],
+    # Only shrink the host surface. The emulated VDP still runs at full resolution.
+    size = ['320', '240'] if args.hidden and not args.realtime else []
+    renderer = ['-g'] if size else []
+    process = subprocess.Popen([str(blastem), *renderer, '-D', str(root / args.rom), *size],
         cwd=blastem.parent, stdout=emulator_log, stderr=subprocess.STDOUT,
         creationflags=flags, startupinfo=startup, env=env)
     if monitor:

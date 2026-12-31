@@ -71,6 +71,18 @@ ferramentas, scripts e saídas da ligação. Se tudo continuar igual, reutiliza 
 os símbolos. Apagar `link.sha256` no diretório da build força uma nova ligação.
 O BlastEm sempre executa os testes solicitados.
 
+Recompile com `-SmokeTest` após mudar o código. O script de testes usa a ROM já compilada.
+
+| Comando de desenvolvimento | Cobertura |
+|---|---|
+| `python scripts/smoke_test.py --mode quick` | Personagem, combate e movimento (1, 8 e 16). |
+| `python scripts/smoke_test.py --mode affected` | Une os grupos mapeados para título e menus, chefe, salvamento, pausa, mapa e água. Consulta o Git em relação a HEAD, inclusive mudanças preparadas e arquivos novos não ignorados. Sem mudanças, sem Git ou com qualquer caminho desconhecido, executa a suíte completa com capturas. |
+| `python scripts/smoke_test.py --mode full` | Todos os grupos e as 70 capturas do VDP. Use junto com `./scripts/test.ps1` antes de integrar. |
+
+Os dois primeiros modos servem para iterações locais. Acrescente `--capture-scenes` para incluir os grupos de vídeo e reconstruir as cenas. Sem modo explícito, continuam valendo todos os grupos sem transferir as capturas. Os grupos 32768 e 524288 verificam a travessia e a simulação aleatória de Brinstar, respectivamente.
+
+No Windows, o script mede a CPU ociosa no início e reserva cerca de 700 MiB disponíveis por emulador. Com a CPU ocupada, usa até dois processos. `--jobs` limita o máximo. No modo acelerado oculto, a janela usa 320 × 240 com OpenGL desativado (`-g`). O VDP e as leituras de memória permanecem ativos.
+
 As verificações estão divididas em grupos independentes (`MM_SMOKE_*` em `tests/rom_smoke.c`). Cada grupo parte de um `game_init` novo e roda no
 seu próprio emulador, ao mesmo tempo, nas portas a partir da 1234. A porta do BlastEm é fixa no executável:
 o script cria em `tests/out/blastem-<porta>` uma cópia em que só esse número muda. `--sequential` roda
