@@ -3,19 +3,20 @@
 
 #include "../inc/types.h"
 #include "../res/brinstar_3.h"
+#include "../res/brinstar_2.h"
 #include "../inc/map.h"
 #include "../res/resources.h"
 
 const u8 map_collision_brinstar_3[] = {
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-  1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0,
-  0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0,
-  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1,
+  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 };
 
 static const u16 brinstar_3_rows[32] = {
-  94, 94, 94, 94, 94, 94, 94, 94, 6, 6, 6, 6, 62, 62, 2, 2,
-  0, 0, 0, 0, 94, 94, 94, 94, 94, 94, 34, 34, 34, 34, 34, 34,
+  28, 28, 28, 28, 28, 28, 28, 28, 56, 56, 56, 56, 84, 84, 52, 52,
+  50, 50, 50, 50, 28, 28, 28, 28, 28, 28, 0, 0, 0, 0, 0, 0,
 };
 
 static const MmCameraZone brinstar_3_camera_zones[] = {
@@ -32,11 +33,11 @@ static const MmItem brinstar_3_items[] = {
 
 const room_def room_brinstar_3 = {
     .tileset_fg = &brinstar_3_fg_tileset,
-    .tileset_bg = &brinstar_3_bg_tileset,
+    .tileset_bg = &brinstar_2_bg_tileset,
     .map_fg = &brinstar_3_fg_map,
-    .map_bg = &brinstar_3_bg_map,
+    .map_bg = &brinstar_2_bg_map,
     .palette_fg = &brinstar_3_fg_palette,
-    .palette_bg = &brinstar_3_bg_palette,
+    .palette_bg = &brinstar_2_bg_palette,
     .map_width = 256,
     .map_height = 256,
     .water = 0,

@@ -332,26 +332,43 @@ def load_all(root=ROOT):
     need(len(set(flags)) == len(flags), 'items', 'two items share one flag')
     resolve_routes(rooms, world)
     resolve_elevators(rooms, world)
+    drawn = {}  # Rooms with the same background use the one of the first.
+    for r in rooms:
+        r['bg_from'] = drawn.setdefault((r['scroll'], (root / 'res/images' / r['images']['bg_image']).read_bytes()), r['id'])
     return rooms
 
 
 # ---------------------------------------------------------------- templates
 
 def pack_rows(rows):
-    """The rows of a collision map in as few cells as they fit in, and where each starts: equal ones are kept once,
-    and one can be inside the others or begin with the end of the one before it."""
-    cells, seen = bytearray(), {}
-    left = sorted(set(rows), key=lambda row: (-len(set(row)), row))
-    for row in left:
-        data = bytes(row)
-        at = cells.find(data)
-        if at < 0:
-            shared = next((n for n in range(len(data) - 1, 0, -1) if cells.endswith(data[:n])), 0)
-            at = len(cells) - shared
-            cells += data[shared:]
-        seen[row] = at
+    """The rows of a collision map in as few cells as they fit in, and where each starts: equal ones are kept once, and
+    one can begin with the end of another. The pairs that share the most are joined first."""
+    unique = sorted({bytes(row) for row in rows})
+    starts = {}  # Beginning of a row: the rows with it.
+    for i, row in enumerate(unique):
+        for size in range(1, len(row)):
+            starts.setdefault(row[:size], []).append(i)
+    shared = sorted((-size, i, j) for i, row in enumerate(unique) for size in range(1, len(row))
+                    for j in starts.get(row[-size:], ()) if i != j)
+    after, before, chain = {}, set(), list(range(len(unique)))  # chain: the first row of the chain that ends in a row.
+    last = list(range(len(unique)))  # The last row of the chain that starts in a row.
+    for size, i, j in shared:
+        if i in after or j in before or chain[i] == j:
+            continue
+        after[i] = j, -size
+        before.add(j)
+        first, end = chain[i], last[j]
+        chain[end], last[first] = first, end
+    cells = bytearray()
+    for i in range(len(unique)):
+        if i in before:
+            continue
+        cells += unique[i]
+        while i in after:
+            i, size = after[i]
+            cells += unique[i][size:]
     need(len(cells) < 65536, 'collision', 'the packed map passes 64 KB')
-    return list(cells), [seen[row] for row in rows]
+    return list(cells), [cells.find(bytes(row)) for row in rows]
 
 
 def render_c(r):
@@ -359,7 +376,7 @@ def render_c(r):
     out = [f'/* {BANNER.format(src=rid + ".tmj")} */',
            '#include <genesis.h>', '',
            '#include "../inc/types.h"',
-           f'#include "../res/{rid}.h"',
+           *(f'#include "../res/{name}.h"' for name in dict.fromkeys((rid, r['bg_from']))),
            '#include "../inc/map.h"',
            '#include "../res/resources.h"', '',
            f'const u8 map_collision_{rid}[] = {{']
@@ -409,9 +426,9 @@ def render_c(r):
         return [f'    .{name} = NULL,', f'    .{count_name} = 0,']
 
     out += [f'const room_def room_{rid} = {{',
-            f'    .tileset_fg = &{rid}_fg_tileset,', f'    .tileset_bg = &{rid}_bg_tileset,',
-            f'    .map_fg = &{rid}_fg_map,', f'    .{"sky" if r["scroll"] else "map_bg"} = &{rid}_bg_map,',
-            f'    .palette_fg = &{rid}_fg_palette,', f'    .palette_bg = &{rid}_bg_palette,',
+            f'    .tileset_fg = &{rid}_fg_tileset,', f'    .tileset_bg = &{r["bg_from"]}_bg_tileset,',
+            f'    .map_fg = &{rid}_fg_map,', f'    .{"sky" if r["scroll"] else "map_bg"} = &{r["bg_from"]}_bg_map,',
+            f'    .palette_fg = &{rid}_fg_palette,', f'    .palette_bg = &{r["bg_from"]}_bg_palette,',
             f'    .map_width = {r["width"]},', f'    .map_height = {r["height"]},',
             f'    .water = {r["water"]},',
             f'    .map_collision = map_collision_{rid},', f'    .map_rows = {rid}_rows,',
@@ -437,16 +454,18 @@ def render_header(r):
 
 def render_res(r):
     rid = r['id']
-    fg, bg = r['images']['fg_image'], r['images']['bg_image']
+    layers = [('fg', r['images']['fg_image'])]
+    if r['bg_from'] == rid:
+        layers.append(('bg', r['images']['bg_image']))
     lines = [f'# {BANNER.format(src=rid + ".tmj")}']
     for kind in ('PALETTE', 'TILESET'):
-        for layer, path in (('fg', fg), ('bg', bg)):
+        for layer, path in layers:
             # The foreground tileset is stored raw: VDP_loadTileSet then copies it from ROM and needs no
             # heap, where unpacking a big room (Crateria 4: 872 tiles, 27 KB) would not fit in the ~18 KB free.
             tail = '' if kind == 'PALETTE' else '\tNONE' if layer == 'fg' else '\tBEST'
             lines.append(f'{kind}\t{rid}_{layer}_{kind.lower()}\t"images/{path}"{tail}')
         lines.append('')
-    for layer, path in (('fg', fg), ('bg', bg)):
+    for layer, path in layers:
         kind, pack = ('TILEMAP', 'NONE') if r['scroll'] and layer == 'bg' else ('MAP', 'BEST')
         lines.append(f'{kind}\t{rid}_{layer}_map\t"images/{path}"\t{rid}_{layer}_tileset\t{pack}')
     return '\n'.join(lines) + '\n'

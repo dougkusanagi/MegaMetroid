@@ -3,6 +3,7 @@
 
 #include "../inc/types.h"
 #include "../res/crateria_5.h"
+#include "../res/crateria_2.h"
 #include "../inc/map.h"
 #include "../res/resources.h"
 
@@ -27,11 +28,11 @@ static const RoomDoorDef crateria_5_doors[] = {
 
 const room_def room_crateria_5 = {
     .tileset_fg = &crateria_5_fg_tileset,
-    .tileset_bg = &crateria_5_bg_tileset,
+    .tileset_bg = &crateria_2_bg_tileset,
     .map_fg = &crateria_5_fg_map,
-    .map_bg = &crateria_5_bg_map,
+    .map_bg = &crateria_2_bg_map,
     .palette_fg = &crateria_5_fg_palette,
-    .palette_bg = &crateria_5_bg_palette,
+    .palette_bg = &crateria_2_bg_palette,
     .map_width = 256,
     .map_height = 256,
     .water = 0,
