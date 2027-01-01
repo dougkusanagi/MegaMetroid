@@ -865,11 +865,10 @@ static void sync_torizo_tiles(Game *g)
 /* Its light is the room itself in lit colors, drawn for each direction (scripts/build_watchers.py). */
 #define BEAM_X 16
 #define BEAM_Y 40
-#define BEAM_WIDTH 248
-#define BEAM_FIRST 40 /* Directions with a drawing, every 2 units. */
+#define BEAM_WIDTH 256
+#define BEAM_FIRST 40 /* One drawing per unit of mm_angle. */
 #define BEAM_LAST 130
-#define BEAM_TILES 160 /* Of the largest drawing. */
-#define BEAM_CHUNK 40 /* Tiles sent each frame. */
+#define BEAM_TILES 153 /* Largest cover checked by build_watchers.py. */
 #define LIT_FIRST 3 /* The entries of PAL1 from the first lit color to the last; some in between belong to the room. */
 #define LIT_COUNT 12
 static const struct { u16 room; s16 x, y, side; } faces[] = { /* Their centres; side: where they can turn, 0 if they cannot. */
@@ -914,31 +913,107 @@ static Sprite *watcher_sprite(Sprite **slot, const SpriteDefinition *definition,
     return passing_sprite(slot, definition, shown, depth);
 }
 
-/* The room has few tiles of its own, so two drawings of the light fit after them: one on screen and the next one on its way,
-   a piece each frame. Returns the one to show, or -1 before the first is whole. */
-static u16 beam_tile, beam_place;
+/* scripts/build_watchers.py shares the cave strips and edge masks between directions. Each frame has a
+   tile count and chunk size, a manual-upload AnimationFrame and commands in VDP order. */
+typedef struct {
+    u32 rows, strips, rocks, masks, frames;
+    u16 offset[BEAM_LAST - BEAM_FIRST + 1];
+} BeamData;
+static AnimationFrame *beam_frames[2];
+static Animation beam_animation = {2, 0, beam_frames};
+static Animation *beam_animations[] = {&beam_animation};
+static const SpriteDefinition eye_beam_sprite = {BEAM_WIDTH, 192, NULL, 1, beam_animations, BEAM_TILES, 16};
+static u16 beam_tile, beam_place, beam_sent, beam_count, beam_chunk, beam_scroll, beam_next_scroll;
 static s16 beam_shown, beam_coming;
-static u16 beam_sent;
-static s16 stream_beam(const MmEye *eye)
+static const s16 *beam_command;
+
+/* A plain cave tile needs only its position. Bit 14 adds a mask word (also set for negative
+   rock offsets). -1 is a blank. A negative mask adds rock over the moving cave.
+   Each nonzero clip is two offsets into the shared four-row masks. */
+static NO_INLINE void draw_beam_tiles(u32 *out, u16 count)
 {
-    const TileSet *set;
-    u16 count, angle = eye->angle;
+    const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
+    const u8 *row = eye_beam_data + data->rows + (beam_next_scroll >> 3);
+    const u8 *strips = eye_beam_data + data->strips + ((beam_next_scroll & 7) << 5);
+    const u8 *rocks = eye_beam_data + data->rocks;
+    const u8 *masks = eye_beam_data + data->masks;
+    const s16 *cmd = beam_command;
+    do {
+        s16 pos = *cmd++, clip;
+        const u32 *src, *rock = NULL;
+        const u32 *mask;
+        if (pos == -1) {
+            out[0] = out[1] = out[2] = out[3] = out[4] = out[5] = out[6] = out[7] = 0;
+            out += 8;
+            continue;
+        }
+        src = (const u32 *)(pos < 0 ? rocks - pos : strips + ((u16)row[pos & 0x3FFF] << 8));
+        clip = (pos & 0x4000) ? *cmd++ : 0;
+        if (clip < 0) {
+            rock = (const u32 *)(rocks + *cmd++);
+            clip = ~clip;
+        }
+        if (rock) {
+#define MIX(i) out[i] = (src[i] & rock[8+i]) | rock[i]
+            MIX(0); MIX(1); MIX(2); MIX(3); MIX(4); MIX(5); MIX(6); MIX(7);
+#undef MIX
+            if (!clip) { out += 8; continue; }
+            src = out;
+        }
+        if (clip) {
+            mask = (const u32 *)(masks + clip);
+            out[0] = src[0] & mask[0]; out[1] = src[1] & mask[1];
+            out[2] = src[2] & mask[2]; out[3] = src[3] & mask[3];
+            mask = (const u32 *)(masks + *cmd++);
+            out[4] = src[4] & mask[0]; out[5] = src[5] & mask[1];
+            out[6] = src[6] & mask[2]; out[7] = src[7] & mask[3];
+        } else {
+            out[0] = src[0]; out[1] = src[1]; out[2] = src[2]; out[3] = src[3];
+            out[4] = src[4]; out[5] = src[5]; out[6] = src[6]; out[7] = src[7];
+        }
+        out += 8;
+    } while (--count);
+    beam_command = cmd;
+}
+
+/* Keep the current drawing until the other VRAM bank is complete. The cave scrolls at 3/4 of
+   camera X, while camera Y is locked to 512 in this corridor. Freeze both angle and phase per drawing. */
+static s16 stream_beam(const Game *g)
+{
+    u16 count, target;
+    u32 *out;
     if (beam_coming < 0) {
+        const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
+        u16 angle = g->eye.angle;
+        u16 shake = (g->shake & 2) != 0;
+        u16 scroll = (EYE_X - BEAM_X - g->camera.x + (g->camera.x * 3 >> 2) + shake) & 255;
+        const u8 *drawing;
+        AnimationFrame *frame;
         if (angle < BEAM_FIRST || angle > 192) angle = BEAM_FIRST;
         else if (angle > BEAM_LAST) angle = BEAM_LAST;
-        angle = (angle - BEAM_FIRST) >> 1;
-        if (angle == beam_shown) return beam_shown;
+        angle -= BEAM_FIRST;
+        if (angle == beam_shown && scroll == beam_scroll) return beam_shown;
         beam_coming = angle;
+        beam_next_scroll = scroll;
         beam_sent = 0;
+        drawing = eye_beam_data + data->frames + data->offset[angle];
+        beam_count = drawing[0];
+        beam_chunk = drawing[1];
+        frame = (AnimationFrame *)(drawing + 2);
+        beam_frames[beam_place ^ 1] = frame;
+        beam_command = (const s16 *)&frame->frameVDPSprites[(u16)frame->numSprite];
     }
-    set = eye_beam_sprite.animations[0]->frames[beam_coming]->tileset;
-    count = set->numTile - beam_sent;
-    if (count > BEAM_CHUNK) count = BEAM_CHUNK;
-    VDP_loadTileData(set->tiles + beam_sent * 8, beam_tile + (beam_place ^ 1) * BEAM_TILES + beam_sent, count, DMA_QUEUE);
+    count = beam_count - beam_sent;
+    if (count > beam_chunk) count = beam_chunk;
+    target = beam_tile + (beam_place ^ 1) * BEAM_TILES + beam_sent;
+    out = DMA_allocateAndQueueDma(DMA_VRAM, target * TILE_SIZE, count * 16, 2);
+    if (!out) return beam_shown;
+    draw_beam_tiles(out, count);
     beam_sent += count;
-    if (beam_sent >= set->numTile) {
+    if (beam_sent == beam_count) {
         beam_place ^= 1;
         beam_shown = beam_coming;
+        beam_scroll = beam_next_scroll;
         beam_coming = -1;
     }
     return beam_shown;
@@ -978,7 +1053,7 @@ static NO_INLINE void render_eye(Game *g, bool *added)
     /* The light reaches into the picture from outside it. */
     shown = red != 0 && x > -BEAM_WIDTH && x < VIEW_WIDTH + BEAM_X;
     if (!shown) beam_shown = beam_coming = -1;
-    else if (stream_beam(eye) < 0) shown = FALSE;
+    else if (stream_beam(g) < 0) shown = FALSE;
     if (shown && !g->eye_beam && !*added) {
         *added = TRUE;
         g->eye_beam = SPR_addSpriteEx(&eye_beam_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE), 0);
@@ -986,7 +1061,7 @@ static NO_INLINE void render_eye(Game *g, bool *added)
     }
     if (!g->eye_beam) return;
     if (!shown) { SPR_releaseSprite(g->eye_beam); g->eye_beam = NULL; return; }
-    SPR_setFrame(g->eye_beam, beam_shown);
+    SPR_setFrame(g->eye_beam, beam_place);
     SPR_setVRAMTileIndex(g->eye_beam, beam_tile + beam_place * BEAM_TILES);
     SPR_setPosition(g->eye_beam, x - BEAM_X, y - BEAM_Y);
 }

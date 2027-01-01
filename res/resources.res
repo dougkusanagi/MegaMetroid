@@ -62,13 +62,12 @@ SPRITE mellow_sprite "images/enemies/mellow.png" 2 2 NONE 0 NONE
 SPRITE zebbo_sprite "images/enemies/zebbo.png" 2 2 NONE 0 NONE
 # The parts of the Bomb Torizo, in the order of scripts/build_torizo.py.
 TILESET torizo_tiles "images/enemies/torizo.png" NONE NONE
-# Faces and eye of Brinstar (scripts/build_watchers.py). The light of the eye is the room itself in lit colors, a
-# drawing for each direction, that goes to VRAM as she moves.
+# Faces and eye of Brinstar (scripts/build_watchers.py). Masks and lit tiles for the moving light.
 SPRITE face_sprite "images/enemies/face.png" 2 2 NONE 0 NONE
 SPRITE face_glow_sprite "images/enemies/face_glow.png" 2 2 NONE 0 NONE
 SPRITE eye_sprite "images/enemies/eye.png" 3 2 NONE 0 NONE
 SPRITE eye_pupil_sprite "images/enemies/eye_pupil.png" 3 2 NONE 0 NONE
-SPRITE eye_beam_sprite "images/enemies/eye_beam.png" 31 24 NONE 0 NONE
+BIN eye_beam_data "images/enemies/eye_beam.bin" 2
 SPRITE rio_sprite "images/enemies/rio.png" 4 4 NONE 0 NONE
 SPRITE sciser_sprite "images/enemies/sciser.png" 4 4 NONE 0 NONE
 SPRITE sciser_wall_sprite "images/enemies/sciser_wall.png" 4 4 NONE 0 NONE

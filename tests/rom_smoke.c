@@ -781,6 +781,14 @@ static u16 watchers(Game *g)
     }
     out[1] = frame;
     if (out[3]) failed |= 8;
+    /* Same camera X on the ground and in the air. Changing aim must not move the cave. */
+    place(g, 1070, 656);
+    idle(g, 40);
+    for (i = 0; i < 18; ++i) {
+        game_update(g, (MmInput){.jump_pressed = i == 0, .jump_held = TRUE});
+        SYS_doVBlankProcess();
+    }
+    video_dump(g, 76);
     /* Away from it: no light, and the colors of the doors are back. */
     place(g, 1300, 656);
     idle(g, 90);

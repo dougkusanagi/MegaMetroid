@@ -83,6 +83,18 @@ def cave_view(name,h,vram,colors):
     height=(h[75]&0x7ff)*8
     a[:height],ap[:height]=w[:height],wp[:height]
     s,sp=sprites(vram,h[70])
+    if name=='watchers-jump':
+        # The vertical jump keeps the camera still while the angle changes. Check the actual VDP
+        # planes under the light, excluding the pupil and any sprites in front of the beam.
+        from build_watchers import EYE,LIT_ROCK,LIT_CAVE,take as remap
+        assert h[71]==76 and h[68:70]==(962,512), 'unexpected eye jump camera'
+        y,x=np.mgrid[:224,:256]
+        distance=(x+h[68]-EYE[0])**2+(y+h[69]-EYE[1])**2
+        beam=np.isin(s,[19,23,24,27,28,29,30]) & (y>=HUD) & (distance>18**2)
+        expected=16+np.where(a,remap(a,LIT_ROCK),remap(b%16,LIT_CAVE))
+        assert beam.sum()>4000 and np.any(beam & (a!=0)), 'missing light on the cave or rock'
+        assert np.array_equal(s[beam],expected[beam]), 'eye light shifted relative to the room'
+        print(f'PASS VDP eye: {beam.sum()} lit pixels match the cave and rock during the jump')
     result=np.zeros_like(a)
     for high in (False,True):
         for pixels,priority in ((b,bp),(a,ap),(s,sp)):
@@ -101,7 +113,7 @@ def main():
     data=(OUT/f'scene-vram{suffix}.bin').read_bytes()
     caves=['shaft','moat','splash','bubbles','map-entrance','map-station','terminal','region','gauntlet-entrance','gauntlet','statue','west-maw','climb','climb-alcove','climb-floor',
            'save-room','bombway','flyway','bomb-torizo','terminator','old-brain','elevator','save-station','old-brain-pit',
-           'shaft-ride','blue-brinstar','morph-ball','watchers','faces','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top','red-door','red-door-brinstar','ship-hatch','ship-start',
+           'shaft-ride','blue-brinstar','morph-ball','watchers','watchers-jump','faces','construction','construction-floor','first-missile','brinstar-map','ride-back','elevator-top','red-door','red-door-brinstar','ship-hatch','ship-start',
            'torizo-statue','torizo-crumbling','torizo-eye','torizo-awake','torizo-orbs','torizo-waves','torizo-claw',
            'torizo-belly','torizo-headless','torizo-dying','torizo-prizes','torizo-gone',
            'menu-opening-1','menu-opening-text','menu-opening-2','menu-opening-3','menu-opening-back','menu-opening-last',

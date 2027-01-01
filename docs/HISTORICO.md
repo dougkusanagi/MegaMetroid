@@ -4,6 +4,41 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 01/01/2027 — O fundo dentro do cone do olho acompanha a câmera (B57)
+
+O fundo da Brinstar 1 anda a 3/4 da velocidade da câmera. Os desenhos antigos usavam a posição estimada para
+Samus em pé. Num salto vertical com a câmera em (962, 512), o fundo dentro da luz ficava 23 pixels à direita.
+Dos 4.815 pixels visíveis da luz medidos nessa cena, 2.471 mostravam a cor errada.
+
+O novo gerador separa a forma do cone da textura da sala. O corredor fixa a câmera em Y = 512. Basta selecionar
+o trecho horizontal da caverna e um dos oito deslocamentos dentro do tile. As 91 direções de 40 a 130 compartilham
+as máscaras de quatro linhas, os trechos do fundo e as rochas. O 68000 monta de 1 a 39 tiles por transferência no
+buffer de DMA do SGDK, em até quatro transferências por desenho. A tentativa anterior de consultar os mapas pixel
+a pixel perdia quadros. [Decisão e limites do formato](adr/0019-luz-do-olho.md).
+
+| Medida na mesma máquina | Antes | Depois |
+|---|---:|---:|
+| Direções disponíveis | 46 | 91 |
+| ROM padrão antes do alinhamento, em bytes | 3.721.472 | 3.667.968 |
+| Arquivo alinhado, em bytes | 3.801.088 | 3.670.016 |
+| Tiles reservados na VRAM | 320 | 306 |
+| Pico de DMA da cena, em bytes | 2.192 | 2.144 |
+| Folga mínima de CPU, em linhas de varredura | 77 | 26 |
+| Quadros perdidos nos 420 do teste do olho | 0 | 0 |
+
+O recurso ocupa 81.210 bytes. A economia líquida no cartucho é de 53.504 bytes. O alinhamento de 128 KiB explica
+a redução maior do arquivo. A posição da câmera e o ângulo ficam fixos durante a montagem. Em movimento lateral,
+o fundo ainda pode atrasar até a troca. A roupa clareia por inteiro e os rostos e tiros continuam sem a soma de luz.
+
+O teste de salto lê os dois planos e os sprites do VDP no BlastEm. Os 4.476 pixels de luz medidos coincidiram com
+o cenário na nova captura. A contagem ignora a área da pupila e os sprites à frente da luz. O teste falhou na versão
+anterior. Uma verificação local adicional decodificou as 91 direções nas 256 posições horizontais do fundo e comparou
+os 23.296 resultados com o recorte geométrico dos mapas. Essa comparação verifica os dados do porte.
+[Antes e depois no salto e perto do chão](screenshots/brinstar-olho/cone-em-movimento.webp).
+
+A suíte do host e os 20 grupos do BlastEm passaram com 77 capturas. Fora da cena do olho, as simulações aleatórias
+0 e 2 e o Bomb Torizo registraram um quadro perdido cada. A luta também registrou essa perda na medição anterior.
+
 ## 31/12/2026 — Ritmo da abertura
 
 **Música.** O estado do chip de som usado para gerar a música era o do quadro 600 do original, tido como o começo dela. Medido no

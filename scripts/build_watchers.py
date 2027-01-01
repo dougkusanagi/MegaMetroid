@@ -3,14 +3,15 @@
 The faces and the eye are in PAL0, the one of the rock. Over them go the glow of the faces, in the reds of the suit (PAL2), and
 the pupil, in PAL1.
 
-The original adds yellow to the picture under the light of the eye, which the VDP cannot do. But the eye never moves, so the
-light comes ready: for each direction, the pixels of the room inside the cone, in seven entries of PAL1 that hold the seven
-colors of that place plus the light. They belong to the doors and the platform, never on screen with it. The background scrolls
-at 3/4 of the speed of the room, so it is drawn where it is when Samus stands on the floor at the end of that direction.
+The VDP cannot add yellow. Seven entries of PAL1, borrowed from the off-screen doors and platform,
+hold the lit colors. The eye never moves and the lower corridor locks the camera at y=512. Store
+the silhouette of each direction and the horizontal phases of the repeating cave separately.
 
-  python scripts/build_watchers.py          write res/images/enemies/{face,face_glow,eye,eye_pupil,eye_beam}.png
-  python scripts/build_watchers.py --check  fail if any of them is out of date
+  python scripts/build_watchers.py          write the face and eye sheets and eye_beam.bin
+  python scripts/build_watchers.py --check  verify the generated files
 """
+from functools import lru_cache
+from struct import pack
 import sys
 
 import numpy as np
@@ -26,10 +27,10 @@ PUPIL = {8: 9, 9: 6, 10: 10, 11: 9, 12: 4}  # PAL1.
 # The four steps of the glow: PAL2 entries of the original's 9 to 12. The power suit and the Varia agree on these reds.
 GLOW = [(9, 14, 15, 15), (9, 14, 14, 15), (9, 9, 14, 15), (2, 9, 9, 14)]
 EYE = 1032, 584  # In the room.
-BEAM_FIRST, BEAM_LAST, BEAM_STEP = 40, 130, 2  # Directions Samus can be in, 256 a turn: 0 is up, clockwise.
-BEAM_CELL, BEAM_AT = (248, 192), (16, 40)  # Size, and the eye in it. The status bar hides what is above.
+BEAM_FIRST, BEAM_LAST = 40, 130  # Directions Samus can be in, 256 a turn: 0 is up, clockwise.
+BEAM_CELL, BEAM_AT = (256, 192), (16, 40)  # Size, and the eye in it. The status bar hides what is above.
 BEAM_START, BEAM_END, BEAM_HALF = 9, 240, 4  # Distances from the eye, and half of its opening, as in the original.
-STANDING, FARTHEST, CAMERA_Y = 114, 150, 512  # Her centre below the eye, how far she gets, and the view of the room.
+CAMERA_Y = 512
 LIT_ROCK = {0: 3, 1: 3, 11: 7, 10: 8, 9: 11, 7: 12, 6: 13, 5: 14, 13: 14}  # PAL0 entry -> the lit one, in PAL1.
 LIT_CAVE = {1: 3, 4: 7, 2: 8, 5: 11}  # And from the PAL1 of the background.
 BROKEN = [(1216, 704)]  # Blocks she may have broken stay out of the light.
@@ -39,6 +40,41 @@ def take(pixels, table):
     for source, slot in table.items():
         lut[source] = slot
     return lut[pixels]
+
+
+def rectangles(used):
+    """Cover the cone with up to 16 SGDK pieces. Try horizontal and vertical bands of 1 to 4 tiles."""
+    def bands(grid):
+        rows = [np.flatnonzero(row) for row in grid]
+
+        @lru_cache(None)
+        def best(y, left):
+            if y == len(rows):
+                return 0, []
+            if not len(rows[y]):
+                return best(y + 1, left)
+            result = 10000, []
+            for height in range(1, min(4, len(rows) - y) + 1):
+                columns = np.concatenate(rows[y:y + height])
+                start, end = int(columns.min()), int(columns.max()) + 1
+                pieces = [(x, y, min(4, end - x), height) for x in range(start, end, 4)]
+                if len(pieces) > left:
+                    break
+                cost, rest = best(y + height, left - len(pieces))
+                cost += height * (end - start)
+                if cost < result[0]:
+                    result = cost, pieces + rest
+            return result
+        return best(0, 16)
+
+    across, horizontal = bands(used)
+    down, vertical = bands(used.T)
+    assert min(across, down) <= 153
+    return horizontal if across <= down else [(y, x, h, w) for x, y, w, h in vertical]
+
+
+def packed(pixels):
+    return ((pixels[:, ::2] << 4) | pixels[:, 1::2]).tobytes()
 
 
 def beam():
@@ -51,17 +87,70 @@ def beam():
     for u, v in BROKEN:
         inside &= ~((x >= u) & (x < u + 16) & (y >= v) & (y < v + 16))
     front = rock[y, x]
-    lit_front = take(front, LIT_ROCK)
-    assert set(np.unique(front[inside])) <= set(LIT_ROCK), 'a color of the rock has no lit entry'
-    frames = []
-    for direction in range(BEAM_FIRST, BEAM_LAST + 1, BEAM_STEP):
-        down = -np.cos(direction * np.pi / 128)
-        reach = STANDING * np.sin(direction * np.pi / 128) / down if down > 0.01 else FARTHEST
-        camera = EYE[0] + round(min(reach, FARTHEST)) - 128
-        behind = cave[(y - CAMERA_Y + CAMERA_Y * 3 // 4) % 256, (x - camera + camera * 3 // 4) % 256]
-        lit = np.where(front > 0, lit_front, take(behind, LIT_CAVE))
-        frames.append(np.where(inside & (abs(angle - direction) <= BEAM_HALF), lit, 0))
-    return np.concatenate(frames, 1)
+    assert set(np.unique(front[inside])) <= set(LIT_ROCK) and set(np.unique(cave)) <= set(LIT_CAVE)
+    lit = take(front, LIT_ROCK)
+    background = take(cave[(y[:, :1] - CAMERA_Y // 4) % 256, np.arange(264) % 256], LIT_CAVE)
+    # Each distinct pair of adjacent tiles supplies eight 32-byte tiles. Double the rows for wrapping.
+    strips, rows = {}, bytearray()
+    for j in range(0, 192, 8):
+        row = bytearray()
+        for i in range(0, 256, 8):
+            phases = b''.join(packed(background[j:j+8, i+k:i+k+8]) for k in range(8))
+            row.append(strips.setdefault(phases, len(strips)))
+        rows.extend(row * 2)
+
+    # A four-row mask fits in 16 bytes. Most halves recur at different angles.
+    masks, stones = {}, {bytes(32): 0}
+    offsets, frames = [], bytearray()
+    for direction in range(BEAM_FIRST, BEAM_LAST + 1):
+        cone = inside & (abs(angle - direction) <= BEAM_HALF)
+        pieces = rectangles(cone.reshape(24, 8, 32, 8).any((1, 3)))
+        layout, commands = bytearray(), bytearray()
+        count = 0
+        for tx, ty, w, h in pieces:
+            layout.extend((ty*8, 192-(ty+h)*8, (w-1)*4+h-1, tx*8, 256-(tx+w)*8, w*h))
+            count += w*h
+            for col in range(tx, tx+w):  # VDP sprites use column-major tile order.
+                for row in range(ty, ty+h):
+                    tile = np.s_[row*8:row*8+8, col*8:col*8+8]
+                    visible = cone[tile]
+                    stone = visible & (front[tile] != 0)
+                    sky = visible & ~stone
+                    if not visible.any():
+                        commands.extend(pack('>h', -1))
+                        continue
+                    clip = 0
+                    if not visible.all():
+                        mask = packed(visible.astype(np.uint8) * 15)
+                        clip = masks.setdefault(mask[:16], (len(masks)+1)*16)
+                        bottom = masks.setdefault(mask[16:], (len(masks)+1)*16)
+                    if stone.any():
+                        pixels = packed(np.where(front[tile], lit[tile], 0))
+                        if sky.any():
+                            pixels += packed(np.where(front[tile], 0, 15).astype(np.uint8))
+                        index = stones.setdefault(pixels, sum(map(len, stones)))
+                    if not sky.any():
+                        commands.extend(pack('>hH', -index, clip))
+                    else:
+                        pos = row*64 + col
+                        if stone.any():
+                            commands.extend(pack('>HhH', pos | 0x4000, ~clip, index))
+                        elif clip:
+                            commands.extend(pack('>HH', pos | 0x4000, clip))
+                        else:
+                            commands.extend(pack('>H', pos))
+                    if clip:
+                        commands.extend(pack('>H', bottom))
+        # Balance the transfers so a small last chunk doesn't leave the others unnecessarily expensive.
+        transfers = (count + 38) // 39
+        chunk = (count + transfers - 1) // transfers
+        assert transfers <= 4 and count <= 153
+        # Tile count, chunk, SGDK AnimationFrame (manual upload, no collision), then one command per tile.
+        offsets.append(len(frames))
+        frames.extend(pack('>BBB9x', count, chunk, len(pieces)) + layout + commands)
+    sections = (rows, b''.join(strips), b''.join(stones), bytes(16) + b''.join(masks), frames)
+    starts = np.cumsum([4*len(sections) + 2*len(offsets)] + list(map(len, sections[:-1])))
+    return pack('>5I', *starts) + pack(f'>{len(offsets)}H', *offsets) + b''.join(sections)
 
 
 def sheets():
@@ -75,7 +164,7 @@ def sheets():
                            for k in range(3)])
     ball = take(eye, STONE)
     return {'face': (take(face, FACE), rock), 'face_glow': (glow, suit),
-            'eye': (np.where(eye > 0, ball, take(base, STONE)), rock), 'eye_pupil': (take(eye, PUPIL), cave), 'eye_beam': (beam(), cave)}
+            'eye': (np.where(eye > 0, ball, take(base, STONE)), rock), 'eye_pupil': (take(eye, PUPIL), cave)}
 
 
 if __name__ == '__main__':
@@ -89,4 +178,11 @@ if __name__ == '__main__':
             image = Image.fromarray(pixels.astype(np.uint8), 'P')
             image.putpalette(colors + [0] * 720)
             image.save(path, transparency=0)
+    path = ENEMIES / 'eye_beam.bin'
+    data = beam()
+    if '--check' in sys.argv:
+        if path.read_bytes() != data:
+            sys.exit('eye_beam.bin is out of date; run scripts/build_watchers.py')
+    else:
+        path.write_bytes(data)
     print('PASS faces and eye match the original drawings' if '--check' in sys.argv else 'wrote the faces, the eye and its light')

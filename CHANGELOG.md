@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2027-01-01 17:51:00 -03:00 (America/Sao_Paulo) — Luz do olho de Brinstar
+
+**Corrigido** — O fundo dentro da luz permanece alinhado com a caverna durante o salto vertical.
+
+**Melhorado** — A mira passa de 46 para 91 direções. O efeito libera 53.504 bytes no cartucho e 14 tiles na memória de vídeo. A montagem usa mais CPU.
+
+**Validação** — Suíte local e 20 grupos do BlastEm aprovados. Nenhum quadro perdido nos 420 do teste do olho. Os 4.476 pixels conferidos no salto coincidem com o cenário. [Comparação visual](docs/screenshots/brinstar-olho/cone-em-movimento.webp).
+
 ## 2026-12-31 22:30:00 -03:00 (America/Sao_Paulo) — Ritmo da abertura
 
 **Corrigido** — A música da abertura começa antes da primeira letra, como no original. Ela entrava 3,8 s depois. O começo, muito baixo, ficou mais audível, e a virada coincide com o letreiro.

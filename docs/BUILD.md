@@ -77,7 +77,7 @@ Recompile com `-SmokeTest` após mudar o código. O script de testes usa a ROM j
 |---|---|
 | `python scripts/smoke_test.py --mode quick` | Personagem, combate e movimento (1, 8 e 16). |
 | `python scripts/smoke_test.py --mode affected` | Une os grupos mapeados para título e menus, chefe, salvamento, pausa, mapa e água. Consulta o Git em relação a HEAD, inclusive mudanças preparadas e arquivos novos não ignorados. Sem mudanças, sem Git ou com qualquer caminho desconhecido, executa a suíte completa com capturas. |
-| `python scripts/smoke_test.py --mode full` | Todos os grupos e as 70 capturas do VDP. Use junto com `./scripts/test.ps1` antes de integrar. |
+| `python scripts/smoke_test.py --mode full` | Todos os grupos e as 77 capturas do VDP. Use junto com `./scripts/test.ps1` antes de integrar. |
 
 Os dois primeiros modos servem para iterações locais. Acrescente `--capture-scenes` para incluir os grupos de vídeo e reconstruir as cenas. Sem modo explícito, continuam valendo todos os grupos sem transferir as capturas. Os grupos 32768 e 524288 verificam a travessia e a simulação aleatória de Brinstar, respectivamente.
 
@@ -234,7 +234,9 @@ A Crateria 2 (`93AA`) vem da ROM original ([ADR 0005](adr/0005-salas-lidas-da-ro
 Para outra sala, acrescente o endereço em `ROOMS` do extrator e a paleta em `ROOMS` do gerador.
 
 A escotilha da nave vem de `python scripts/build_ship_hatch.py`. Os rostos de pedra e o olho de Brinstar vêm de `python scripts/build_watchers.py`, a partir dos desenhos lidos por
-`extract_original_art.py`. Com `--check`, ele só confere os arquivos.
+`extract_original_art.py`. O gerador também cria `res/images/enemies/eye_beam.bin` a partir dos dois planos da sala 9E9F.
+Rode-o ao alterar a arte da sala. Com `--check`, ele só confere os arquivos. A captura `watchers-jump` do teste
+completo compara os pixels iluminados com os dois planos lidos do VDP durante um salto vertical.
 
 O Bomb Torizo da Crateria 15 vem de `python scripts/build_torizo.py`, que lê a ROM original e gera a folha de tiles e
 `src/core/torizo_data.c` ([ADR 0013](adr/0013-chefe-montado-por-partes.md)); não edite esse arquivo à mão.
