@@ -8,6 +8,6 @@ extern const u8 music_brinstar_loop[442624];
 extern const u8 music_boss_intro[119552];
 extern const u8 music_boss_loop[156416];
 extern const u8 music_cave_loop[137472];
-extern const u8 music_title_intro[131840];
+extern const u8 music_title_intro[163072];
 
 #endif // _RES_FAR_MUSIC_H_

@@ -4,21 +4,21 @@
 #include <genesis.h>
 
 #define OPENING_PASSES 3
-#define OPENING_SCREENS 55
-#define OPENING_SCREEN_FRAMES 7
+#define OPENING_SCREENS 74
 #define OPENING_PASS_TILES 879 /* At most. */
-#define OPENING_SCREEN_TILES 530
-#define OPENING_CHUNK_TILES 120 /* In each block of tiles, but the last of its picture. */
-#define OPENING_BLOCK_BYTES 3376 /* The largest one, unpacked. */
-#define OPENING_NEXT_TILE 0x7FF /* In the map of a screen: the tile after the last new one, counted from 1. */
+#define OPENING_SCREEN_TILES 523
+#define OPENING_CHUNK_TILES 131 /* In each block of tiles, but the last of its picture. */
+#define OPENING_BLOCK_BYTES 3980 /* The largest one, unpacked. */
+#define OPENING_NEXT_TILE 0x8000 /* In a word of the map of a screen: the tile after the last new one, counted from 1. */
 /* A picture larger than the screen, that scrolls a pixel and a half a frame: x and y are where the screen starts, in
    pixels, dx and dy which way it goes. The two palettes are the ones of the computers on and off. */
 typedef struct { const u16 *cells; u16 columns, rows; s16 x, y, dx, dy; u16 frames, first_block, blocks; u16 colors[2][16]; } OpeningPass;
 
 extern const OpeningPass opening_passes[OPENING_PASSES];
-/* First block of each screen of the way back: the two halves of its map and then its tiles; one more at the end. */
+/* First block of each screen of the way back: its map, column by column, and then its tiles; one more at the end. */
 extern const u16 opening_screens[OPENING_SCREENS + 1];
+extern const u8 opening_stays[OPENING_SCREENS]; /* Frames each one is shown: at least as many as the blocks of the next. */
 /* Where each block starts in opening_blocks, and its tiles; none in a map. */
-extern const u32 opening_offsets[362];
-extern const u16 opening_tiles[362];
+extern const u32 opening_offsets[365];
+extern const u16 opening_tiles[365];
 #endif

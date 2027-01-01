@@ -14,19 +14,22 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / 'tests/reference/super_metroid/title/title.spc.gz'
+START = REFERENCE.with_name('title-start.spc.gz')  # The same, as the track starts. The sounds come from the other one.
 OUT = ROOT / 'res/sound/music/music_title_loop.wav'
 INTRO = OUT.with_name('music_title_intro.wav')
-STATE = 600  # Frame of the state: the track has just started.
+STATES = {REFERENCE: 600, START: 372}  # Frame of each state. The song is asked for at 370, and its first note comes at 374.
 RATE, OUT_RATE, BLOCK = 32000, 6650, 256  # XGM2 wants samples of whole 256-byte blocks.
 PEAK = 0.95
-QUIET_GAIN = 4  # Of the opening, over the loop: as it is, 8 bits would leave little but noise. It comes down in the last second.
+QUIET_GAIN, QUIET_MOST, QUIET_LEVEL = 4, 12, 0.11  # Of the opening, over the loop: as it is, 8 bits would leave little but
+# noise, and its first seconds would not be heard. The quieter the music, the more it is raised. It comes down in the last second.
 
 
-def pack(folder):
+def pack(folder, out):
     """An SPC file: the registers of the processor, its memory and the ones of the DSP."""
-    state = dict(line.split('=') for line in (folder / f'title-spc-{STATE}.txt').read_text().split())
+    at = STATES[out]
+    state = dict(line.split('=') for line in (folder / f'title-spc-{at}.txt').read_text().split())
     value = lambda key: int({'true': 1, 'false': 0}.get(state['spc.' + key], state['spc.' + key]))
-    memory = bytearray((folder / f'title-spcram-{STATE}.bin').read_bytes())
+    memory = bytearray((folder / f'title-spcram-{at}.bin').read_bytes())
     memory[0xF1] = value('romEnabled') << 7 | value('timer2.enabled') << 2 | value('timer1.enabled') << 1 | value('timer0.enabled')
     memory[0xF2] = value('dspReg')
     for i in range(4):
@@ -35,15 +38,15 @@ def pack(folder):
         memory[0xFA + i] = value(f'timer{i}.target') & 0xFF
     pc = value('pc')
     head = b'SNES-SPC700 Sound File Data v0.30\x1a\x1a\x1b\x1e' + bytes((pc & 0xFF, pc >> 8, *(value(k) for k in ('a', 'x', 'y', 'ps', 'sp'))))
-    spc = head.ljust(0x100, b'\0') + memory + (folder / f'title-dsp-{STATE}.bin').read_bytes() + bytes(128)
-    REFERENCE.parent.mkdir(parents=True, exist_ok=True)
-    REFERENCE.write_bytes(gzip.compress(spc, 9, mtime=0))
+    spc = head.ljust(0x100, b'\0') + memory + (folder / f'title-dsp-{at}.bin').read_bytes() + bytes(128)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(gzip.compress(spc, 9, mtime=0))
 
 
 def play(seconds):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / 'title.spc'
-        path.write_bytes(gzip.decompress(REFERENCE.read_bytes()))
+        path.write_bytes(gzip.decompress(START.read_bytes()))
         raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(path), '-t', str(seconds), '-ac', '1', '-ar', str(RATE), '-f', 's16le', '-'],
                              check=True, capture_output=True).stdout
     return np.frombuffer(raw, '<i2').astype(float) / 32768
@@ -67,7 +70,8 @@ def main():
     parser.add_argument('--measure', type=Path, metavar='FOLDER', help='read the state saved by scripts/sm_title_reference.lua')
     args = parser.parse_args()
     if args.measure:
-        pack(args.measure)
+        for out in STATES:
+            pack(args.measure, out)
     x = play(100)
     start, length, match = find_loop(x)
     print(f'starts at {start / RATE:.2f} s, repeats every {length / RATE:.3f} s (match {match:.3f})')
@@ -84,7 +88,10 @@ def main():
     save(OUT, y * gain)
     count = start * OUT_RATE // RATE // BLOCK * BLOCK
     y = np.interp(np.arange(count) * RATE / OUT_RATE, np.arange(len(x)), x)
-    y *= gain * np.interp(np.arange(count), [count - OUT_RATE, count], [QUIET_GAIN, 1])
+    window = np.hanning(2 * OUT_RATE)
+    level = np.sqrt(np.convolve((y * gain) ** 2, window / window.sum(), 'same'))
+    raised = np.clip(QUIET_LEVEL / level, QUIET_GAIN, QUIET_MOST)
+    y *= gain * np.where(np.arange(count) < count - OUT_RATE, raised, np.interp(np.arange(count), [count - OUT_RATE, count], [raised[-OUT_RATE], 1]))
     save(INTRO, y)
 
 

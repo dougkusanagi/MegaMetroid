@@ -10,6 +10,14 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2026-12-31 22:30:00 -03:00 (America/Sao_Paulo) — Ritmo da abertura
+
+**Corrigido** — A música da abertura começa antes da primeira letra, como no original. Ela entrava 3,8 s depois. O começo, muito baixo, ficou mais audível, e a virada coincide com o letreiro.
+
+**Melhorado** — O recuo do tanque até a cena inteira troca de imagem de 10 a 15 vezes por segundo, em vez de 8,6.
+
+**Validação** — Suíte local e 20 grupos no BlastEm, sem quadro perdido nos trechos em movimento da abertura. O som não foi ouvido.
+
 ## 2026-12-31 22:27:00 -03:00 (America/Sao_Paulo) — Aviso de jogo salvo na nave
 
 **Removido** — A nave não mostra mais "JOGO SALVO": Samus voltar ao topo já indica o fim. O som continua, e uma falha ao gravar ainda aparece na tela.

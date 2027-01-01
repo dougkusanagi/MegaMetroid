@@ -81,8 +81,6 @@ static void arrive(void)
         SYS_enableInts();
         opening.stage = TITLE;
         opening.frame = LETTERING_AT;
-        if (opening.music) play_loop();
-        opening.music = FALSE;
     }
 }
 
@@ -108,7 +106,12 @@ bool title_step(void)
         draw_lettering();
         PAL_fadeIn(16, 31, title_lettering.palette->data, LETTERING_FADE, TRUE);
     }
-    if (opening.frame == TEXT_AT) draw_title_text();
+    if (opening.frame == TEXT_AT) {
+        draw_title_text();
+        /* Who leaves from here on goes to where the save is read, which hides the quiet part (ADR 0016). */
+        if (opening.music) play_loop();
+        opening.music = FALSE;
+    }
     return opening.frame++ == TEXT_AT;
 }
 

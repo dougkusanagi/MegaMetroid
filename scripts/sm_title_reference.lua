@@ -4,7 +4,7 @@
 local OUT = os.getenv("MM_SM_OUT"):gsub("%.csv$", "")
 local STEP, LAST = 2, 2700
 local FIRST = 1800 -- Antes disso, uma captura a cada 30 quadros.
-local SPC_AT = {300, 420, 600}
+local SPC_AT = {372, 600}
 local csv = assert(io.open(OUT .. ".csv", "w"))
 local frame = 0
 

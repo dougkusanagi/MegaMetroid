@@ -8,17 +8,15 @@
 #define FONT_TILE (TILE_FONT_INDEX - MENU_FONT_TILES) /* Out of the way of every picture. */
 #define TEXT_ROW 13
 #define LETTER_FRAMES 6 /* Our lines are longer than the ones of the original: it takes 8. */
-#define MUSIC_AT 192    /* When the quiet part of the music starts, from the first letter. */
-#define MUSIC_FRAMES 1150 /* No longer than it lasts: only then it is worth asking the driver. */
+#define MUSIC_LEAD 36   /* The music starts first, in the dark, as in the original; then comes the first letter. */
+#define MUSIC_FRAMES 1450 /* No longer than it lasts: only then it is worth asking the driver. */
 #define VIEW_COLUMNS 32
 #define VIEW_ROWS 28
 #define PLANE_COLUMNS 64
 #define PLANE_ROWS 32
-#define HALF_ROWS (VIEW_ROWS / 2) /* A map comes in two halves. */
 #define AHEAD 2 /* Frames: a line of the map is sent before it comes into view. */
 
 _Static_assert(TILE_USER_INDEX + OPENING_SCREEN_TILES <= OPENING_LAST_TILE, "The two screens of the way back overlap");
-_Static_assert(2 + (OPENING_SCREEN_TILES + OPENING_CHUNK_TILES - 1) / OPENING_CHUNK_TILES <= OPENING_SCREEN_FRAMES, "A screen is not ready in time");
 _Static_assert(TILE_USER_INDEX + TITLE_TILES <= OPENING_LAST_TILE, "The title does not fit beside the last screen");
 _Static_assert((OPENING_BLOCK_BYTES + 1) / 2 + OPENING_CHUNK_TILES * 16 <= 4096, "A block does not fit the DMA buffer");
 
@@ -28,27 +26,36 @@ static const struct { const char *text; u16 frames; } lines[OPENING_PASSES + 1] 
 };
 
 /* Even stages are lines of text; odd ones, the picture that follows. */
-static struct { u16 stage, frame, clock, column, edge, next; const char *letter; } opening;
+static struct { u16 stage, frame, clock, column, edge, screen, left; const char *letter; } opening;
 
 static const u8 *block_data(u16 block) { return &opening_blocks[opening_offsets[block]]; }
+
+/* Each bit of a mask tells whether a line of the tile is the next one stored or the one above again. */
+static void unpack_lines(const u8 *mask, const u32 *line, u32 *out, u16 count)
+{
+    u16 bits;
+    u32 above = 0;
+    --count;
+    __asm__ volatile (
+        "1: move.b (%0)+, %4\n"
+        ".rept 8\n"
+        "add.b %4, %4\n"
+        "bcc.s 2f\n"
+        "move.l (%1)+, %5\n"
+        "2: move.l %5, (%2)+\n"
+        ".endr\n"
+        "dbra %3, 1b\n"
+        : "+a"(mask), "+a"(line), "+a"(out), "+d"(count), "=&d"(bits), "+d"(above) : : "cc", "memory");
+}
 
 static void send_tiles(u16 block, u16 tile)
 {
     u16 count = opening_tiles[block];
     u32 *out = DMA_allocateAndQueueDma(DMA_VRAM, tile * TILE_SIZE, count * (TILE_SIZE / 2), 2);
     u8 *mask = DMA_allocateTemp((OPENING_BLOCK_BYTES + 1) / 2);
-    const u32 *line;
     if (!out || !mask) return;
     lz4w_unpack(block_data(block), mask);
-    line = (const u32 *)(mask + ((count + 1) & ~1));
-    while (count--) {
-        u16 i, changed = *mask++;
-        u32 above = 0;
-        for (i = 0; i < 8; ++i, changed <<= 1) {
-            if (changed & 0x80) above = *line++;
-            *out++ = above;
-        }
-    }
+    unpack_lines(mask, (const u32 *)(mask + ((count + 1) & ~1)), out, count);
 }
 
 static void place(const OpeningPass *pass, u16 frame, s16 *x, s16 *y)
@@ -115,6 +122,25 @@ static void show_pass(const OpeningPass *pass, u16 frame)
     SYS_enableInts();
 }
 
+/* The words of a map get their tiles in VRAM: the ones with the sign take the next one each. In C it nearly filled the frame. */
+static void number_cells(u16 *cell, u16 tile)
+{
+    u16 word, count = VIEW_ROWS * VIEW_COLUMNS - 1, next = tile + 1 - OPENING_NEXT_TILE;
+    __asm__ volatile (
+        "1: move.w (%0), %1\n"
+        "bmi.s 2f\n"
+        "add.w %4, %1\n"
+        "move.w %1, (%0)+\n"
+        "dbra %2, 1b\n"
+        "bra.s 3f\n"
+        "2: add.w %3, %1\n"
+        "addq.w #1, %3\n"
+        "move.w %1, (%0)+\n"
+        "dbra %2, 1b\n"
+        "3:\n"
+        : "+a"(cell), "=&d"(word), "+d"(count), "+d"(next) : "d"(tile) : "cc", "memory");
+}
+
 /* The screens take turns in two places of VRAM and in the two halves of the plane; the last one goes to the second. */
 static u16 second_place(u16 screen) { return (OPENING_SCREENS - 1 - screen) & 1 ? 0 : 1; }
 
@@ -122,33 +148,32 @@ static void prepare_screen(u16 screen, u16 frame)
 {
     u16 block = opening_screens[screen] + frame, tile = second_place(screen) ? OPENING_LAST_TILE : TILE_USER_INDEX;
     if (block >= opening_screens[screen + 1]) return;
-    if (frame < 2) {
-        /* Its rows go straight from the DMA buffer. */
-        u16 *cells = DMA_allocateTemp(HALF_ROWS * VIEW_COLUMNS), *cell = cells, i;
-        u16 at = VDP_getPlaneAddress(BG_B, second_place(screen) ? OPENING_COLUMN : 0, frame * HALF_ROWS);
+    if (!frame) {
+        /* Its columns go straight from the DMA buffer. */
+        u16 *cells = DMA_allocateTemp(VIEW_ROWS * VIEW_COLUMNS), i;
+        u16 at = VDP_getPlaneAddress(BG_B, second_place(screen) ? OPENING_COLUMN : 0, 0);
         if (!cells) return;
-        if (!frame) opening.next = tile + 1;
         lz4w_unpack(block_data(block), (u8 *)cells);
-        for (i = HALF_ROWS * VIEW_COLUMNS; i--; ++cell) {
-            u16 word = *cell;
-            *cell = (word & OPENING_NEXT_TILE) == OPENING_NEXT_TILE ? (word & ~OPENING_NEXT_TILE) + opening.next++ : word + tile;
-        }
-        for (i = 0; i < HALF_ROWS; ++i, cells += VIEW_COLUMNS, at += PLANE_COLUMNS * 2)
-            DMA_queueDmaFast(DMA_VRAM, cells, at, VIEW_COLUMNS, 2);
-    } else send_tiles(block, tile + (frame - 2) * OPENING_CHUNK_TILES);
+        number_cells(cells, tile);
+        for (i = 0; i < VIEW_COLUMNS; ++i, cells += VIEW_ROWS, at += 2)
+            DMA_queueDmaFast(DMA_VRAM, cells, at, VIEW_ROWS, PLANE_COLUMNS * 2);
+    } else send_tiles(block, tile + (frame - 1) * OPENING_CHUNK_TILES);
 }
 
 static bool show_screens(u16 frame)
 {
-    u16 screen = frame / OPENING_SCREEN_FRAMES, left = frame % OPENING_SCREEN_FRAMES;
-    if (!left) VDP_setHorizontalScroll(BG_B, second_place(screen) ? -OPENING_COLUMN * 8 : 0);
+    u16 screen = opening.screen, shown = opening_stays[screen] - opening.left;
+    if (!shown) VDP_setHorizontalScroll(BG_B, second_place(screen) ? -OPENING_COLUMN * 8 : 0);
     if (!frame) {
         VDP_setVerticalScroll(BG_B, 0);
         PAL_setColors(0, title_colors, 16, CPU);
         PAL_setColors(32, &title_colors[32], 32, CPU);
     }
-    if (screen + 1 < OPENING_SCREENS) { prepare_screen(screen + 1, left); return TRUE; }
-    return left + 1 < OPENING_SCREEN_FRAMES;
+    if (screen + 1 < OPENING_SCREENS) prepare_screen(screen + 1, shown);
+    if (--opening.left) return TRUE;
+    if (screen + 1 == OPENING_SCREENS) return FALSE;
+    opening.left = opening_stays[++opening.screen];
+    return TRUE;
 }
 
 /* Nothing of the last picture stays: its colors go before its tiles do. */
@@ -173,6 +198,7 @@ static void type_letter(void)
 void opening_open(void)
 {
     memset(&opening, 0, sizeof opening);
+    opening.left = opening_stays[0];
     SYS_disableInts();
     menu_load_font(FONT_TILE);
     SYS_enableInts();
@@ -181,10 +207,12 @@ void opening_open(void)
 
 bool opening_step(void)
 {
-    u16 which = opening.stage / 2, frame = opening.frame++;
+    u16 which = opening.stage / 2, frame;
     bool go_on;
-    if (opening.clock++ == MUSIC_AT)
+    if (!opening.clock)
         XGM2_playPCMEx(music_title_intro, sizeof(music_title_intro), SOUND_PCM_CH1, 15, TRUE, FALSE);
+    if (opening.clock++ < MUSIC_LEAD) return TRUE;
+    frame = opening.frame++;
     if (opening.stage & 1) {
         if (which < OPENING_PASSES) show_pass(&opening_passes[which], frame);
         go_on = which < OPENING_PASSES ? opening.frame < opening_passes[which].frames : show_screens(frame);
@@ -204,9 +232,8 @@ bool opening_step(void)
     return go_on || opening.stage < (OPENING_PASSES + 1) * 2;
 }
 
-/* Asked only in the last frame of each screen, the lightest: the driver of the sound takes its time to answer. */
+/* Asked only when it can be over: the driver of the sound takes its time to answer. It ends when the title is already there. */
 bool opening_music_over(void)
 {
-    return opening.clock > MUSIC_AT + MUSIC_FRAMES && opening.frame % OPENING_SCREEN_FRAMES == OPENING_SCREEN_FRAMES - 1 &&
-           !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK);
+    return opening.clock > MUSIC_FRAMES && !XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK);
 }

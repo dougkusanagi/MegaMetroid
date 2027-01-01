@@ -2649,7 +2649,7 @@ static u16 plane_a_tile(u16 x, u16 y);
 /* The opening, whole: how long it takes, whether a picture loses frames as it moves, and a view of each part. */
 static u16 opening_fails(Game *g)
 {
-    static const u16 views[] = {170, 370, 455, 783, 1233, 1412}, moves[][2] = {{71, 283}, {386, 532}, {634, 850}, {1034, 1417}};
+    static const u16 views[] = {206, 406, 491, 819, 1269, 1448}, moves[][2] = {{107, 319}, {422, 568}, {670, 886}, {1070, 1453}};
     u16 frame = 0, view = 0, i;
     u32 before;
     bool over = FALSE, read = FALSE; /* read: the video memory was just read, with the interrupts off. */

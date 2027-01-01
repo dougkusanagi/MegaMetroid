@@ -4,6 +4,19 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 31/12/2026 — Ritmo da abertura
+
+**Música.** O estado do chip de som usado para gerar a música era o do quadro 600 do original, tido como o começo dela. Medido no
+Mesen, o pedido da música é do quadro 370 e a primeira nota, do 374; a primeira letra aparece no 408. O novo estado, do quadro
+372, fica em `title-start.spc.gz`. O antigo continua em uso para os sons. O porte toca a música 36 quadros antes da primeira
+letra. A parte quieta sobe de 4 a 12 vezes, mais onde é mais baixa (adaptação: o começo sumiria em 8 bits), e passou de 132 para
+163 KB. A virada era cortada 0,9 s cedo demais; agora coincide com o letreiro.
+
+**Recuo.** O incômodo não vinha de quadros perdidos: eram 55 telas, uma a cada 7 quadros. Agora são 74, a cada 4 quadros no
+começo, quando a imagem muda mais, depois 5 e 6. Para caber no tempo, a montagem dos tiles e do mapa passou para assembly, e o
+mapa vai inteiro num quadro. Os tiles são guardados coluna por coluna, o que poupa linhas repetidas. Custo: 75 KB. No original, a
+escala muda a cada 2 quadros; chegar lá custaria bem mais espaço (a cada 4 quadros do começo ao fim, cerca de 180 KB a mais).
+
 ## 31/12/2026 — Entrar e sair da nave (B61)
 
 **Origem.** Funções `A942` a `ABA5` do banco `A2`, pelo disassembly público. A escotilha leva 144 quadros para abrir ou fechar. Samus
