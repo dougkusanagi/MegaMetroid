@@ -2524,8 +2524,8 @@ static int saving(Game *g)
     g->weapon.missiles_max = 10; g->weapon.missiles = 3;
     g->progress.abilities |= MM_CRATERIA_MAP;
     game_update(g, (MmInput){.aim_y = 1, .down_pressed = 1});
-    for (i = 0; i < 900 && g->ship.state != MM_SHIP_IDLE && !g->item_message; ++i) idle(g, 1);
-    if (g->health.energy != 199 || g->weapon.missiles != 10 || !g->item_message || !(g->sounds & MM_SOUND_SAVE)) failed = 1;
+    for (i = 0; i < 900 && g->ship.state != MM_SHIP_IDLE && !(g->sounds & MM_SOUND_SAVE); ++i) idle(g, 1);
+    if (g->health.energy != 199 || g->weapon.missiles != 10 || g->item_message || !(g->sounds & MM_SOUND_SAVE)) failed = 1;
     for (; i < 900 && g->ship.state != MM_SHIP_IDLE; ++i) idle(g, 1);
     if (!savefile_read(&test_save) || test_save.energy_max != 199 || test_save.missiles_max != 10 || test_save.station != MM_STATION_SHIP ||
         test_save.progress.collected != before.collected || test_save.progress.abilities != (before.abilities | MM_CRATERIA_MAP)) failed = 1;
@@ -2601,7 +2601,7 @@ static u16 doors_and_ship(Game *g)
         start = vtimer;
         game_update(g, (MmInput){.axis = 1});
         if (vtimer != start) { /* Writing the battery memory takes more than a frame; the picture stands still then. */
-            if (g->item_message_ticks == 180 || (was != g->ship.state && g->ship.state == MM_SHIP_IDLE)) ++saves;
+            if ((g->sounds & MM_SOUND_SAVE) || (was != g->ship.state && g->ship.state == MM_SHIP_IDLE)) ++saves;
             else { ++missed; mm_smoke_ship[3] = was << 8 | g->ship.ticks; }
         }
         SYS_doVBlankProcess();
@@ -2625,7 +2625,7 @@ static u16 doors_and_ship(Game *g)
         start = vtimer;
         game_update(g, (MmInput){.axis = 1});
         if (vtimer != start) { /* Writing the battery memory takes more than a frame; the picture stands still then. */
-            if (g->item_message_ticks == 180 || (was != g->ship.state && g->ship.state == MM_SHIP_IDLE)) ++saves;
+            if ((g->sounds & MM_SOUND_SAVE) || (was != g->ship.state && g->ship.state == MM_SHIP_IDLE)) ++saves;
             else { ++missed; mm_smoke_ship[3] = was << 8 | g->ship.ticks; }
         }
         SYS_doVBlankProcess();

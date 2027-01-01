@@ -2736,6 +2736,7 @@ static void tick_torizo(Game *g)
     }
 }
 
+/* In the ship nothing is written when it goes well: coming back to the top already tells it is done. */
 static void save_game(Game *g, int station, bool quiet)
 {
     static MmSave save; /* Too large for the stack. */
@@ -2753,9 +2754,10 @@ static void save_game(Game *g, int station, bool quiet)
     saved = savefile_write(&save);
     g->front = TRUE;
     if (saved && quiet) return;
+    g->sounds |= MM_SOUND_SAVE;
+    if (saved && station == MM_STATION_SHIP) return;
     g->item_message = saved ? SAVED_TEXT : NOT_SAVED_TEXT;
     g->item_message_ticks = ITEM_MESSAGE_TICKS;
-    g->sounds |= MM_SOUND_SAVE;
 }
 
 /* A tick of Samus getting in or out of the ship: she has no control and nothing else moves. */
