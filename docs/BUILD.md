@@ -315,7 +315,7 @@ A tela de título vem de uma execução do original no Mesen (abertura inteira, 
 
 ```powershell
 python scripts/build_title.py --preview tests/out/titulo.png
-python scripts/build_opening.py --java D:/apps/jre/bin/java.exe   # depois do título, cujas cores usa; --check confere sem gravar
+python scripts/build_opening.py       # depois do título, cujas cores usa; --check confere sem gravar
 python scripts/build_title_music.py
 python scripts/build_menu.py          # menus fora do jogo; --check confere sem gravar
 python scripts/build_pause.py --preview tests/out/pausa.png

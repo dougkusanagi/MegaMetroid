@@ -54,7 +54,7 @@ extern const u8 music_crateria_arrival_intro[128000];
 extern const u8 music_title_loop[217344];
 extern const u8 music_crateria_arrival_loop[443392];
 extern const u8 eye_beam_data[78894];
-extern const u8 opening_blocks[426480];
+extern const u8 opening_blocks[382470];
 extern const u8 ship_hatch_animation0_frame0_tileset_data[0];
 extern const Palette pal_samus_power_suit;
 extern const Palette pal_samus_varia_suit;
