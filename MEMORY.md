@@ -33,3 +33,5 @@ Fatos operacionais duráveis que o código não mostra. Uma linha por fato.
 - Com a CPU em 100% (jogo ou transmissão abertos), o smoke perde a conexão GDB ("Invalid hex digit", sem resultado no tempo): rode com `--jobs 2 --timeout 400` antes de suspeitar da ROM.
 - O save state padrão do `sm_reference.ps1` não está em `Documentos` nesta máquina: em coletores que ligam o console, passe `-State` com um arquivo qualquer. As capturas do `--testrunner` atrasam 1 a 3 quadros; os registradores e a memória não.
 - Depois de um fade assíncrono, leia a CRAM só após `PAL_waitFadeCompletion()` e mais um VBlank: as últimas cores ainda estão na fila.
+- O arquivo da ROM só muda de tamanho em passos de 128 KB (`sizebnd`): para saber o uso real, leia a linha "Before alignment" da compilação.
+- Só o driver XGM2 está na ROM: `src/unused_drivers.c` anula os outros do SGDK, e carregar um deles trava o som.

@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2027-01-01 20:27:00 -03:00 (America/Sao_Paulo) — Mais espaço livre no cartucho
+
+**Melhorado** — O jogo ocupa 72.960 bytes a menos, sem mudar imagem, som nem comportamento. O espaço livre passa de 527.104 para 600.064 bytes. A abertura do título cai de 426.480 para 382.470 bytes. Saem quatro drivers de som que o jogo nunca usava. As linhas de colisão e os fundos repetidos entre salas ocupam menos.
+
+**Validação** — Suíte local e 20 grupos do BlastEm aprovados. As 14 telas capturadas do título, da abertura e dos menus são idênticas às da versão anterior, pixel a pixel. A abertura não perde quadros.
+
 ## 2027-01-01 19:38:00 -03:00 (America/Sao_Paulo) — Luz do olho ocupa menos cartucho
 
 **Melhorado** — Os dados da luz do olho de Brinstar caem de 122.994 para 78.894 bytes, menos do que ocupavam antes da luz na armadura (81.210). A imagem é a mesma nas cenas conferidas. Em movimento, o cone troca de desenho cerca de 10% menos vezes.

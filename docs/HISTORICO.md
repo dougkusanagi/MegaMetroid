@@ -1686,3 +1686,12 @@ de uma tela, travada no original (`8F:9370`). Duas zonas travam os lados dos po�
 limita a 8 px por tick a troca de zona, valor do porte. `check_rooms.py` exige que toda porta de parede esteja na borda da
 câmera. A primeira versão do teste de rampa perdeu um quadro entre os Zoomers da Crateria 4; ler os tiles direto resolveu
 (sobram 2 linhas, B43). Capturas: `docs/capturas/2026-12-25-{portas-abertas,fundo-acompanha}.png`.
+
+**Espaço no cartucho (B63, em parte)** (2027-01-01). Uso medido antes da mudança, em bytes: músicas 1.940.992, abertura
+426.480, efeitos sonoros e duas vinhetas 408.908, Samus 138.720, colisões 82.144, desenhos e mapas das 21 salas cerca de
+102 mil. Abertura: `scripts/lz4w.py` troca o compactador do SGDK e mantém o mesmo descompactador e a mesma velocidade de
+exibição. Ele escolhe o corte mais barato de cada bloco e copia também de até 32 KB dos blocos anteriores na ROM; por isso
+os blocos precisam ficar juntos e na mesma ordem. Drivers: `src/unused_drivers.c` ocupa os nomes dos drivers XGM, PCM, PCM4 e DPCM2, que
+a biblioteca do SGDK ligava à ROM. Salas: `pack_rows` junta primeiro as linhas de colisão com maior trecho em comum, e salas com o mesmo
+arquivo de fundo usam os recursos da primeira. Avaliado e não feito: efeitos sonoros a 6.650 Hz. Só 13 dos 44 ficariam com
+ruído de −20 dB ou menos, com ganho de 35 KB. O arquivo continua com 3.670.016 bytes, porque a compilação arredonda o tamanho para múltiplos de 128 KB.
