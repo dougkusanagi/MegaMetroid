@@ -102,8 +102,19 @@ def beam():
     # A four-row mask fits in 16 bytes. Most halves recur at different angles.
     masks, stones = {}, {bytes(32): 0}
     offsets, frames = [], bytearray()
+    spans = bytearray()
+    # The actor moves in front of the breakable block. Only the room layer needs that hole.
+    actor = (distance >= BEAM_START) & (distance < BEAM_END)
     for direction in range(BEAM_FIRST, BEAM_LAST + 1):
         cone = inside & (abs(angle - direction) <= BEAM_HALF)
+        hit = actor & (abs(angle - direction) <= BEAM_HALF)
+        ys = np.flatnonzero(hit.any(1))
+        first, last = int(ys[0]), int(ys[-1])
+        bounds = np.column_stack((hit.argmax(1), 255 - hit[:, ::-1].argmax(1)))
+        assert np.array_equal(hit.sum(1)[ys], (bounds[:, 1]-bounds[:, 0]+1)[ys])
+        assert len(ys) == last-first+1
+        span = len(spans)
+        spans.extend(bytes((first, last)) + (bounds[first:last+1] * 4).astype('>u2').tobytes())
         pieces = rectangles(cone.reshape(24, 8, 32, 8).any((1, 3)))
         layout, commands = bytearray(), bytearray()
         count = 0
@@ -147,10 +158,15 @@ def beam():
         assert transfers <= 4 and count <= 153
         # Tile count, chunk, SGDK AnimationFrame (manual upload, no collision), then one command per tile.
         offsets.append(len(frames))
-        frames.extend(pack('>BBB9x', count, chunk, len(pieces)) + layout + commands)
-    sections = (rows, b''.join(strips), b''.join(stones), bytes(16) + b''.join(masks), frames)
+        frames.extend(pack('>HBBB9x', span, count, chunk, len(pieces)) + layout + commands)
+    sections = (rows, b''.join(strips), b''.join(stones), bytes(16) + b''.join(masks), frames, spans)
     starts = np.cumsum([4*len(sections) + 2*len(offsets)] + list(map(len, sections[:-1])))
-    return pack('>5I', *starts) + pack(f'>{len(offsets)}H', *offsets) + b''.join(sections)
+    # Translate two pixels per lookup, preserving transparency and detail in the suit.
+    light = [0, 12, 2, 11, 4, 8, 6, 6, 7, 2, 2, 10, 2, 5, 10, 12]
+    spans.extend(bytes((light[b >> 4] << 4) | light[b & 15] for b in range(256)))
+    for i in range(-512, 512):
+        spans.extend(pack('>I', 0xffffffff >> (4 * max(0, min(8, i)))))
+    return pack('>6I', *starts) + pack(f'>{len(offsets)}H', *offsets) + b''.join(sections)
 
 
 def sheets():

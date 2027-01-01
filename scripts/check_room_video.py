@@ -83,6 +83,19 @@ def cave_view(name,h,vram,colors):
     height=(h[75]&0x7ff)*8
     a[:height],ap[:height]=w[:height],wp[:height]
     s,sp=sprites(vram,h[70])
+    if name in ('watchers','watchers-jump'):
+        # Read PAL1 separately to see the actual beam behind the suit, including streaming delay.
+        row,col,top=(7,0,149) if name=='watchers' else (8,1,68)
+        sheet=np.array(Image.open(ROOT/'res/images/player/samus_sheet.png'))
+        suit=sheet[row*64:row*64+64,col*64:col*64+64]
+        area=np.s_[top:top+64,96:160]
+        inside=np.isin(sprites(vram,h[70],only_palette=1)[0][area],[19,23,24,27,28,29,30])
+        bright=np.array([0,12,2,11,4,8,6,6,7,2,2,10,2,5,10,12])
+        expected=32+np.where(inside,bright[suit],suit)
+        opaque=suit!=0
+        assert (inside & opaque).any() and (~inside & opaque).any(), 'suit must cross the beam edge'
+        assert np.array_equal(s[area][opaque],expected[opaque]), name+': incorrect suit lighting'
+        print(f'PASS VDP {name}: {(inside & opaque).sum()} suit pixels inside, {(~inside & opaque).sum()} outside')
     if name=='watchers-jump':
         # The vertical jump keeps the camera still while the angle changes. Check the actual VDP
         # planes under the light, excluding the pupil and any sprites in front of the beam.

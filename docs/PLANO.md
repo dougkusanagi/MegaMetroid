@@ -6,6 +6,8 @@ continuar. O registro detalhado de cada etapa (medições, custos, validações)
 
 Última revisão: 2027-01-01.
 
+Concluído em 01/01 — A luz do olho clareia apenas a parte da armadura dentro do cone (B57).
+
 Concluído em 01/01 — O cone do olho acompanha o fundo de Brinstar em 91 direções e libera 53.504 bytes no cartucho (B57).
 
 Concluído em 31/12 — Samus entra na nave para salvar e sai dela no jogo novo (B61, em parte).

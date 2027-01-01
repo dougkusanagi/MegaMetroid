@@ -4,6 +4,30 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 01/01/2027 — Iluminação parcial da armadura em Brinstar (B57)
+
+O gerador guarda os limites horizontais do cone por linha e direção. O jogo usa a direção visível.
+Após a atualização dos sprites, recorta os tiles da pose atual no buffer temporário de DMA. Preserva os pixels
+transparentes e os índices fora do feixe. Dentro dele, uma tabela converte dois pixels por consulta para tons da
+própria paleta. O recorte dispensa sprites extras e uma segunda folha de animações.
+
+A armadura usa um brilho fixo aproximado quando a luz abre e volta às cores normais no início do apagamento.
+A montagem da próxima direção recebe o tempo restante do quadro. Isso pode atrasar a mira em movimentos rápidos.
+O limite de quatro transferências do desenho anterior deixou de ser garantido.
+
+A primeira versão em C perdeu 259 quadros no teste do olho. A rotina do 68000 reduziu a perda para nove.
+Com o envio do cenário ajustado à linha de varredura, o teste de 420 quadros terminou sem perdas.
+A simulação aleatória de Brinstar ainda perdeu quatro quadros. O gerador passou a guardar os deslocamentos
+das bordas em bytes, prontos para consultar a tabela de máscaras. Quando a pose, a posição relativa e o ângulo
+se repetem, o jogo reaproveita a armadura da VRAM. A simulação perdeu dois quadros em 2.133. Por fim, num quadro
+que já passou da linha 160 com a mesma pose, a borda da luz na armadura espera o quadro seguinte, e a perda caiu para
+um, dentro do limite de três do projeto. Antes da iluminação parcial eram zero. Adiar também as trocas de pose depois
+da linha 190 não reduziu essa perda e foi descartado. No teste do olho, a folga mínima ficou em 11 linhas
+e o pico de DMA em 2.400 bytes. O recurso passou de 81.210 para 122.994 bytes.
+
+[Antes e depois na ROM](screenshots/brinstar-olho/armadura.webp). O teste usa o feixe da PAL1 atrás da
+armadura e os pixels da pose original. As duas medições cobrem situações específicas da Power Suit.
+
 ## 01/01/2027 — O fundo dentro do cone do olho acompanha a câmera (B57)
 
 O fundo da Brinstar 1 anda a 3/4 da velocidade da câmera. Os desenhos antigos usavam a posição estimada para

@@ -264,22 +264,12 @@ static u16 lit_color(u16 color, u16 red, u16 green)
     return (color & 0xE00) | (g > 0xE0 ? 0xE0 : g) | (r > 0xE ? 0xE : r);
 }
 
-/* The light of the eye of Brinstar always falls on her. The reds stay as they are: the glow of the faces shares them. */
-#define SUIT_REDS (1 << 9 | 1 << 14 | 1 << 15)
 static void sync_suit_palette(Game *g)
 {
-    static u16 lit[16], light; /* Until the VBlank; what it was built with. */
-    int green = 0, red = g->eye.state != MM_EYE_WAITING ? mm_eye_light(&g->eye, &green) : 0;
-    u16 i, now = green << 4 | red;
     if (++g->screw_step >= 3) g->screw_step = 0;
     const u16 *colors = suit_colors(g);
-    if (colors == g->suit_colors && now == light) return;
+    if (colors == g->suit_colors) return;
     g->suit_colors = colors;
-    light = now;
-    if (light) {
-        for (i = 0; i < 16; ++i) lit[i] = SUIT_REDS >> i & 1 ? colors[i] : lit_color(colors[i], red, green);
-        colors = lit;
-    }
     PAL_setPalette(PAL2, colors, DMA_QUEUE);
 }
 
@@ -916,7 +906,7 @@ static Sprite *watcher_sprite(Sprite **slot, const SpriteDefinition *definition,
 /* scripts/build_watchers.py shares the cave strips and edge masks between directions. Each frame has a
    tile count and chunk size, a manual-upload AnimationFrame and commands in VDP order. */
 typedef struct {
-    u32 rows, strips, rocks, masks, frames;
+    u32 rows, strips, rocks, masks, frames, spans;
     u16 offset[BEAM_LAST - BEAM_FIRST + 1];
 } BeamData;
 static AnimationFrame *beam_frames[2];
@@ -978,10 +968,11 @@ static NO_INLINE void draw_beam_tiles(u32 *out, u16 count)
 
 /* Keep the current drawing until the other VRAM bank is complete. The cave scrolls at 3/4 of
    camera X, while camera Y is locked to 512 in this corridor. Freeze both angle and phase per drawing. */
-static s16 stream_beam(const Game *g)
+static void stream_beam(const Game *g)
 {
-    u16 count, target;
+    u16 count, target, line = GET_VCOUNTER;
     u32 *out;
+    if (line >= 206) return;
     if (beam_coming < 0) {
         const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
         u16 angle = g->eye.angle;
@@ -992,11 +983,11 @@ static s16 stream_beam(const Game *g)
         if (angle < BEAM_FIRST || angle > 192) angle = BEAM_FIRST;
         else if (angle > BEAM_LAST) angle = BEAM_LAST;
         angle -= BEAM_FIRST;
-        if (angle == beam_shown && scroll == beam_scroll) return beam_shown;
+        if (angle == beam_shown && scroll == beam_scroll) return;
         beam_coming = angle;
         beam_next_scroll = scroll;
         beam_sent = 0;
-        drawing = eye_beam_data + data->frames + data->offset[angle];
+        drawing = eye_beam_data + data->frames + data->offset[angle] + 2;
         beam_count = drawing[0];
         beam_chunk = drawing[1];
         frame = (AnimationFrame *)(drawing + 2);
@@ -1005,9 +996,11 @@ static s16 stream_beam(const Game *g)
     }
     count = beam_count - beam_sent;
     if (count > beam_chunk) count = beam_chunk;
+    /* Leave time for VBlank bookkeeping even for a chunk of mixed rock tiles. */
+    if (count > (210 - line) / 2) count = (210 - line) / 2;
     target = beam_tile + (beam_place ^ 1) * BEAM_TILES + beam_sent;
     out = DMA_allocateAndQueueDma(DMA_VRAM, target * TILE_SIZE, count * 16, 2);
-    if (!out) return beam_shown;
+    if (!out) return;
     draw_beam_tiles(out, count);
     beam_sent += count;
     if (beam_sent == beam_count) {
@@ -1016,7 +1009,88 @@ static s16 stream_beam(const Game *g)
         beam_scroll = beam_next_scroll;
         beam_coming = -1;
     }
-    return beam_shown;
+}
+
+/* Clip the current SGDK frame against the visible bank, never the drawing still in transit. */
+static NO_INLINE void light_suit(Game *g)
+{
+    static bool changed;
+    static const AnimationFrame *last_frame;
+    static s16 last_x, last_y, last_angle;
+    const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
+    const u8 *lut = eye_beam_data + sizeof(eye_beam_data) - 4096 - 256;
+    Sprite *sprite = g->sprite;
+    const AnimationFrame *frame = sprite->frame;
+    const TileSet *tiles;
+    const u8 *span;
+    const u32 *src;
+    u32 *dst;
+    s16 x, y, i;
+    if (!frame) return;
+    tiles = frame->tileset;
+    if (!g->eye_beam || beam_shown < 0 || g->eye.dimming || g->eye.light < 2) {
+        if (changed) VDP_loadTileData(tiles->tiles, sprite->attribut & TILE_INDEX_MASK, tiles->numTile, DMA_QUEUE);
+        changed = FALSE;
+        return;
+    }
+    span = eye_beam_data + data->spans + *(const u16 *)(eye_beam_data + data->frames + data->offset[beam_shown]);
+    x = sprite->x - g->eye_beam->x;
+    y = sprite->y - g->eye_beam->y;
+    /* The same pose is still lit in VRAM. In a frame running out, its edge may wait for the next one. */
+    if (changed && last_frame == frame &&
+        ((x == last_x && y == last_y && beam_shown == last_angle) || GET_VCOUNTER > 160)) return;
+    src = tiles->tiles;
+    dst = DMA_allocateAndQueueDma(DMA_VRAM, (sprite->attribut & TILE_INDEX_MASK) * TILE_SIZE, tiles->numTile * 16, 2);
+    if (!dst) return;
+    changed = TRUE;
+    last_frame = frame;
+    last_x = x;
+    last_y = y;
+    last_angle = beam_shown;
+    for (i = 0; i < frame->numSprite; ++i) {
+        const FrameVDPSprite *part = &frame->frameVDPSprites[i];
+        s16 left = x + part->offsetX, top = y + part->offsetY;
+        s16 height = ((part->size & 3) + 1) * 8, cols = (part->size >> 2) + 1;
+        while (cols--) {
+            s16 first = top < span[0] ? span[0] - top : 0;
+            s16 end = top + height > span[1] ? span[1] + 1 - top : height;
+            const u8 *edge;
+            const u32 *masks = (const u32 *)(lut + 256) + 512 - left;
+            s16 rows;
+            if (end <= first) { first = height; end = height; }
+            for (rows = 0; rows < first; ++rows) *dst++ = *src++;
+            rows = end - first;
+            if (rows) {
+                edge = span + 2 + (top + first - span[0]) * 4;
+                --rows;
+                /* Two byte lookups per four pixels. Keep transparent rows on the short path. */
+                __asm__ volatile (
+                    "moveq #0,%%d0\n"
+                    "1: move.l (%0),%%d1\n"
+                    "beq.s 3f\n"
+                    "move.w (%2),%%d2\n"
+                    "move.w 2(%2),%%d3\n"
+                    "move.l (%4,%%d2.w),%%d2\n"
+                    "move.l 4(%4,%%d3.w),%%d3\n"
+                    "eor.l %%d3,%%d2\n"
+                    "beq.s 3f\n"
+                    "move.b (%0)+,%%d0\n move.b (%5,%%d0.w),(%1)+\n"
+                    "move.b (%0)+,%%d0\n move.b (%5,%%d0.w),(%1)+\n"
+                    "move.b (%0)+,%%d0\n move.b (%5,%%d0.w),(%1)+\n"
+                    "move.b (%0)+,%%d0\n move.b (%5,%%d0.w),(%1)+\n"
+                    "not.l %%d2\n beq.s 4f\n"
+                    "move.l -4(%1),%%d3\n eor.l %%d3,%%d1\n and.l %%d2,%%d1\n eor.l %%d1,-4(%1)\n"
+                    "bra.s 4f\n"
+                    "3: move.l %%d1,(%1)+\n addq.l #4,%0\n"
+                    "4: addq.l #4,%2\n dbra %3,1b"
+                    : "+&a"(src), "+&a"(dst), "+&a"(edge), "+&d"(rows)
+                    : "a"(masks), "a"(lut)
+                    : "d0", "d1", "d2", "d3", "cc", "memory");
+            }
+            for (rows = end; rows < height; ++rows) *dst++ = *src++;
+            left += 8;
+        }
+    }
 }
 
 /* The colors of the place, plus the light, in the entries of the doors and the platform: they are never on screen with it. */
@@ -1053,7 +1127,7 @@ static NO_INLINE void render_eye(Game *g, bool *added)
     /* The light reaches into the picture from outside it. */
     shown = red != 0 && x > -BEAM_WIDTH && x < VIEW_WIDTH + BEAM_X;
     if (!shown) beam_shown = beam_coming = -1;
-    else if (stream_beam(g) < 0) shown = FALSE;
+    else if (beam_shown < 0) shown = FALSE;
     if (shown && !g->eye_beam && !*added) {
         *added = TRUE;
         g->eye_beam = SPR_addSpriteEx(&eye_beam_sprite, 0, 0, TILE_ATTR(PAL1, FALSE, FALSE, FALSE), 0);
@@ -1697,6 +1771,12 @@ static void render(Game *g)
     }
     if (g->locked) sync_lock_colors(g);
     SPR_update();
+    if (g->room_index == EYE_ROOM) {
+        int green;
+        light_suit(g);
+        if (mm_eye_light(&g->eye, &green) && g->eye.x - g->camera.x > -BEAM_WIDTH &&
+            g->eye.x - g->camera.x < VIEW_WIDTH + BEAM_X) stream_beam(g);
+    }
     if (stormy(g->room)) render_rain(g);
     if (torizo_room(g)) {
         render_torizo(g);

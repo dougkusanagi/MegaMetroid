@@ -7,15 +7,16 @@ Impressões de playtest do usuário também entram aqui.
 
 | # | Prioridade | Defeito | Etapa | Origem |
 |---|---|---|---|---|
+| B64 | alta | A simulação aleatória de Brinstar perdeu um quadro isolado em 2.133 depois do recorte da luz na armadura. O teste específico do olho passou sem perdas | C | `RANDOM_3_MISSED` no BlastEm, 01/01/2027 |
 | B5 | baixa | Oclusão da Samus nas bordas dos túneis: sem captura de validação em Crateria 2, nas portas verticais e em todas as poses | B | `HISTORICO.md`, Fase 7 |
 | B45 | média | Na Crateria 10 faltam os efeitos ambientais. Conferir os tipos e a regeneração dos blocos e a travessia completa da sala. | B | Estado 9668 da ROM original |
 | B6 | baixa | Portas sem sala de destino (oeste da Crateria 10, fundo da Crateria 7, leste da Crateria 8, três da Crateria 11, oeste da Crateria 13, oeste da Crateria 16, oeste da Brinstar 1 e leste da Brinstar 2) abrem, mas não levam a lugar nenhum: as salas não existem no porte | Marco B | `HISTORICO.md`, 6.5 |
 | B52 | baixa | Na Crateria 11 faltam os dez insetos decorativos, o estado depois que Zebes acorda (outras cores e onze Piratas do Espaço), a fuga e as portas cinza e amarela | B | Estados `96D1`, `96EB` e `9705` da ROM original |
 | B53 | baixa | A cápsula da Crateria 12 grava, mostra Samus de frente e toca o som, mas não tem a animação de luz do original | B | Sala `93D5` |
-| B57 | baixa | A luz do olho da Brinstar 1 clareia Samus por inteiro e deixa rostos e tiros sem luz. Em movimento lateral, o fundo pode ficar defasado até a troca do desenho. Falta o estado depois que Zebes acorda, sem o olho e com inimigos | C | Objetos `EA7F` e `E6BF` da ROM original e teste no BlastEm de 01/01/2027 |
+| B57 | baixa | Na Brinstar 1, a armadura usa tons aproximados sem a pulsação da luz. Rostos e tiros continuam sem luz. A mira e o fundo podem atrasar durante a montagem do cone. Falta o estado depois que Zebes acorda, sem o olho e com inimigos | C | Objetos `EA7F` e `E6BF` da ROM original e teste no BlastEm de 01/01/2027 |
 | B61 | baixa | Na nave faltam a descida no começo do jogo, a pergunta antes de salvar, as luzes piscando e o leve balanço | B | Funções `A2:A80C` a `A2:ABC7` da ROM original |
 | B62 | baixa | O míssil que acerta a porta vermelha sem abri-la não tem o som do original (biblioteca 3, número 9) | B | Objeto `84:C88A` da ROM original |
-| B63 | média | Sobram 526.336 bytes na ROM. Cada região nova com música em PCM gasta perto de 550 KB. Antes de Norfair é preciso passar a música para FM ou outro formato menor, ou usar um cartucho maior | B | `HISTORICO.md`, 01/01/2027 |
+| B63 | média | Sobram 484.608 bytes na ROM. Cada região nova com música em PCM gasta perto de 550 KB. Antes de Norfair é preciso passar a música para FM ou outro formato menor, ou usar um cartucho maior | B | `HISTORICO.md`, 01/01/2027 |
 | B58 | baixa | Na luta contra o Bomb Torizo, algumas linhas passam de 16 sprites e um membro perde linhas. O teste de 2.400 quadros perdeu um quadro antes e depois da mudança na luz do olho. Faltam os pingos soltos no começo de alguns ataques e a comparação em jogo com o original | B | `HISTORICO.md`, 29/12/2026 e 01/01/2027, e ADR 0013 |
 | B55 | baixa | Nas salas novas faltam os dez insetos decorativos da 17 e o estado dela depois que Zebes acorda. Os Zoomers da 16 são mais lentos que os do original. A porta cinza da 17 é azul | B | Salas `9A44`, `975C` e `990D` |
 | B12 | baixa | Com o raio de gelo e o míssil selecionado, um inimigo congelado volta à cor normal (continua parado e sólido): o azul vem da PAL3, que o míssil ocupa | 4.4 | Escolha registrada em `HISTORICO.md`, 4.4 |

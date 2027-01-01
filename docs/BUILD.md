@@ -237,6 +237,7 @@ A escotilha da nave vem de `python scripts/build_ship_hatch.py`. Os rostos de pe
 `extract_original_art.py`. O gerador também cria `res/images/enemies/eye_beam.bin` a partir dos dois planos da sala 9E9F.
 Rode-o ao alterar a arte da sala. Com `--check`, ele só confere os arquivos. A captura `watchers-jump` do teste
 completo compara os pixels iluminados com os dois planos lidos do VDP durante um salto vertical.
+As capturas `watchers` e `watchers-jump` comparam a armadura com a folha de poses e o feixe lido separadamente na PAL1.
 
 O Bomb Torizo da Crateria 15 vem de `python scripts/build_torizo.py`, que lê a ROM original e gera a folha de tiles e
 `src/core/torizo_data.c` ([ADR 0013](adr/0013-chefe-montado-por-partes.md)); não edite esse arquivo à mão.

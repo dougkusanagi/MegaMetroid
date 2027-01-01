@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2027-01-01 19:18:00 -03:00 (America/Sao_Paulo) — Luz do olho na armadura
+
+**Melhorado** — A luz do olho de Brinstar clareia só a parte da armadura que está dentro do cone. Antes, Samus clareava por inteiro. O brilho da armadura é fixo e não acompanha a pulsação do cone. O efeito ocupa mais 41.784 bytes no cartucho.
+
+**Validação** — Suíte local e 20 grupos do BlastEm aprovados. Nos dois instantes conferidos, todos os pixels da armadura têm a cor esperada dentro e fora da luz. Nenhum quadro perdido nos 420 do teste do olho; um em 2.133 na simulação aleatória de Brinstar, que antes não perdia nenhum. [Antes e depois](docs/screenshots/brinstar-olho/armadura.webp).
+
 ## 2027-01-01 17:51:00 -03:00 (America/Sao_Paulo) — Luz do olho de Brinstar
 
 **Corrigido** — O fundo dentro da luz permanece alinhado com a caverna durante o salto vertical.
