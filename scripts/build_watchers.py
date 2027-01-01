@@ -77,6 +77,34 @@ def packed(pixels):
     return ((pixels[:, ::2] << 4) | pixels[:, 1::2]).tobytes()
 
 
+def edges(distance, angle):
+    """Both sides of every cone are rays from the eye: keep each as a 16.16 line, four times its column, and the
+    rows it crosses; the light stops straight below. Elsewhere the side is the far arc. The game adds the line up as it draws a direction."""
+    far = ((distance < BEAM_END) * np.arange(1, 257)).max(1)
+    rays, columns = bytearray(), {}
+    for ray in range(BEAM_FIRST - BEAM_HALF, BEAM_LAST + BEAM_HALF + 1):
+        dy = np.arange(BEAM_CELL[1]) + 0.5 - BEAM_AT[1]
+        line = BEAM_AT[0] - 0.5 - dy * np.tan(min(ray, 128) * np.pi / 128) if ray != 64 else far + 1.0
+        rows = np.flatnonzero(((dy < 0) == (ray < 64)) & (np.ceil(line) < far))
+        first, count = (int(rows[0]), len(rows)) if len(rows) else (0, 0)
+        assert np.array_equal(rows, np.arange(first, first + count))
+        start = int((line[first] + 1) * 4 * 65536) - 4 if count else 0
+        step = round((line[first + 1] - line[first]) * 4 * 65536) if count > 1 else 0
+        rays.extend(pack('>iiBB', start, step, first, count))
+        side = far.copy()
+        for i in range(count):
+            side[first + i] = (start + i * step >> 18)
+        columns[ray] = side
+    for direction in range(BEAM_FIRST, BEAM_LAST + 1):
+        # Less the ring next to the eye, which Samus is never lit in alone, and what is left of the cell.
+        cone = (distance < BEAM_END) & (abs(angle - direction) <= BEAM_HALF)
+        sides = np.stack((columns[direction - BEAM_HALF], columns[direction + BEAM_HALF]))
+        across = np.arange(256)
+        mine = (across >= sides.min(0)[:, None]) & (across < sides.max(0)[:, None])
+        assert ((mine != cone).sum(1) <= 1).all(), direction  # A ray through the middle of the pixels is a tie.
+    return pack(f'>{len(far)}H', *(far * 4)) + rays
+
+
 def beam():
     rock, cave = np.array(Image.open(ROCK)), np.array(Image.open(CAVE))
     left, top = EYE[0] - BEAM_AT[0], EYE[1] - BEAM_AT[1]
@@ -102,7 +130,6 @@ def beam():
     # A four-row mask fits in 16 bytes. Most halves recur at different angles.
     masks, stones = {}, {bytes(32): 0}
     offsets, frames = [], bytearray()
-    spans = bytearray()
     # The actor moves in front of the breakable block. Only the room layer needs that hole.
     actor = (distance >= BEAM_START) & (distance < BEAM_END)
     for direction in range(BEAM_FIRST, BEAM_LAST + 1):
@@ -110,16 +137,12 @@ def beam():
         hit = actor & (abs(angle - direction) <= BEAM_HALF)
         ys = np.flatnonzero(hit.any(1))
         first, last = int(ys[0]), int(ys[-1])
-        bounds = np.column_stack((hit.argmax(1), 255 - hit[:, ::-1].argmax(1)))
-        assert np.array_equal(hit.sum(1)[ys], (bounds[:, 1]-bounds[:, 0]+1)[ys])
-        assert len(ys) == last-first+1
-        span = len(spans)
-        spans.extend(bytes((first, last)) + (bounds[first:last+1] * 4).astype('>u2').tobytes())
+        assert len(ys) == last-first+1 <= 148
         pieces = rectangles(cone.reshape(24, 8, 32, 8).any((1, 3)))
         layout, commands = bytearray(), bytearray()
         count = 0
         for tx, ty, w, h in pieces:
-            layout.extend((ty*8, 192-(ty+h)*8, (w-1)*4+h-1, tx*8, 256-(tx+w)*8, w*h))
+            layout.extend(pack('>H', ty << 9 | tx << 4 | (w-1) << 2 | h-1))
             count += w*h
             for col in range(tx, tx+w):  # VDP sprites use column-major tile order.
                 for row in range(ty, ty+h):
@@ -156,15 +179,16 @@ def beam():
         transfers = (count + 38) // 39
         chunk = (count + transfers - 1) // transfers
         assert transfers <= 4 and count <= 153
-        # Tile count, chunk, SGDK AnimationFrame (manual upload, no collision), then one command per tile.
+        # First and last rows, tile count, chunk, the pieces (row, column and size of each), then one command per tile.
         offsets.append(len(frames))
-        frames.extend(pack('>HBBB9x', span, count, chunk, len(pieces)) + layout + commands)
+        frames.extend(pack('>BBBBH', first, last, count, chunk, len(pieces)) + layout + commands)
+    spans = bytearray(edges(distance, angle))
     sections = (rows, b''.join(strips), b''.join(stones), bytes(16) + b''.join(masks), frames, spans)
     starts = np.cumsum([4*len(sections) + 2*len(offsets)] + list(map(len, sections[:-1])))
     # Translate two pixels per lookup, preserving transparency and detail in the suit.
     light = [0, 12, 2, 11, 4, 8, 6, 6, 7, 2, 2, 10, 2, 5, 10, 12]
     spans.extend(bytes((light[b >> 4] << 4) | light[b & 15] for b in range(256)))
-    for i in range(-512, 512):
+    for i in range(-256, 264):
         spans.extend(pack('>I', 0xffffffff >> (4 * max(0, min(8, i)))))
     return pack('>6I', *starts) + pack(f'>{len(offsets)}H', *offsets) + b''.join(sections)
 

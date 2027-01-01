@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2027-01-01 19:38:00 -03:00 (America/Sao_Paulo) — Luz do olho ocupa menos cartucho
+
+**Melhorado** — Os dados da luz do olho de Brinstar caem de 122.994 para 78.894 bytes, menos do que ocupavam antes da luz na armadura (81.210). A imagem é a mesma nas cenas conferidas. Em movimento, o cone troca de desenho cerca de 10% menos vezes.
+
+**Validação** — Suíte local e 20 grupos do BlastEm aprovados. Nenhum quadro perdido nos 420 do teste do olho e um em 2.133 na simulação aleatória de Brinstar, como antes.
+
 ## 2027-01-01 19:18:00 -03:00 (America/Sao_Paulo) — Luz do olho na armadura
 
 **Melhorado** — A luz do olho de Brinstar clareia só a parte da armadura que está dentro do cone. Antes, Samus clareava por inteiro. O brilho da armadura é fixo e não acompanha a pulsação do cone. O efeito ocupa mais 41.784 bytes no cartucho.

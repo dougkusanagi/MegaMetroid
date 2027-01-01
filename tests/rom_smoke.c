@@ -750,14 +750,14 @@ static int ride(Game *g, bool down, u16 to, int scene)
     return failed;
 }
 
-volatile u16 mm_smoke_watchers[6]; /* What failed, frames, fewest lines left, VInts missed, most bytes of DMA and the worst frame. */
+volatile u16 mm_smoke_watchers[7]; /* What failed, frames, fewest lines left, VInts missed, most bytes of DMA, the worst frame and drawings of the light. */
 
 /* The faces and the eye of 9E9F: she has just taken the Morph Ball between the two lower faces, under the eye. */
 static u16 watchers(Game *g)
 {
     volatile u16 *out = mm_smoke_watchers;
     u16 failed = 0, frame, i;
-    u16 left;
+    u16 left, bank = 0;
     out[2] = 224;
     if (g->faces[0].ticks || g->faces[1].ticks) failed |= 1;
     for (frame = 0; frame < 420; ++frame) {
@@ -772,6 +772,7 @@ static u16 watchers(Game *g)
         }
         SYS_doVBlankProcess();
         if (frame > 4 && frame != 151 && vtimer > start + 1) out[3] += vtimer - start - 1;
+        if (g->eye_beam && g->eye_beam->frameInd != bank) { bank ^= 1; ++out[6]; }
         if (frame == 60 && (g->eye.state != MM_EYE_ACTIVE || !g->eye_beam || !g->eye_sprites[0] || !g->eye_sprites[1])) failed |= 2;
         if (frame == 150) {
             for (i = 2; i < 4; ++i)

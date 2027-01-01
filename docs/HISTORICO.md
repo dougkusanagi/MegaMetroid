@@ -4,6 +4,20 @@
 > Consulte só a seção da etapa em que estiver trabalhando. O plano ativo, enxuto,
 > está em [`PLANO.md`](PLANO.md); os defeitos abertos, em [`BUGS.md`](BUGS.md).
 
+## 01/01/2027 — Menos cartucho para a luz do olho (B57)
+
+A luz na armadura tinha levado os dados do efeito de 81.210 para 122.994 bytes. Quase tudo eram as bordas do cone,
+guardadas linha a linha em 91 direções. Cada borda é uma reta que sai do olho, e direções vizinhas usam as mesmas
+retas: bastam 99, com 10 bytes cada. O jogo soma a reta linha a linha enquanto monta a direção seguinte. A lista de
+peças de cada direção também passou de 6 para 2 bytes por peça e é montada na RAM. O arquivo ficou com 78.894 bytes.
+([ADR 0021](adr/0021-bordas-do-cone-por-retas.md)).
+
+A primeira versão calculava as bordas antes de enviar o cone e atrasava a mira: a captura do pulo reprovou, porque o
+cone não alcançava mais Samus. As bordas passaram a usar o tempo que sobra depois dos tiles, com o laço em assembly.
+O teste do olho agora conta as trocas de desenho (`WATCHERS_DRAWINGS`): 53 em 420 quadros, contra 59 na versão com as
+bordas prontas. A folga mínima foi de 12 linhas, contra 13 na mesma máquina, e o pico de DMA, 2.432 bytes.
+O gerador confere que cada linha das retas difere no máximo um pixel do cone desenhado.
+
 ## 01/01/2027 — Iluminação parcial da armadura em Brinstar (B57)
 
 O gerador guarda os limites horizontais do cone por linha e direção. O jogo usa a direção visível.

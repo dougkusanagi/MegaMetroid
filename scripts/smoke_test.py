@@ -348,7 +348,7 @@ def run_part(args, root, symbols, part, port, blastem):
                 fields.append((f'SHIP_{label}', (int(symbols['mm_smoke_ship'], 16) & 0xFFFFFF)+index*2, 2, False))
         if 'mm_smoke_watchers' in symbols:
             watchers = int(symbols['mm_smoke_watchers'], 16) & 0xFFFFFF
-            for index, label in enumerate(('FAILURE', 'FRAMES', 'LEFT_MIN', 'MISSED', 'DMA', 'WORST')):
+            for index, label in enumerate(('FAILURE', 'FRAMES', 'LEFT_MIN', 'MISSED', 'DMA', 'WORST', 'DRAWINGS')):
                 fields.append((f'WATCHERS_{label}', watchers+index*2, 2, False))
         if 'mm_smoke_menus' in symbols:
             fields.append(('MENUS_FAILURE', int(symbols["mm_smoke_menus"], 16) & 0xFFFFFF, 2, False))

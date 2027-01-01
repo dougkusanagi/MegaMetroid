@@ -904,12 +904,27 @@ static Sprite *watcher_sprite(Sprite **slot, const SpriteDefinition *definition,
 }
 
 /* scripts/build_watchers.py shares the cave strips and edge masks between directions. Each frame has a
-   tile count and chunk size, a manual-upload AnimationFrame and commands in VDP order. */
+   tile count and chunk size, the sprites that cover the cone and commands in VDP order. */
 typedef struct {
-    u32 rows, strips, rocks, masks, frames, spans;
+    u32 rows, strips, rocks, masks, frames, edges;
     u16 offset[BEAM_LAST - BEAM_FIRST + 1];
 } BeamData;
-static AnimationFrame *beam_frames[2];
+/* A side of the cone: a 16.16 line, four times its column, in the rows it crosses. The far arc in the others. */
+typedef struct {
+    s32 start, step;
+    u8 first, count;
+} BeamRay;
+#define BEAM_ROWS 192
+static u16 beam_edges[2][148 * 2]; /* Both sides in each row, of the drawing in each bank. */
+static s32 beam_side[2];
+static u16 beam_row;
+/* The frame of each bank, put together as its drawing begins. No tileset: the upload is manual. */
+typedef struct {
+    AnimationFrame frame;
+    FrameVDPSprite parts[16];
+} BeamFrame;
+static BeamFrame beam_covers[2];
+static AnimationFrame *beam_frames[2] = {&beam_covers[0].frame, &beam_covers[1].frame};
 static Animation beam_animation = {2, 0, beam_frames};
 static Animation *beam_animations[] = {&beam_animation};
 static const SpriteDefinition eye_beam_sprite = {BEAM_WIDTH, 192, NULL, 1, beam_animations, BEAM_TILES, 16};
@@ -966,13 +981,43 @@ static NO_INLINE void draw_beam_tiles(u32 *out, u16 count)
     beam_command = cmd;
 }
 
+/* The next rows of the sides of the cone, in the time left. TRUE when all are there. */
+static NO_INLINE bool draw_beam_edges(const u8 *drawing, u16 rows)
+{
+    const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
+    const u16 *far = __builtin_assume_aligned(eye_beam_data + data->edges, 2);
+    u16 first = drawing[0], end = drawing[1] + 1, side;
+    if (beam_row >= end) return TRUE;
+    if (end - beam_row > rows) end = beam_row + rows;
+    for (side = 0; side < 2; ++side) {
+        const BeamRay *ray = (const BeamRay *)(far + BEAM_ROWS) + beam_coming + side * 8;
+        u16 *out = beam_edges[beam_place ^ 1] + (beam_row - first) * 2 + side;
+        u16 y = beam_row, last = ray->first + ray->count;
+        s32 x = beam_side[side], step = ray->step;
+        if (last > end) last = end;
+        for (; y < end && y < ray->first; ++y, out += 2) *out = far[y];
+        if (y < last) {
+            u16 left = last - y - 1;
+            u32 t;
+            y = last;
+            __asm__ volatile (
+                "1: move.l %1,%3\n swap %3\n and.w %5,%3\n move.w %3,(%0)\n addq.l #4,%0\n add.l %4,%1\n dbra %2,1b"
+                : "+a"(out), "+d"(x), "+d"(left), "=&d"(t) : "d"(step), "d"((u16)~3) : "cc", "memory");
+        }
+        for (; y < end; ++y, out += 2) *out = far[y];
+        beam_side[side] = x;
+    }
+    beam_row = end;
+    return end > drawing[1];
+}
+
 /* Keep the current drawing until the other VRAM bank is complete. The cave scrolls at 3/4 of
    camera X, while camera Y is locked to 512 in this corridor. Freeze both angle and phase per drawing. */
 static void stream_beam(const Game *g)
 {
     u16 count, target, line = GET_VCOUNTER;
     u32 *out;
-    if (line >= 206) return;
+    if (line >= 190) return;
     if (beam_coming < 0) {
         const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
         u16 angle = g->eye.angle;
@@ -983,27 +1028,52 @@ static void stream_beam(const Game *g)
         if (angle < BEAM_FIRST || angle > 192) angle = BEAM_FIRST;
         else if (angle > BEAM_LAST) angle = BEAM_LAST;
         angle -= BEAM_FIRST;
-        if (angle == beam_shown && scroll == beam_scroll) return;
+        /* Beginning a drawing takes longer than going on with one. */
+        if (line >= 165 || (angle == beam_shown && scroll == beam_scroll)) return;
         beam_coming = angle;
         beam_next_scroll = scroll;
         beam_sent = 0;
         drawing = eye_beam_data + data->frames + data->offset[angle] + 2;
+        beam_row = drawing[-2];
+        for (count = 0; count < 2; ++count) {
+            const BeamRay *ray = (const BeamRay *)(eye_beam_data + data->edges + BEAM_ROWS * 2) + angle + count * 8;
+            beam_side[count] = ray->start;
+            if (beam_row > ray->first) beam_side[count] += ray->step * (beam_row - ray->first);
+        }
         beam_count = drawing[0];
         beam_chunk = drawing[1];
-        frame = (AnimationFrame *)(drawing + 2);
-        beam_frames[beam_place ^ 1] = frame;
-        beam_command = (const s16 *)&frame->frameVDPSprites[(u16)frame->numSprite];
+        beam_command = __builtin_assume_aligned(drawing + 2, 2);
+        frame = beam_frames[beam_place ^ 1];
+        frame->numSprite = *beam_command++;
+        for (count = 0; count < frame->numSprite; ++count) {
+            FrameVDPSprite *part = &frame->frameVDPSprites[count];
+            u16 cover = *beam_command++, width = (cover >> 2 & 3) + 1, height = (cover & 3) + 1;
+            part->offsetY = cover >> 9 << 3;
+            part->offsetX = (cover >> 4 & 31) << 3;
+            part->offsetYFlip = BEAM_ROWS - part->offsetY - height * 8;
+            part->offsetXFlip = BEAM_WIDTH - part->offsetX - width * 8;
+            part->size = cover & 15;
+            part->numTile = width * height;
+        }
     }
+    line = GET_VCOUNTER;
+    if (line >= 206) return;
     count = beam_count - beam_sent;
     if (count > beam_chunk) count = beam_chunk;
     /* Leave time for VBlank bookkeeping even for a chunk of mixed rock tiles. */
     if (count > (210 - line) / 2) count = (210 - line) / 2;
     target = beam_tile + (beam_place ^ 1) * BEAM_TILES + beam_sent;
-    out = DMA_allocateAndQueueDma(DMA_VRAM, target * TILE_SIZE, count * 16, 2);
-    if (!out) return;
-    draw_beam_tiles(out, count);
-    beam_sent += count;
-    if (beam_sent == beam_count) {
+    if (count) {
+        out = DMA_allocateAndQueueDma(DMA_VRAM, target * TILE_SIZE, count * 16, 2);
+        if (!out) return;
+        draw_beam_tiles(out, count);
+        beam_sent += count;
+    }
+    line = GET_VCOUNTER;
+    if (line >= 196) return;
+    /* About five rows a scanline. */
+    if (draw_beam_edges(eye_beam_data + ((const BeamData *)eye_beam_data)->frames + ((const BeamData *)eye_beam_data)->offset[beam_coming],
+                        (208 - line) * 4) && beam_sent == beam_count) {
         beam_place ^= 1;
         beam_shown = beam_coming;
         beam_scroll = beam_next_scroll;
@@ -1011,6 +1081,9 @@ static void stream_beam(const Game *g)
     }
 }
 
+/* Entry i hides the first i pixels of eight. The sides are in the cone's cell, the columns next to it. */
+#define BEAM_MASKS 520
+#define BEAM_MASK_0 256
 /* Clip the current SGDK frame against the visible bank, never the drawing still in transit. */
 static NO_INLINE void light_suit(Game *g)
 {
@@ -1018,7 +1091,7 @@ static NO_INLINE void light_suit(Game *g)
     static const AnimationFrame *last_frame;
     static s16 last_x, last_y, last_angle;
     const BeamData *data = __builtin_assume_aligned(eye_beam_data, 2);
-    const u8 *lut = eye_beam_data + sizeof(eye_beam_data) - 4096 - 256;
+    const u8 *lut = eye_beam_data + sizeof(eye_beam_data) - BEAM_MASKS * 4 - 256;
     Sprite *sprite = g->sprite;
     const AnimationFrame *frame = sprite->frame;
     const TileSet *tiles;
@@ -1033,7 +1106,7 @@ static NO_INLINE void light_suit(Game *g)
         changed = FALSE;
         return;
     }
-    span = eye_beam_data + data->spans + *(const u16 *)(eye_beam_data + data->frames + data->offset[beam_shown]);
+    span = eye_beam_data + data->frames + data->offset[beam_shown];
     x = sprite->x - g->eye_beam->x;
     y = sprite->y - g->eye_beam->y;
     /* The same pose is still lit in VRAM. In a frame running out, its edge may wait for the next one. */
@@ -1054,14 +1127,14 @@ static NO_INLINE void light_suit(Game *g)
         while (cols--) {
             s16 first = top < span[0] ? span[0] - top : 0;
             s16 end = top + height > span[1] ? span[1] + 1 - top : height;
-            const u8 *edge;
-            const u32 *masks = (const u32 *)(lut + 256) + 512 - left;
+            const u16 *edge;
+            const u32 *masks = (const u32 *)(lut + 256) + BEAM_MASK_0 - left;
             s16 rows;
-            if (end <= first) { first = height; end = height; }
+            if (end <= first || left <= -8 || left >= BEAM_WIDTH) { first = height; end = height; }
             for (rows = 0; rows < first; ++rows) *dst++ = *src++;
             rows = end - first;
             if (rows) {
-                edge = span + 2 + (top + first - span[0]) * 4;
+                edge = beam_edges[beam_place] + (top + first - span[0]) * 2;
                 --rows;
                 /* Two byte lookups per four pixels. Keep transparent rows on the short path. */
                 __asm__ volatile (
@@ -1071,7 +1144,7 @@ static NO_INLINE void light_suit(Game *g)
                     "move.w (%2),%%d2\n"
                     "move.w 2(%2),%%d3\n"
                     "move.l (%4,%%d2.w),%%d2\n"
-                    "move.l 4(%4,%%d3.w),%%d3\n"
+                    "move.l (%4,%%d3.w),%%d3\n"
                     "eor.l %%d3,%%d2\n"
                     "beq.s 3f\n"
                     "move.b (%0)+,%%d0\n move.b (%5,%%d0.w),(%1)+\n"

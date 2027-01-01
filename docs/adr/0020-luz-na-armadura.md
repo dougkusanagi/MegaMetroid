@@ -1,6 +1,6 @@
 # 0020. A luz na armadura é um recorte dos tiles da pose
 
-- Status: Aceito
+- Status: Aceito; a forma de guardar as bordas foi substituída por [0021](0021-bordas-do-cone-por-retas.md)
 - Data: 2027-01-01
 
 ## Contexto
