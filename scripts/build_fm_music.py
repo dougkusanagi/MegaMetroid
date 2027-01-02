@@ -23,7 +23,8 @@ FPS, FRAME = 60, 735  # Samples of a frame in a VGM file, which counts 44100 a s
 CLOCK = 7670453
 SILENT = 127  # Level of an operator that is off; each step is 0.75 dB.
 QUIET = 78  # Steps: below this nothing is heard, and the operator goes off.
-STEP, TURN = 2, 4  # A change of more steps than the first goes at once; the others, one frame in so many.
+SMOOTH = 15  # Frames: what the measure adds to the levels is heard as roughness.
+QUIETER = 0.8  # Quiet passages come closer to the loud ones: the sound chip has few steps for them.
 # Steps of the 9 bits: a channel that reaches less is more noise than music. It goes off under the first, and comes back
 # over the second.
 OFF, ON = 1.5, 2
@@ -154,7 +155,19 @@ def measure():
         base = frequency(voice, start)
         window = 0.045 if voice else 0.06
         out.append([(base[frames(start, count)] * p, gain * level(voices[voice], base * p, frames(start, count), window)) for p in partials])
-    return out, turn, count, mix * gain, start
+    return soften(out), turn, count, mix * gain, start
+
+
+def smooth(x, frames):
+    kernel = np.hanning(frames + 2)[1:-1]
+    return np.convolve(np.pad(x, frames, 'edge'), kernel / kernel.sum(), 'same')[frames:-frames]
+
+
+def soften(operators):
+    """Levels without the jitter of the measure, and with less distance between quiet and loud."""
+    loud = smooth(np.sqrt(sum(a ** 2 for group in operators for _, a in group)), 61)
+    lift = (np.maximum(loud / loud.max(), 0.01)) ** (QUIETER - 1)
+    return [[(f, smooth(a, SMOOTH) * lift) for f, a in group] for group in operators]
 
 
 def audible(group):
@@ -204,8 +217,7 @@ def write(operators, turn, count):
                 value = int(levels[c][o][frame])
                 value = SILENT if value > QUIET or not heard[c][frame] else max(0, value)
                 before = shown.get((c, o))
-                # Small steps wait for the turn of the operator: hardly heard, they are most of the data.
-                if before is None or abs(value - before) > STEP or value != before and (frame + o + 4 * c) % TURN == 0:
+                if value != before:
                     put(channel, 0x40 + OPERATORS[o], value)
                     shown[c, o] = value
         if frame == 0:
