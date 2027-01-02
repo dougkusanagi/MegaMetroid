@@ -697,7 +697,7 @@ static u32 routes(Game *g)
 /* The track of the room is on. Where the game saves it must be below the battery memory (ADR 0016). */
 static bool plays(const Game *g, u16 track)
 {
-    return g->music == track && XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK);
+    return g->music == track && music_playing();
 }
 
 /* A ride on the elevator, to the end of its way in the next room; the scenes are the middle and the end of it. */
@@ -2011,10 +2011,10 @@ static int sound_test_fails(void)
         int wait;
         if (sound_test_step(&test, BUTTON_A) || test.choice[0] != i) failed = 1;
         for (wait = 0; wait < 10; ++wait) { SYS_doVBlankProcess(); sound_test_step(&test, 0); }
-        if (!XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
+        if (!music_playing()) failed = 1;
         sound_test_step(&test, BUTTON_B);
         for (wait = 0; wait < 10; ++wait) { SYS_doVBlankProcess(); sound_test_step(&test, 0); }
-        if (XGM2_isPlayingPCM(SOUND_PCM_CH1_MSK)) failed = 1;
+        if (music_playing() || XGM2_isPlaying()) failed = 1;
         sound_test_step(&test, BUTTON_RIGHT);
     }
     if (test.choice[0]) failed = 1; /* Back at the first. */

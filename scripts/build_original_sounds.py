@@ -49,7 +49,8 @@ LOOPS = {'low_energy': (4, 1600), 'elevator': (4, 1600), 'eye_ray': (4, 1600)}
 MUSIC_SETS = {'death_music': 0x39}
 
 
-def play(library, number, seconds, music_set=None):
+def play(library, number, seconds, music_set=None, change=None):
+    """change, if any, gets the 64 KB of the sound processor and may edit them before it starts."""
     spc = bytearray(gzip.decompress(REFERENCE.read_bytes()))
     if music_set is not None:
         from extract_original_art import DEFAULT_ROM, Rom, load_rom
@@ -59,6 +60,10 @@ def play(library, number, seconds, music_set=None):
             to = 0x100 + (rom.data[at + 2] | rom.data[at + 3] << 8)
             spc[to:to + size] = rom.data[at + 4:at + 4 + size]
             at += 4 + size
+    if change:
+        memory = spc[0x100:0x10100]
+        change(memory)
+        spc[0x100:0x10100] = memory
     ports = [0, 0, 0, 0]
     ports[library] = number
     spc[0x100 + 0xF4:0x100 + 0xF8] = bytes(ports)

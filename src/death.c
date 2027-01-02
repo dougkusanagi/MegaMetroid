@@ -1,6 +1,7 @@
 #include "death.h"
 #include "title.h"
 #include "water.h"
+#include "music.h"
 #include "resources.h"
 
 #define DARKEN_FRAMES 8
@@ -52,7 +53,7 @@ void death_open(Death *d, Game *g)
     s16 y = mm_pixel(g->player.y) + g->player.hitbox.bottom - BODY_FEET - g->camera.y;
     u16 i, colors[64];
     game_pause(g);
-    XGM2_stopPCM(SOUND_PCM_CH1);
+    music_stop();
     SPR_setVisibility(g->sprite, VISIBLE); /* She may have died in a blink. */
     d->glow = varia ? varia_white : power_white;
     d->colors = varia ? pal_samus_varia_suit.data : pal_samus_power_suit.data;
@@ -65,7 +66,7 @@ void death_open(Death *d, Game *g)
     screen_clear();
     SYS_enableInts();
     SPR_init();
-    XGM2_playPCMEx(death_music, sizeof(death_music), SOUND_PCM_CH1, 15, TRUE, FALSE);
+    music_play(MUSIC_DEATH);
     d->body = add(&death_body_sprite, x, y, PAL2, right);
     d->pieces = add(&death_pieces_sprite, x - PIECES_MARGIN_X, y - PIECES_MARGIN_Y, PAL2, right);
     if (d->pieces) { SPR_setVisibility(d->pieces, HIDDEN); SPR_setDepth(d->pieces, SPR_MIN_DEPTH); }

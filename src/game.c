@@ -2530,7 +2530,7 @@ void game_resume(Game *g, u16 *colors, u16 tiles)
 void game_end(Game *g)
 {
     fade_out(ROOM_FADE_FRAMES);
-    XGM2_stopPCM(SOUND_PCM_CH1);
+    music_stop();
     game_close(g);
 }
 
@@ -3170,7 +3170,7 @@ static void play_sounds(Game *g, MmPose pose_before, bool was_submerged)
     sound_alarm(g, pose_before);
     if (g->sounds & MM_SOUND_ITEM) { /* Alone: everything else stops. */
         game_pause(g);
-        XGM2_playPCMEx(item_fanfare, sizeof(item_fanfare), SOUND_PCM_CH1, 15, TRUE, FALSE);
+        music_play(MUSIC_ITEM);
     }
 }
 

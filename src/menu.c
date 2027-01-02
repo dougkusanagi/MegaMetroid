@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "music.h"
 #include "resources.h"
 
 #define FONT_TILE (TILE_USER_INDEX + MENU_BACKDROP_TILES + MENU_SPRITE_TILES)
@@ -47,7 +48,7 @@ void screen_open(void)
 void screen_close(bool keep_music)
 {
     PAL_fadeOutAll(MENU_FADE_FRAMES, FALSE);
-    if (!keep_music) XGM2_stopPCM(SOUND_PCM_CH1);
+    if (!keep_music) music_stop();
     SYS_disableInts();
     screen_clear();
     VDP_resetSprites();

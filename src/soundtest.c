@@ -81,7 +81,7 @@ static void play_music(SoundTest *t)
 
 static void stop(SoundTest *t)
 {
-    XGM2_stopPCM(SOUND_PCM_CH1);
+    music_stop();
     XGM2_stopPCM(SOUND_PCM_CH2);
     t->wait = 0;
 }
