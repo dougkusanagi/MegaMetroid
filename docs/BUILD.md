@@ -328,6 +328,7 @@ python scripts/build_original_sounds.py              # todos
 python scripts/build_original_sounds.py skree_dive   # só um
 python scripts/build_game_music.py                   # músicas das salas; lê a ROM original
 python scripts/build_game_music.py --measure         # só mede a repetição, sem gravar
+python scripts/build_fm_music.py                     # música de Brinstar para o chip de som; lê a ROM original
 ```
 
 A ROM vai até 4 MB. Código e sons ficam abaixo de `$200000`, e a compilação mostra a folga das duas partes. Uma música vai para

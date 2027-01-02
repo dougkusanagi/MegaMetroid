@@ -17,7 +17,6 @@ FADE = 256  # The end of a body turns into what comes before its start, so that 
 # Name: music set (table at $8F:E7E1; None: a common track), track, start of the body and rough length of a turn, in
 # seconds, and peak. The peaks keep the balance of the original; the quiet cave is louder, above the noise of 8 bits.
 TRACKS = {
-    'music_brinstar': (0x06, 7, 20, 66.5, 0.61),
     'music_boss': (0x24, 6, 18, 23.5, 0.5),
     'music_cave': (None, 3, 0, 20.7, 0.35),
 }

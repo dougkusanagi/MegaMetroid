@@ -6,6 +6,8 @@ continuar. O registro detalhado de cada etapa (medições, custos, validações)
 
 Última revisão: 2027-01-01.
 
+Concluído em 01/01 — A música de Brinstar toca no chip de som e libera 520.704 bytes (B63, em parte; ADR 0022).
+
 Concluído em 01/01 — O jogo ocupa 72.960 bytes a menos, sem mudança visível ou audível (B63, em parte).
 
 Concluído em 01/01 — Os dados da luz do olho caem de 122.994 para 78.894 bytes (B57).

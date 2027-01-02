@@ -10,6 +10,12 @@ O registro detalhado começa em 18/10/2026. A entrada anterior abaixo foi
 reconstituída do commit indicado; o histórico anterior completo permanece no Git
 (`git log`) e as entregas por etapa estão em [docs/PLANO.md](docs/PLANO.md).
 
+## 2027-01-01 21:50:00 -03:00 (America/Sao_Paulo) — Música de Brinstar no chip de som
+
+**Melhorado** — A música de Brinstar toca no chip de som do Mega Drive, no lugar da gravação. Tem menos chiado e toca mais alta. O jogo ocupa 520.704 bytes a menos, e o espaço livre passa de 600.064 para 1.120.768 bytes. O começo das notas é um pouco mais macio que no original.
+
+**Validação** — Suíte local e 20 grupos do BlastEm aprovados. Som gravado da saída do BlastEm e comparado com o original: andamento e repetição certos, e ruído menor que o da gravação nas três faixas medidas. Timbre aprovado de ouvido pelo usuário.
+
 ## 2027-01-01 20:27:00 -03:00 (America/Sao_Paulo) — Mais espaço livre no cartucho
 
 **Melhorado** — O jogo ocupa 72.960 bytes a menos, sem mudar imagem, som nem comportamento. O espaço livre passa de 527.104 para 600.064 bytes. A abertura do título cai de 426.480 para 382.470 bytes. Saem quatro drivers de som que o jogo nunca usava. As linhas de colisão e os fundos repetidos entre salas ocupam menos.
