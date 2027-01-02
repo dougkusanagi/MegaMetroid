@@ -1697,12 +1697,15 @@ arquivo de fundo usam os recursos da primeira. Avaliado e não feito: efeitos so
 ruído de −20 dB ou menos, com ganho de 35 KB. O arquivo continua com 3.670.016 bytes, porque a compilação arredonda o tamanho para múltiplos de 128 KB.
 
 **Brinstar no chip de som: teste à espera de aprovação** (2027-01-01, branch `feature/musica-fm-brinstar`). A faixa em PCM ocupa
-575.744 bytes; a sequência para o YM2612 ocupa 46.080. A ROM da branch tem 1.127.936 bytes livres, contra 600.064.
+575.744 bytes; a sequência para o YM2612 ocupa 69.888. A ROM da branch tem 1.104.128 bytes livres, contra 600.064.
 `scripts/build_fm_music.py` lê as notas da sequência original (conjunto 6, faixa 7, duas vozes), toca cada voz sozinha e mede 60 vezes por segundo o
 nível de cada parcial. Cada parcial vira um operador em senoide (algoritmo 7); o canal 3, com uma frequência por operador, faz
 a vibração de cerca de 23 Hz. O método serve a faixas calmas, de poucas vozes; as densas ainda não foram avaliadas.
 Conferência: a faixa convertida pelo `xgm2tool` tem os mesmos 5.161 quadros do VGM, sem diferença de nível nem de frequência. Gravada
 da saída do BlastEm, ela mantém o andamento e repete no ponto certo. Erro médio de nível contra o original, de 35 Hz a 3,2 kHz em seis
-faixas: 5,0 a 11,3 dB na FM e 3,6 a 7,8 dB no PCM, pelo mesmo caminho. A maior diferença fica acima de 800 Hz. Volume igual ao do
-PCM (0,3 dB). Limite: os números não dizem se o timbre agrada; isso é decisão do usuário, de ouvido.
+faixas: 3,5 a 4,2 dB na FM e 3,6 a 7,8 dB no PCM, pelo mesmo caminho. Limite: os números não dizem se o timbre agrada; isso é decisão do usuário, de ouvido.
 Ao gravar o som do BlastEm com o driver `disk` do SDL, a amostra é `f32` a 48 kHz, e blocos iguais seguidos podem ser silêncio real: não os descarte.
+Ruído: a primeira versão tinha chiado, ouvido pelo usuário. Cada canal do YM2612 sai em 9 bits, e a música, no volume do PCM, usava poucos
+degraus; parciais abaixo de um degrau viram ruído. A faixa passou a tocar com o triplo do volume, parciais fortes e fracas dividem o canal, e o
+canal que não alcança 1,5 degrau é desligado. Chiado de 1 a 8 kHz em relação à música: −17,3 dB antes, −25,7 dB depois, −20,6 dB no PCM e
+−26,3 dB no original. Custo: a música fica cerca de 8 dB mais alta que antes diante dos efeitos; falta o usuário aprovar esse equilíbrio.

@@ -18,19 +18,22 @@ from build_title_music import ROOT
 OUT = ROOT / 'res/sound/music/music_brinstar.vgm'
 MUSIC_SET, TRACK = 0x06, 7
 VOICES = 2
-PEAK = 0.61  # The same as the recording it replaces, in scripts/build_game_music.py.
+PEAK = 1.83  # Three times the recording it replaces: each channel goes out in 9 bits, and what is quiet turns into noise.
 FPS, FRAME = 60, 735  # Samples of a frame in a VGM file, which counts 44100 a second.
 CLOCK = 7670453
 SILENT = 127  # Level of an operator that is off; each step is 0.75 dB.
 QUIET = 78  # Steps: below this nothing is heard, and the operator goes off.
-STEP, TURN = 3, 6  # A change of more steps than the first goes at once; the others, one frame in so many.
+STEP, TURN = 2, 4  # A change of more steps than the first goes at once; the others, one frame in so many.
+# Steps of the 9 bits: a channel that reaches less is more noise than music. It goes off under the first, and comes back
+# over the second.
+OFF, ON = 1.5, 2
 # Bytes that follow each command of the sequence, from $E0 on.
 ARGUMENTS = [1, 1, 2, 3, 0, 1, 2, 1, 2, 1, 1, 3, 0, 1, 2, 3, 1, 3, 3, 0, 1, 3, 0, 3, 3, 3, 1, 2, 0, 0, 0, 0]
 TEMPO = 0x1C
 TUNING = [(26, 147.25), (10, 58.5)]  # Of each voice: a note and its frequency.
 # Channel, voice and the partials of its four operators, over the frequency of the note. The third channel can give each
 # operator any frequency: the partials around the fourth are what makes this voice flutter.
-CHANNELS = [(0, 0, (1, 2, 5, 6)), (2, 0, (3, 3.842, 4, 4.158)), (1, 1, (1, 2, 3, 4)), (3, 1, (5, 6, 7, 8)), (4, 1, (9, 10, 12, 14))]
+CHANNELS = [(0, 0, (1, 2, 5, 6)), (2, 0, (3, 3.842, 4, 4.158)), (1, 1, (2, 5, 9, 14)), (3, 1, (3, 1, 7, 12)), (4, 1, (4, 6, 8, 10))]
 OPERATORS = (0, 8, 4, 12)  # Registers of the operators, in order.
 THIRD = (0xA9, 0xAA, 0xA8, 0xA2)  # Their frequencies, in the third channel.
 
@@ -154,6 +157,15 @@ def measure():
     return out, turn, count, mix * gain, start
 
 
+def audible(group):
+    """The frames a channel is worth hearing in."""
+    out, on = [], False
+    for reach in sum(a for _, a in group) * 256:
+        on = reach > (OFF if on else ON)
+        out.append(on)
+    return out
+
+
 def write(operators, turn, count):
     data, loop_at = bytearray(), 0
     def put(channel, register, value):
@@ -170,6 +182,7 @@ def write(operators, turn, count):
         put(channel, 0xB0, 7)
         put(channel, 0xB4, 0xC0)
     levels = [[np.round(-20 * np.log10(np.maximum(a, 1e-6)) / 0.75) for _, a in group] for group in operators]
+    heard = [audible(group) for group in operators]
     for frame in range(count):
         if frame == turn:
             loop_at = len(data)
@@ -189,7 +202,7 @@ def write(operators, turn, count):
                     put(channel, register, pair[1])
                     tuned[c, o] = pair
                 value = int(levels[c][o][frame])
-                value = SILENT if value > QUIET else max(0, value)
+                value = SILENT if value > QUIET or not heard[c][frame] else max(0, value)
                 before = shown.get((c, o))
                 # Small steps wait for the turn of the operator: hardly heard, they are most of the data.
                 if before is None or abs(value - before) > STEP or value != before and (frame + o + 4 * c) % TURN == 0:
@@ -220,4 +233,4 @@ if __name__ == '__main__':
         args.preview.mkdir(parents=True, exist_ok=True)
         with wave.open(str(args.preview / 'original.wav'), 'wb') as out:
             out.setparams((1, 2, RATE, 0, 'NONE', ''))
-            out.writeframes((mix[int(start * RATE):] * 32000).astype('<i2').tobytes())
+            out.writeframes((mix[int(start * RATE):] * 0.61 / PEAK * 32000).astype('<i2').tobytes())
